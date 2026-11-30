@@ -1756,7 +1756,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <div class="row">
         <select id="im-provider" aria-label="Database to import from">
           <option value="MongoDBOASIS">MongoDB</option><option value="SQLLiteDBOASIS">SQLite</option><option value="Neo4jOASIS">Neo4j</option>
-          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option>
+          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option><option value="PostgreSQLOASIS" data-own-only>PostgreSQL</option><option value="TimescaleDBOASIS" data-own-only>TimescaleDB</option><option value="RedisOASIS" data-own-only>Redis</option><option value="ArangoDBOASIS" data-own-only>ArangoDB</option><option value="ElasticsearchOASIS" data-own-only>Elasticsearch</option><option value="OpenSearchOASIS" data-own-only>OpenSearch</option>
         </select>
         <select id="im-source" aria-label="Native source" disabled><option>Load sources first</option></select>
         <button id="im-sources" class="ghost" disabled>LIST SOURCES</button>
@@ -2055,7 +2055,51 @@ const OWN_FIELDS = {
     {key: 'password', label: 'Password (optional)', secret: true, optional: true}, {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
   TypesenseOASIS: {help: 'A Typesense server. Each collection becomes a source and its documents the records. Use a search-only key where possible.', fields: [
     {key: 'url', label: 'Server (https://typesense.example.com/)'}, {key: 'apiKey', label: 'API key', secret: true},
-    {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]}
+    {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
+  PostgreSQLOASIS: {help: 'A PostgreSQL database. Each table becomes a source. Use a read-only role.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username (read-only)'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'port', label: 'Port (optional, 5432)', optional: true},
+    {key: 'schema', label: 'Schema (optional, public)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true},
+    {key: 'sslMode', label: 'SSL mode: require or verify-full (optional)', optional: true}]},
+  TimescaleDBOASIS: {help: 'A TimescaleDB database. Each table becomes a source. Use a read-only role.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username (read-only)'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'port', label: 'Port (optional, 5432)', optional: true},
+    {key: 'schema', label: 'Schema (optional, public)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true},
+    {key: 'sslMode', label: 'SSL mode: require or verify-full (optional)', optional: true}]},
+  RedisOASIS: {help: 'A Redis server. Each key pattern you list becomes a source; matching keys are the records.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'patterns', label: 'Key patterns, e.g. user:*'},
+    {key: 'port', label: 'Port (optional, 6379)', optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'database', label: 'Database number (optional, 0)', optional: true},
+    {key: 'tls', label: 'TLS: true or false (optional, true)', optional: true}]},
+  ArangoDBOASIS: {help: 'An ArangoDB database. Each collection becomes a source. Use a read-only user.', fields: [
+    {key: 'url', label: 'Server (https://arango.example.com/)'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
+  ElasticsearchOASIS: {help: 'An Elasticsearch cluster. Each index becomes a source.', fields: [
+    {key: 'url', label: 'Server (https://search.example.com/)'},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'apiKey', label: 'API key (instead of a password, optional)', secret: true, optional: true},
+    {key: 'indices', label: 'Indices, comma separated (optional)', optional: true}]},
+  OpenSearchOASIS: {help: 'An OpenSearch cluster. Each index becomes a source.', fields: [
+    {key: 'url', label: 'Server (https://search.example.com/)'},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'apiKey', label: 'API key (instead of a password, optional)', secret: true, optional: true},
+    {key: 'indices', label: 'Indices, comma separated (optional)', optional: true}]}
 };
 const DEMO_TYPES = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 let renderedFor = '';
