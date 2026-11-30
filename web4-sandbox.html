@@ -1757,6 +1757,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
         <select id="im-provider" aria-label="Database to import from">
           <option value="MongoDBOASIS">MongoDB</option><option value="SQLLiteDBOASIS">SQLite</option><option value="Neo4jOASIS">Neo4j</option>
           <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option><option value="PostgreSQLOASIS" data-own-only>PostgreSQL</option><option value="TimescaleDBOASIS" data-own-only>TimescaleDB</option><option value="RedisOASIS" data-own-only>Redis</option><option value="ArangoDBOASIS" data-own-only>ArangoDB</option><option value="ElasticsearchOASIS" data-own-only>Elasticsearch</option><option value="OpenSearchOASIS" data-own-only>OpenSearch</option><option value="QdrantOASIS" data-own-only>Qdrant</option>
+          <option value="DynamoDBOASIS" data-own-only>DynamoDB</option><option value="CassandraOASIS" data-own-only>Cassandra</option><option value="ScyllaDBOASIS" data-own-only>ScyllaDB</option><option value="FirebaseOASIS" data-own-only>Firebase</option><option value="SupabaseOASIS" data-own-only>Supabase</option>
         </select>
         <select id="im-source" aria-label="Native source" disabled><option>Load sources first</option></select>
         <button id="im-sources" class="ghost" disabled>LIST SOURCES</button>
@@ -2028,6 +2029,39 @@ const OWN_FIELDS = {
     {key: 'uri', label: 'Connection URI (neo4j+s://… or bolt+s://…)', secret: true},
     {key: 'username', label: 'Username'}, {key: 'password', label: 'Password', secret: true},
     {key: 'database', label: 'Database (optional)', optional: true}, {key: 'labels', label: 'Labels, comma separated (optional)', optional: true}]},
+  DynamoDBOASIS: {help: 'Your DynamoDB tables. Each table becomes a source. Use read-only credentials.', fields: [
+    {key: 'region', label: 'Region (eu-west-2)'},
+    {key: 'accountId', label: 'Account ID'},
+    {key: 'accessKeyId', label: 'Access key ID'},
+    {key: 'secretAccessKey', label: 'Secret access key', secret: true},
+    {key: 'sessionToken', label: 'Session token (optional)', secret: true, optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]},
+  CassandraOASIS: {help: 'A Cassandra keyspace. Each table becomes a source. Use a read-only role.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'keyspace', label: 'Keyspace'},
+    {key: 'port', label: 'Port (optional, 9042)', optional: true},
+    {key: 'datacenter', label: 'Data center (optional)', optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]},
+  ScyllaDBOASIS: {help: 'A ScyllaDB keyspace. Each table becomes a source. Use a read-only role.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'keyspace', label: 'Keyspace'},
+    {key: 'port', label: 'Port (optional, 9042)', optional: true},
+    {key: 'datacenter', label: 'Data center (optional)', optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]},
+  FirebaseOASIS: {help: 'A Firebase Realtime Database. Each node becomes a source and its children the records.', fields: [
+    {key: 'url', label: 'Database URL (https://…firebaseio.com/)'},
+    {key: 'accessToken', label: 'Access token (optional)', secret: true, optional: true},
+    {key: 'authToken', label: 'Auth token (optional)', secret: true, optional: true},
+    {key: 'nodes', label: 'Nodes, comma separated (optional)', optional: true}]},
+  SupabaseOASIS: {help: 'A Supabase project over its REST API. Each table becomes a source.', fields: [
+    {key: 'url', label: 'Project URL (https://…supabase.co/)'},
+    {key: 'apiKey', label: 'API key', secret: true},
+    {key: 'schema', label: 'Schema (optional)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]},
   SQLLiteDBOASIS: {help: 'A SQLite file from your computer (up to 8 MB). Each table becomes a source.', file: {kind: 'SQLite', accept: '.db,.sqlite,.sqlite3'}, fields: []},
   DuckDBOASIS: {help: 'A DuckDB file from your computer (up to 8 MB). Each table becomes a source.', file: {kind: 'DuckDB', accept: '.duckdb,.db,.ddb'}, fields: []},
   AzureCosmosDBOASIS: {help: 'An Azure Cosmos DB (NoSQL) account. Each container becomes a source. Use a read-only key.', fields: [
