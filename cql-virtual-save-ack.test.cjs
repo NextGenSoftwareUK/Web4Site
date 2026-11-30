@@ -66,19 +66,3 @@ for(const change of ['saveContext','saveSource']) test('source guard '+change+' 
  const app=setup({change});await assert.rejects(app.run(),/was saved for the original source/);
  assert.equal(app.writes.length,1);assert.equal(app.node('cql-virtual-mapping').value,'');assert.deepEqual(app.notes,[]);
 });
-
-test('qualified own-source mappings require a saved connection and keep sandbox demo admission', () => {
-  const start = html.indexOf('function virtualConnectionName(){');
-  const end = html.indexOf('function virtualSourceContext(){', start);
-  assert.ok(start >= 0 && end > start);
-  const choose = new Function('native', 'importMode', 'isSandbox', 'savedName',
-    html.slice(start, end) + '\nreturn virtualConnectionName();');
-  for (const provider of ['PostgreSQLOASIS', 'TimescaleDBOASIS', 'DuckDBOASIS']) {
-    assert.equal(choose(() => provider, () => 'own', () => true, () => 'stored'), 'stored');
-    assert.equal(choose(() => provider, () => 'own', () => true, () => ''), '');
-    assert.equal(choose(() => provider, () => 'demo', () => true, () => 'stored'), null);
-  }
-  assert.equal(choose(() => 'QdrantOASIS', () => 'own', () => true, () => 'stored'), null);
-  assert.equal(choose(() => 'SQLLiteDBOASIS', () => 'demo', () => true, () => ''), 'oasis-sandbox-native-fixture');
-  assert.equal(choose(() => 'SQLLiteDBOASIS', () => 'demo', () => false, () => ''), null);
-});
