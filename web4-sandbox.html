@@ -2155,7 +2155,8 @@ function virtualConnectionName(){
   const provider = native();
   if (importMode() === 'demo')
     return isSandbox() && ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'].includes(provider) ? 'oasis-sandbox-native-fixture' : null;
-  return ['MongoDBOASIS', 'Neo4jOASIS', 'AzureCosmosDBOASIS'].includes(provider) ? savedName() : null;
+  return ['MongoDBOASIS', 'Neo4jOASIS', 'AzureCosmosDBOASIS',
+    'PostgreSQLOASIS', 'TimescaleDBOASIS', 'DuckDBOASIS'].includes(provider) ? savedName() : null;
 }
 function virtualSourceContext(){
   const connectionName = virtualConnectionName();
