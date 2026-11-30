@@ -1756,7 +1756,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <div class="row">
         <select id="im-provider" aria-label="Database to import from">
           <option value="MongoDBOASIS">MongoDB</option><option value="SQLLiteDBOASIS">SQLite</option><option value="Neo4jOASIS">Neo4j</option>
-          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option><option value="PostgreSQLOASIS" data-own-only>PostgreSQL</option><option value="TimescaleDBOASIS" data-own-only>TimescaleDB</option><option value="RedisOASIS" data-own-only>Redis</option><option value="ArangoDBOASIS" data-own-only>ArangoDB</option><option value="ElasticsearchOASIS" data-own-only>Elasticsearch</option><option value="OpenSearchOASIS" data-own-only>OpenSearch</option><option value="QdrantOASIS" data-own-only>Qdrant</option><option value="WeaviateOASIS" data-own-only>Weaviate</option>
+          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option><option value="PostgreSQLOASIS" data-own-only>PostgreSQL</option><option value="TimescaleDBOASIS" data-own-only>TimescaleDB</option><option value="RedisOASIS" data-own-only>Redis</option><option value="ArangoDBOASIS" data-own-only>ArangoDB</option><option value="ElasticsearchOASIS" data-own-only>Elasticsearch</option><option value="OpenSearchOASIS" data-own-only>OpenSearch</option><option value="QdrantOASIS" data-own-only>Qdrant</option><option value="WeaviateOASIS" data-own-only>Weaviate</option><option value="SQLServerDBOASIS" data-own-only>SQL Server</option>
           <option value="DynamoDBOASIS" data-own-only>DynamoDB</option><option value="CassandraOASIS" data-own-only>Cassandra</option><option value="ScyllaDBOASIS" data-own-only>ScyllaDB</option><option value="FirebaseOASIS" data-own-only>Firebase</option><option value="SupabaseOASIS" data-own-only>Supabase</option>
         </select>
         <select id="im-source" aria-label="Native source" disabled><option>Load sources first</option></select>
@@ -2139,7 +2139,15 @@ const OWN_FIELDS = {
     {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
   WeaviateOASIS: {help: 'A Weaviate server. Each class becomes a source and its objects the records (properties only, not vectors).', fields: [
     {key: 'url', label: 'Server (https://weaviate.example.com/)'}, {key: 'apiKey', label: 'API key (optional)', secret: true, optional: true},
-    {key: 'classes', label: 'Classes, comma separated (optional)', optional: true}]}
+    {key: 'classes', label: 'Classes, comma separated (optional)', optional: true}]},
+  SQLServerDBOASIS: {help: 'A SQL Server database. Each table with a primary key becomes a source. Use a read-only login.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username (read-only)'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'port', label: 'Port (optional, 1433)', optional: true},
+    {key: 'schema', label: 'Schema (optional, dbo)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]}
 };
 const DEMO_TYPES = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 let renderedFor = '';
@@ -2193,7 +2201,7 @@ function virtualConnectionName(){
   if (importMode() === 'demo')
     return isSandbox() && ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'].includes(provider) ? 'oasis-sandbox-native-fixture' : null;
   return ['MongoDBOASIS', 'Neo4jOASIS', 'AzureCosmosDBOASIS',
-    'PostgreSQLOASIS', 'TimescaleDBOASIS', 'DuckDBOASIS'].includes(provider) ? savedName() : null;
+    'PostgreSQLOASIS', 'TimescaleDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS'].includes(provider) ? savedName() : null;
 }
 function virtualSourceContext(){
   const connectionName = virtualConnectionName();
