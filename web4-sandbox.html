@@ -1758,6 +1758,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
           <option value="MongoDBOASIS">MongoDB</option><option value="SQLLiteDBOASIS">SQLite</option><option value="Neo4jOASIS">Neo4j</option>
           <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option><option value="PostgreSQLOASIS" data-own-only>PostgreSQL</option><option value="TimescaleDBOASIS" data-own-only>TimescaleDB</option><option value="RedisOASIS" data-own-only>Redis</option><option value="ArangoDBOASIS" data-own-only>ArangoDB</option><option value="ElasticsearchOASIS" data-own-only>Elasticsearch</option><option value="OpenSearchOASIS" data-own-only>OpenSearch</option><option value="QdrantOASIS" data-own-only>Qdrant</option><option value="WeaviateOASIS" data-own-only>Weaviate</option><option value="SQLServerDBOASIS" data-own-only>SQL Server</option><option value="SurrealDBOASIS" data-own-only>SurrealDB</option><option value="ChromaOASIS" data-own-only>Chroma</option><option value="ClickHouseOASIS" data-own-only>ClickHouse</option><option value="PlanetScaleOASIS" data-own-only>MySQL / MariaDB / PlanetScale</option>
           <option value="DynamoDBOASIS" data-own-only>DynamoDB</option><option value="CassandraOASIS" data-own-only>Cassandra</option><option value="ScyllaDBOASIS" data-own-only>ScyllaDB</option><option value="FirebaseOASIS" data-own-only>Firebase</option><option value="SupabaseOASIS" data-own-only>Supabase</option>
+          <option value="InfluxDBOASIS" data-own-only>InfluxDB 2</option><option value="PocketBaseOASIS" data-own-only>PocketBase</option><option value="TursoOASIS" data-own-only>Turso</option><option value="CockroachDBOASIS" data-own-only>CockroachDB</option><option value="NeonOASIS" data-own-only>Neon</option><option value="NileOASIS" data-own-only>Nile</option><option value="FlyIOOASIS" data-own-only>Fly.io Postgres</option><option value="ValKeyOASIS" data-own-only>Valkey</option><option value="KeyDBOASIS" data-own-only>KeyDB</option><option value="DragonflyOASIS" data-own-only>Dragonfly</option><option value="GarnetOASIS" data-own-only>Garnet</option><option value="MinIOOASIS" data-own-only>MinIO / S3-compatible</option><option value="AWSS3OASIS" data-own-only>AWS S3</option><option value="AWSOASIS" data-own-only>AWS DynamoDB (AWS)</option><option value="GoogleCloudOASIS" data-own-only>Google Cloud Storage</option><option value="AzureStorageOASIS" data-own-only>Azure Blob Storage</option><option value="MilvusOASIS" data-own-only>Milvus</option><option value="ZillizOASIS" data-own-only>Zilliz Cloud</option>
         </select>
         <select id="im-source" aria-label="Native source" disabled><option>Load sources first</option></select>
         <button id="im-sources" class="ghost" disabled>LIST SOURCES</button>
@@ -2062,6 +2063,135 @@ const OWN_FIELDS = {
     {key: 'apiKey', label: 'API key', secret: true},
     {key: 'schema', label: 'Schema (optional)', optional: true},
     {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]},
+  InfluxDBOASIS: {help: 'An InfluxDB 2 bucket. Use read-only credentials.', fields: [
+    {key: 'url', label: 'Server (https://influx.example.com/)'},
+    {key: 'token', label: 'Token', secret: true},
+    {key: 'org', label: 'Organisation'},
+    {key: 'bucket', label: 'Bucket'},
+    {key: 'measurements', label: 'Measurements, comma separated (optional)', optional: true}]},
+  PocketBaseOASIS: {help: 'A PocketBase server (superuser sign-in). Use read-only credentials.', fields: [
+    {key: 'url', label: 'Server (https://pb.example.com/)'},
+    {key: 'email', label: 'Superuser email'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
+  TursoOASIS: {help: 'A Turso or libSQL database. Use read-only credentials.', fields: [
+    {key: 'url', label: 'Database URL (libsql:// or https://)'},
+    {key: 'authToken', label: 'Auth token (optional)', secret: true, optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]},
+  CockroachDBOASIS: {help: 'A CockroachDB database. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username (read-only)'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'port', label: 'Port (optional)', optional: true},
+    {key: 'schema', label: 'Schema (optional, public)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true},
+    {key: 'sslMode', label: 'SSL mode: require or verify-full (optional)', optional: true}]},
+  NeonOASIS: {help: 'A Neon database. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username (read-only)'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'port', label: 'Port (optional)', optional: true},
+    {key: 'schema', label: 'Schema (optional, public)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true},
+    {key: 'sslMode', label: 'SSL mode: require or verify-full (optional)', optional: true}]},
+  NileOASIS: {help: 'A Nile database. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username (read-only)'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'port', label: 'Port (optional)', optional: true},
+    {key: 'schema', label: 'Schema (optional, public)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true},
+    {key: 'sslMode', label: 'SSL mode: require or verify-full (optional)', optional: true}]},
+  FlyIOOASIS: {help: 'A Fly.io Managed Postgres database. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'database', label: 'Database'},
+    {key: 'username', label: 'Username (read-only)'},
+    {key: 'password', label: 'Password', secret: true},
+    {key: 'port', label: 'Port (optional)', optional: true},
+    {key: 'schema', label: 'Schema (optional, public)', optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true},
+    {key: 'sslMode', label: 'SSL mode: require or verify-full (optional)', optional: true}]},
+  ValKeyOASIS: {help: 'A Valkey server. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'patterns', label: 'Key patterns, e.g. user:*'},
+    {key: 'port', label: 'Port (optional, 6379)', optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'database', label: 'Database number (optional, 0)', optional: true},
+    {key: 'tls', label: 'TLS: true or false (optional, true)', optional: true}]},
+  KeyDBOASIS: {help: 'A KeyDB server. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'patterns', label: 'Key patterns, e.g. user:*'},
+    {key: 'port', label: 'Port (optional, 6379)', optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'database', label: 'Database number (optional, 0)', optional: true},
+    {key: 'tls', label: 'TLS: true or false (optional, true)', optional: true}]},
+  DragonflyOASIS: {help: 'A Dragonfly server. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'patterns', label: 'Key patterns, e.g. user:*'},
+    {key: 'port', label: 'Port (optional, 6379)', optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'database', label: 'Database number (optional, 0)', optional: true},
+    {key: 'tls', label: 'TLS: true or false (optional, true)', optional: true}]},
+  GarnetOASIS: {help: 'A Garnet server. Use read-only credentials.', fields: [
+    {key: 'host', label: 'Host'},
+    {key: 'patterns', label: 'Key patterns, e.g. user:*'},
+    {key: 'port', label: 'Port (optional, 6379)', optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true},
+    {key: 'database', label: 'Database number (optional, 0)', optional: true},
+    {key: 'tls', label: 'TLS: true or false (optional, true)', optional: true}]},
+  MinIOOASIS: {help: 'S3-compatible object storage. Use read-only credentials.', fields: [
+    {key: 'endpoint', label: 'Endpoint (https://s3.eu-west-2.amazonaws.com)'},
+    {key: 'accessKeyId', label: 'Access key ID'},
+    {key: 'secretAccessKey', label: 'Secret access key', secret: true},
+    {key: 'sessionToken', label: 'Session token (optional)', secret: true, optional: true},
+    {key: 'region', label: 'Region (optional, us-east-1)', optional: true},
+    {key: 'buckets', label: 'Buckets, comma separated (optional)', optional: true},
+    {key: 'prefix', label: 'Prefix (optional)', optional: true}]},
+  AWSS3OASIS: {help: 'Your AWS S3 buckets. Use read-only credentials.', fields: [
+    {key: 'endpoint', label: 'Endpoint (https://s3.eu-west-2.amazonaws.com)'},
+    {key: 'accessKeyId', label: 'Access key ID'},
+    {key: 'secretAccessKey', label: 'Secret access key', secret: true},
+    {key: 'sessionToken', label: 'Session token (optional)', secret: true, optional: true},
+    {key: 'region', label: 'Region (optional, us-east-1)', optional: true},
+    {key: 'buckets', label: 'Buckets, comma separated (optional)', optional: true},
+    {key: 'prefix', label: 'Prefix (optional)', optional: true}]},
+  AWSOASIS: {help: 'Your DynamoDB tables. Use read-only credentials.', fields: [
+    {key: 'region', label: 'Region (eu-west-2)'},
+    {key: 'accountId', label: 'Account ID'},
+    {key: 'accessKeyId', label: 'Access key ID'},
+    {key: 'secretAccessKey', label: 'Secret access key', secret: true},
+    {key: 'sessionToken', label: 'Session token (optional)', secret: true, optional: true},
+    {key: 'tables', label: 'Tables, comma separated (optional)', optional: true}]},
+  GoogleCloudOASIS: {help: 'Google Cloud Storage. Give a service account key or an access token. Use read-only credentials.', fields: [
+    {key: 'serviceAccountJson', label: 'Service account JSON (or use a token)', secret: true, optional: true},
+    {key: 'accessToken', label: 'Access token', secret: true, optional: true},
+    {key: 'projectId', label: 'Project ID (to list buckets)', optional: true},
+    {key: 'buckets', label: 'Buckets, comma separated (optional)', optional: true},
+    {key: 'prefix', label: 'Prefix (optional)', optional: true}]},
+  AzureStorageOASIS: {help: 'Azure Blob Storage. Give an account key or a SAS token. Use read-only credentials.', fields: [
+    {key: 'url', label: 'Blob endpoint (https://…blob.core.windows.net/)'},
+    {key: 'accountName', label: 'Account name (with a key)', optional: true},
+    {key: 'accountKey', label: 'Account key', secret: true, optional: true},
+    {key: 'sasToken', label: 'SAS token', secret: true, optional: true},
+    {key: 'containers', label: 'Containers, comma separated (optional)', optional: true},
+    {key: 'prefix', label: 'Prefix (optional)', optional: true}]},
+  MilvusOASIS: {help: 'A Milvus server. Use read-only credentials.', fields: [
+    {key: 'endpoint', label: 'Endpoint (https://…)'},
+    {key: 'token', label: 'Token (optional)', secret: true, optional: true},
+    {key: 'database', label: 'Database (optional)', optional: true},
+    {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
+  ZillizOASIS: {help: 'A Zilliz Cloud cluster. Use read-only credentials.', fields: [
+    {key: 'endpoint', label: 'Endpoint (https://…)'},
+    {key: 'token', label: 'Token (optional)', secret: true, optional: true},
+    {key: 'database', label: 'Database (optional)', optional: true},
+    {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
   SQLLiteDBOASIS: {help: 'A SQLite file from your computer (up to 8 MB). Each table becomes a source.', file: {kind: 'SQLite', accept: '.db,.sqlite,.sqlite3'}, fields: []},
   DuckDBOASIS: {help: 'A DuckDB file from your computer (up to 8 MB). Each table becomes a source.', file: {kind: 'DuckDB', accept: '.duckdb,.db,.ddb'}, fields: []},
   AzureCosmosDBOASIS: {help: 'An Azure Cosmos DB (NoSQL) account. Each container becomes a source. Use a read-only key.', fields: [
