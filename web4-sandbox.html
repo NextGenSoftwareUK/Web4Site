@@ -2042,7 +2042,7 @@ const OWN_FIELDS = {
     {key: 'apiUrl', label: 'Node API (https://ipfs.example.com:5001/)'}, {key: 'paths', label: 'Directories, e.g. /ipfs/Qm…'}]},
   SolanaOASIS: {help: 'A Solana RPC node. Each program address you list becomes a source; the accounts it owns are the records.', fields: [
     {key: 'rpcUrl', label: 'RPC node (https://…)'}, {key: 'programs', label: 'Program addresses, comma separated'}]},
-  ArweaveOASIS: {help: 'Public Arweave transactions of the wallets you list, read through a gateway. Each wallet becomes a source; its transaction headers (tags, size, block) are the records.', fields: [
+  ArweaveOASIS: {help: 'Public Arweave transactions of the wallets you list, read through a gateway. Each wallet becomes a source; its transaction headers (tags, size, block) are the records. A wallet can list as empty if the gateway does not index its history by owner.', fields: [
     {key: 'gatewayUrl', label: 'Gateway (https://arweave.net/)'}, {key: 'owners', label: 'Wallet addresses, comma separated'}]}
 };
 const DEMO_TYPES = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
