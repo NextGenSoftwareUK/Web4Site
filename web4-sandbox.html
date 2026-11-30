@@ -1756,7 +1756,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <div class="row">
         <select id="im-provider" aria-label="Database to import from">
           <option value="MongoDBOASIS">MongoDB</option><option value="SQLLiteDBOASIS">SQLite</option><option value="Neo4jOASIS">Neo4j</option>
-          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option>
+          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option>
         </select>
         <select id="im-source" aria-label="Native source" disabled><option>Load sources first</option></select>
         <button id="im-sources" class="ghost" disabled>LIST SOURCES</button>
@@ -2041,7 +2041,9 @@ const OWN_FIELDS = {
   IPFSOASIS: {help: 'An IPFS node\'s HTTP API. Each directory you list becomes a source; its entries are the records.', fields: [
     {key: 'apiUrl', label: 'Node API (https://ipfs.example.com:5001/)'}, {key: 'paths', label: 'Directories, e.g. /ipfs/Qm…'}]},
   SolanaOASIS: {help: 'A Solana RPC node. Each program address you list becomes a source; the accounts it owns are the records.', fields: [
-    {key: 'rpcUrl', label: 'RPC node (https://…)'}, {key: 'programs', label: 'Program addresses, comma separated'}]}
+    {key: 'rpcUrl', label: 'RPC node (https://…)'}, {key: 'programs', label: 'Program addresses, comma separated'}]},
+  ArweaveOASIS: {help: 'Public Arweave transactions of the wallets you list, read through a gateway. Each wallet becomes a source; its transaction headers (tags, size, block) are the records.', fields: [
+    {key: 'gatewayUrl', label: 'Gateway (https://arweave.net/)'}, {key: 'owners', label: 'Wallet addresses, comma separated'}]}
 };
 const DEMO_TYPES = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 let renderedFor = '';
