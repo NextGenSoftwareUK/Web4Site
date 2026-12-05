@@ -86,7 +86,7 @@ test('virtual mappings use supported saved connections and configured sandbox sa
     isSandbox: () => sandbox, savedName: () => saved});
   vm.runInContext(html.slice(start, end), ctx);
   assert.equal(ctx.virtualConnectionName(), 'warehouse');
-  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS']) {
+  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS']) {
     provider = source;
     assert.equal(ctx.virtualConnectionName(), 'warehouse');
   }
@@ -260,11 +260,14 @@ test('new import forms use the native-data connection contract', () => {
   const end = html.indexOf('\n};', start);
   assert.ok(start >= 0 && end > start);
   const definitions = vm.runInNewContext(html.slice(start, end + 3) + ' OWN_FIELDS;');
-  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS'])
+  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS'])
     assert.ok(html.includes('<option value="' + source + '" data-own-only>'));
   assert.equal(definitions.LocalFileOASIS.file.accept, '.json');
   assert.equal(definitions.LocalFileOASIS.file.inMemory, true);
   assert.equal(Array.from(definitions.NATSJetStreamOASIS.fields, field => field.key).join(','), 'url,token,username,password');
   assert.equal(Array.from(definitions.CloudflareD1OASIS.fields, field => field.key).join(','), 'accountId,databaseId,apiToken');
+  assert.equal(definitions.LitestreamOASIS.file.accept, '.db,.sqlite,.sqlite3');
+  assert.equal(definitions.TigrisOASIS.fields.find(field => field.key === 'secretAccessKey').secret, true);
+  assert.equal(Array.from(definitions.NostrOASIS.fields, field => field.key).join(','), 'relayUrl,eventIds');
   assert.equal(definitions.CloudflareD1OASIS.fields.find(field => field.key === 'apiToken').secret, true);
 });
