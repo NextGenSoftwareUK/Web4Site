@@ -17,14 +17,16 @@
     for (const [key, value] of Object.entries(metadata ?? {})) {
       if (/^(oasis|COSMIC)\./i.test(key) || reservedKeys.includes(key)) continue;
       // Preserve the reviewed source fields under their native payload limits.
-      const styleJson = provider === 'MapLibreOASIS' && key === 'MapLibreStyleJson';
-      let maximumLength = styleJson ? 262144 : 1024;
+      let documentLimit = 0;
+      if (provider === 'MapLibreOASIS' && key === 'MapLibreStyleJson') documentLimit = 262144;
+      if (provider === 'PolygonIDOASIS' && key === 'PolygonIdSchemaJson') documentLimit = 65536;
+      let maximumLength = documentLimit || 1024;
       if (provider === 'HolonymOASIS') {
         if (key === 'HolonymDataHex') maximumLength = 8194;
         if (key === 'HolonymPublicValuesJson') maximumLength = 16 * (78 + 3) + 1;
       }
       const boundedString = typeof value === 'string' && value.length <= maximumLength &&
-        (!styleJson || new TextEncoder().encode(value).length <= maximumLength);
+        (!documentLimit || new TextEncoder().encode(value).length <= documentLimit);
       const nullRevocation = provider === 'HolonymOASIS' && key === 'HolonymRevokeTimestamp' && value === null;
       const exactScalar = exactMetadata && (nullRevocation || typeof value === 'boolean' ||
         (typeof value === 'number' && Number.isFinite(value)) ||
