@@ -77,7 +77,7 @@ for (const captured of [true, false]) test(`failover display uses only this resp
 });
 
 
-test('virtual mappings use saved MongoDB or Neo4j connections and configured sandbox samples', () => {
+test('virtual mappings use supported saved connections and configured sandbox samples', () => {
   const start = html.indexOf('function virtualConnectionName()');
   const end = html.indexOf('function virtualSourceContext()', start);
   assert.ok(start >= 0 && end > start);
@@ -86,8 +86,10 @@ test('virtual mappings use saved MongoDB or Neo4j connections and configured san
     isSandbox: () => sandbox, savedName: () => saved});
   vm.runInContext(html.slice(start, end), ctx);
   assert.equal(ctx.virtualConnectionName(), 'warehouse');
-  provider = 'MongoDBOASIS';
-  assert.equal(ctx.virtualConnectionName(), 'warehouse');
+  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS']) {
+    provider = source;
+    assert.equal(ctx.virtualConnectionName(), 'warehouse');
+  }
   saved = null;
   assert.equal(ctx.virtualConnectionName(), null);
   provider = 'SQLLiteDBOASIS';
@@ -251,4 +253,18 @@ test('actual snapshot transport sends exact prepared metadata to the save endpoi
   assert.equal(sent.length,2);
   assert.ok(sent[1].init.body.includes('"points":9007199254740993'));
   assert.ok(sent[1].init.body.includes('"maximum":9223372036854775807'));
+});
+
+test('new import forms use the native-data connection contract', () => {
+  const start = html.indexOf('const OWN_FIELDS =');
+  const end = html.indexOf('\n};', start);
+  assert.ok(start >= 0 && end > start);
+  const definitions = vm.runInNewContext(html.slice(start, end + 3) + ' OWN_FIELDS;');
+  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS'])
+    assert.ok(html.includes('<option value="' + source + '" data-own-only>'));
+  assert.equal(definitions.LocalFileOASIS.file.accept, '.json');
+  assert.equal(definitions.LocalFileOASIS.file.inMemory, true);
+  assert.equal(Array.from(definitions.NATSJetStreamOASIS.fields, field => field.key).join(','), 'url,token,username,password');
+  assert.equal(Array.from(definitions.CloudflareD1OASIS.fields, field => field.key).join(','), 'accountId,databaseId,apiToken');
+  assert.equal(definitions.CloudflareD1OASIS.fields.find(field => field.key === 'apiToken').secret, true);
 });

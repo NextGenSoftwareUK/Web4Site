@@ -1756,7 +1756,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <div class="row">
         <select id="im-provider" aria-label="Database to import from">
           <option value="MongoDBOASIS">MongoDB</option><option value="SQLLiteDBOASIS">SQLite</option><option value="Neo4jOASIS">Neo4j</option>
-          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option><option value="PostgreSQLOASIS" data-own-only>PostgreSQL</option><option value="TimescaleDBOASIS" data-own-only>TimescaleDB</option><option value="RedisOASIS" data-own-only>Redis</option><option value="ArangoDBOASIS" data-own-only>ArangoDB</option><option value="ElasticsearchOASIS" data-own-only>Elasticsearch</option><option value="OpenSearchOASIS" data-own-only>OpenSearch</option><option value="QdrantOASIS" data-own-only>Qdrant</option><option value="WeaviateOASIS" data-own-only>Weaviate</option><option value="SQLServerDBOASIS" data-own-only>SQL Server</option><option value="SurrealDBOASIS" data-own-only>SurrealDB</option><option value="ChromaOASIS" data-own-only>Chroma</option><option value="ClickHouseOASIS" data-own-only>ClickHouse</option><option value="PlanetScaleOASIS" data-own-only>MySQL / MariaDB / PlanetScale</option>
+          <option value="AzureCosmosDBOASIS" data-own-only>Azure Cosmos DB</option><option value="SOLIDOASIS" data-own-only>SOLID Pod</option><option value="ActivityPubOASIS" data-own-only>ActivityPub (Mastodon)</option><option value="IPFSOASIS" data-own-only>IPFS</option><option value="SolanaOASIS" data-own-only>Solana</option><option value="DuckDBOASIS" data-own-only>DuckDB</option><option value="LocalFileOASIS" data-own-only>LocalFile JSON</option><option value="NATSJetStreamOASIS" data-own-only>NATS JetStream</option><option value="CloudflareD1OASIS" data-own-only>Cloudflare D1</option><option value="ArweaveOASIS" data-own-only>Arweave</option><option value="CouchDBOASIS" data-own-only>CouchDB</option><option value="MeilisearchOASIS" data-own-only>Meilisearch</option><option value="SolrOASIS" data-own-only>Solr</option><option value="TypesenseOASIS" data-own-only>Typesense</option><option value="PostgreSQLOASIS" data-own-only>PostgreSQL</option><option value="TimescaleDBOASIS" data-own-only>TimescaleDB</option><option value="RedisOASIS" data-own-only>Redis</option><option value="ArangoDBOASIS" data-own-only>ArangoDB</option><option value="ElasticsearchOASIS" data-own-only>Elasticsearch</option><option value="OpenSearchOASIS" data-own-only>OpenSearch</option><option value="QdrantOASIS" data-own-only>Qdrant</option><option value="WeaviateOASIS" data-own-only>Weaviate</option><option value="SQLServerDBOASIS" data-own-only>SQL Server</option><option value="SurrealDBOASIS" data-own-only>SurrealDB</option><option value="ChromaOASIS" data-own-only>Chroma</option><option value="ClickHouseOASIS" data-own-only>ClickHouse</option><option value="PlanetScaleOASIS" data-own-only>MySQL / MariaDB / PlanetScale</option>
           <option value="DynamoDBOASIS" data-own-only>DynamoDB</option><option value="CassandraOASIS" data-own-only>Cassandra</option><option value="ScyllaDBOASIS" data-own-only>ScyllaDB</option><option value="FirebaseOASIS" data-own-only>Firebase</option><option value="SupabaseOASIS" data-own-only>Supabase</option>
           <option value="InfluxDBOASIS" data-own-only>InfluxDB 2</option><option value="PocketBaseOASIS" data-own-only>PocketBase</option><option value="TursoOASIS" data-own-only>Turso</option><option value="CockroachDBOASIS" data-own-only>CockroachDB</option><option value="NeonOASIS" data-own-only>Neon</option><option value="NileOASIS" data-own-only>Nile</option><option value="FlyIOOASIS" data-own-only>Fly.io Postgres</option><option value="ValKeyOASIS" data-own-only>Valkey</option><option value="KeyDBOASIS" data-own-only>KeyDB</option><option value="DragonflyOASIS" data-own-only>Dragonfly</option><option value="GarnetOASIS" data-own-only>Garnet</option><option value="MinIOOASIS" data-own-only>MinIO / S3-compatible</option><option value="AWSS3OASIS" data-own-only>AWS S3</option><option value="AWSOASIS" data-own-only>AWS DynamoDB (AWS)</option><option value="GoogleCloudOASIS" data-own-only>Google Cloud Storage</option><option value="AzureStorageOASIS" data-own-only>Azure Blob Storage</option><option value="MilvusOASIS" data-own-only>Milvus</option><option value="ZillizOASIS" data-own-only>Zilliz Cloud</option>
         </select>
@@ -2194,6 +2194,16 @@ const OWN_FIELDS = {
     {key: 'collections', label: 'Collections, comma separated (optional)', optional: true}]},
   SQLLiteDBOASIS: {help: 'A SQLite file from your computer (up to 8 MB). Each table becomes a source.', file: {kind: 'SQLite', accept: '.db,.sqlite,.sqlite3'}, fields: []},
   DuckDBOASIS: {help: 'A DuckDB file from your computer (up to 8 MB). Each table becomes a source.', file: {kind: 'DuckDB', accept: '.duckdb,.db,.ddb'}, fields: []},
+  LocalFileOASIS: {help: 'A JSON array of objects with unique nonempty string IDs in the id field.', file: {kind: 'JSON', accept: '.json', inMemory: true}, fields: []},
+  NATSJetStreamOASIS: {help: 'Read your application streams in sequence order. Use a read-only token or username and password.', fields: [
+    {key: 'url', label: 'NATS endpoint (tls://…)'},
+    {key: 'token', label: 'Token (optional)', secret: true, optional: true},
+    {key: 'username', label: 'Username (optional)', optional: true},
+    {key: 'password', label: 'Password (optional)', secret: true, optional: true}]},
+  CloudflareD1OASIS: {help: 'Read application tables with a single TEXT or INTEGER primary key. Use a read-only API token.', fields: [
+    {key: 'accountId', label: 'Account ID'},
+    {key: 'databaseId', label: 'Database UUID'},
+    {key: 'apiToken', label: 'API token', secret: true}]},
   AzureCosmosDBOASIS: {help: 'An Azure Cosmos DB (NoSQL) account. Each container becomes a source. Use a read-only key.', fields: [
     {key: 'endpoint', label: 'Endpoint (https://…documents.azure.com:443/)'}, {key: 'key', label: 'Account key', secret: true},
     {key: 'database', label: 'Database'}, {key: 'containers', label: 'Containers, comma separated (optional)', optional: true}]},
@@ -2358,7 +2368,7 @@ function virtualConnectionName(){
   const provider = native();
   if (importMode() === 'demo')
     return isSandbox() && ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'].includes(provider) ? 'oasis-sandbox-native-fixture' : null;
-  return ['MongoDBOASIS', 'Neo4jOASIS', 'AzureCosmosDBOASIS', 'SQLServerDBOASIS', 'ClickHouseOASIS'].includes(provider) ? savedName() : null;
+  return ['MongoDBOASIS', 'Neo4jOASIS', 'AzureCosmosDBOASIS', 'SQLServerDBOASIS', 'ClickHouseOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS'].includes(provider) ? savedName() : null;
 }
 function virtualSourceContext(){
   const connectionName = virtualConnectionName();
@@ -2382,7 +2392,9 @@ function syncImportControls(){
     fileUpload = null; $('im-c-file').value = ''; setNote($('im-own-note'), '');
     if (spec.file) {
       $('im-c-file').accept = spec.file.accept;
-      $('im-c-file-note').textContent = `Choose a ${spec.file.kind} file (up to 8 MB). It is read in a private temporary copy that is deleted straight after.`;
+      $('im-c-file-note').textContent = spec.file.inMemory
+        ? `Choose a ${spec.file.kind} file (up to 8 MB). The reader processes the upload in memory.`
+        : `Choose a ${spec.file.kind} file (up to 8 MB). It is read in a private temporary copy that is deleted straight after.`;
     }
     $('im-own-help').textContent = spec.help;
     $('im-own-fields').innerHTML = spec.fields.map(f =>
