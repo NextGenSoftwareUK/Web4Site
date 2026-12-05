@@ -12,12 +12,19 @@
   // revision, encryption and provider state live in reserved oasis./COSMIC.
   // keys and Holon fields, never in this projection. Out-of-bounds input stops
   // before any save rather than being trimmed.
-  function domainPayload(metadata, exactMetadata) {
+  function domainPayload(provider, metadata, exactMetadata) {
     const payload = {};
     for (const [key, value] of Object.entries(metadata ?? {})) {
       if (/^(oasis|COSMIC)\./i.test(key) || reservedKeys.includes(key)) continue;
-      const boundedString = typeof value === 'string' && value.length <= 1024;
-      const exactScalar = exactMetadata && (typeof value === 'boolean' ||
+      // Match the reviewed native bounds for ABI hex and its decoded public values.
+      let maximumLength = 1024;
+      if (provider === 'HolonymOASIS') {
+        if (key === 'HolonymDataHex') maximumLength = 8194;
+        if (key === 'HolonymPublicValuesJson') maximumLength = 16 * (78 + 3) + 1;
+      }
+      const boundedString = typeof value === 'string' && value.length <= maximumLength;
+      const nullRevocation = provider === 'HolonymOASIS' && key === 'HolonymRevokeTimestamp' && value === null;
+      const exactScalar = exactMetadata && (nullRevocation || typeof value === 'boolean' ||
         (typeof value === 'number' && Number.isFinite(value)) ||
         (JSON.isRawJSON(value) && value.rawJSON.length <= 1024 &&
           /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value.rawJSON)));
@@ -130,7 +137,7 @@
       const source = sourceRows.get(record.nativeKey);
       const identityMetadata = { ...record.metadata, ...(plan.selectionKind === 'Id' ? {} : { [plan.metadataKey]: record.nativeKey }),
         'COSMIC.Demo.Dataset': dataset, 'COSMIC.Demo.SourceHolonId': source.id };
-      const metadata = { ...domainPayload(source.metadata, exactMetadata), ...identityMetadata,
+      const metadata = { ...domainPayload(plan.provider, source.metadata, exactMetadata), ...identityMetadata,
         'COSMIC.Demo.PayloadSchema': payloadSchema, 'COSMIC.Demo.ObservedUtc': new Date().toISOString() };
       const loaded = await call('data/query-cql', { provider: 'MongoDBOASIS', orderBy: 'Id', take: 1, includeMetadata: true,
         filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record.id }] });
