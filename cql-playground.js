@@ -495,7 +495,7 @@
         await ensureAccessToken();
         if (!isCurrent()) return;
         const result = await root.CqlDemoPreparation[samples ? 'prepareSamples' : 'prepare']({ recipe: preparation,
-          request: (path, body) => request('POST', path, body), storage: root.localStorage, base,
+          request: (path, body, options) => request('POST', path, body, options), storage: root.localStorage, base,
           isCurrent, randomUUID: () => crypto.randomUUID() });
         if (isCurrent()) {
           if (result.pairedRequest) $('cql-request').value = JSON.stringify(result.pairedRequest, null, 2);

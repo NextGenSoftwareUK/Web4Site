@@ -9,8 +9,9 @@
     if (context?.source === '0') sourceContext = true;
     return value;
   });
+  const available = sourceContext && typeof JSON.rawJSON === 'function' && typeof JSON.isRawJSON === 'function';
   function parse(text) {
-    if (!sourceContext || typeof JSON.rawJSON !== 'function' || typeof JSON.isRawJSON !== 'function')
+    if (!available)
       throw new Error('This browser cannot save exact numeric metadata. Update your browser before saving a snapshot.');
     const value = JSON.parse(text, (key, item, context) =>
       typeof item === 'number' && JSON.stringify(item) !== context.source ? JSON.rawJSON(context.source) : item);
@@ -23,5 +24,5 @@
     }
     return restore(value, false);
   }
-  return Object.freeze({parse});
+  return Object.freeze({ available, parse });
 });
