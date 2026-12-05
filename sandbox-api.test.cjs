@@ -86,7 +86,7 @@ test('virtual mappings use supported saved connections and configured sandbox sa
     isSandbox: () => sandbox, savedName: () => saved});
   vm.runInContext(html.slice(start, end), ctx);
   assert.equal(ctx.virtualConnectionName(), 'warehouse');
-  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS', 'ScrollOASIS', 'HashgraphOASIS', 'LineaOASIS', 'PolygonOASIS', 'BNBChainOASIS', 'BasechainOASIS', 'ArbitrumOASIS', 'AvalancheOASIS', 'XataOASIS', 'MonadOASIS', 'RoninOASIS', 'CosmosBlockChainOASIS', 'CelestiaOASIS', 'FantomOASIS', 'PolybaseOASIS', 'AbstractOASIS', 'BerachainOASIS', 'SeiOASIS', 'ZkSyncOASIS', 'ImmutableZkEVMOASIS']) {
+  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS', 'ScrollOASIS', 'HashgraphOASIS', 'LineaOASIS', 'PolygonOASIS', 'BNBChainOASIS', 'BasechainOASIS', 'ArbitrumOASIS', 'AvalancheOASIS', 'XataOASIS', 'MonadOASIS', 'RoninOASIS', 'CosmosBlockChainOASIS', 'CelestiaOASIS', 'FantomOASIS', 'PolybaseOASIS', 'AbstractOASIS', 'BerachainOASIS', 'SeiOASIS', 'ZkSyncOASIS', 'ImmutableZkEVMOASIS', 'ZcashOASIS', 'FlowOASIS', 'TONOASIS']) {
     provider = source;
     assert.equal(ctx.virtualConnectionName(), 'warehouse');
   }
@@ -260,7 +260,7 @@ test('new import forms use the native-data connection contract', () => {
   const end = html.indexOf('\n};', start);
   assert.ok(start >= 0 && end > start);
   const definitions = vm.runInNewContext(html.slice(start, end + 3) + ' OWN_FIELDS;');
-  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS', 'ScrollOASIS', 'HashgraphOASIS', 'LineaOASIS', 'PolygonOASIS', 'BNBChainOASIS', 'BasechainOASIS', 'ArbitrumOASIS', 'AvalancheOASIS', 'XataOASIS', 'MonadOASIS', 'RoninOASIS', 'CosmosBlockChainOASIS', 'CelestiaOASIS', 'FantomOASIS', 'PolybaseOASIS', 'AbstractOASIS', 'BerachainOASIS', 'SeiOASIS', 'ZkSyncOASIS', 'ImmutableZkEVMOASIS'])
+  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS', 'ScrollOASIS', 'HashgraphOASIS', 'LineaOASIS', 'PolygonOASIS', 'BNBChainOASIS', 'BasechainOASIS', 'ArbitrumOASIS', 'AvalancheOASIS', 'XataOASIS', 'MonadOASIS', 'RoninOASIS', 'CosmosBlockChainOASIS', 'CelestiaOASIS', 'FantomOASIS', 'PolybaseOASIS', 'AbstractOASIS', 'BerachainOASIS', 'SeiOASIS', 'ZkSyncOASIS', 'ImmutableZkEVMOASIS', 'ZcashOASIS', 'FlowOASIS', 'TONOASIS'])
     assert.ok(html.includes('<option value="' + source + '" data-own-only>'));
   assert.equal(definitions.LocalFileOASIS.file.accept, '.json');
   assert.equal(definitions.LocalFileOASIS.file.inMemory, true);
@@ -333,6 +333,10 @@ test('new import forms use the native-data connection contract', () => {
     assert.equal(Array.from(definitions[source].fields, field => field.key).join(","), "rpcUrl,chainId,transactionHashes");
     assert.equal(definitions[source].fields.find(field => field.key === "rpcUrl").secret, true);
   }
+  assert.equal(Array.from(definitions.ZcashOASIS.fields, f => f.key).join(","), "rpcUrl,network,txids,username,password");
+  assert.equal(Array.from(definitions.FlowOASIS.fields, f => f.key).join(","), "endpoint,chainId,eventType,fromBlock,toBlock");
+  assert.equal(Array.from(definitions.TONOASIS.fields, f => f.key).join(","), "endpoint,account,fromLt,toLt,apiKey");
+  assert.equal(definitions.TONOASIS.fields.find(f => f.key === "apiKey").secret, true);
   assert.equal(Array.from(definitions.ImmutableZkEVMOASIS.fields, field => field.key).join(","), "rpcUrl,chainId,contract,fromBlock,toBlock,blockHash");
   assert.equal(Array.from(definitions.PolybaseOASIS.fields, field => field.key).join(","), "endpoint,collectionId,readSignature");
   assert.equal(definitions.PolybaseOASIS.fields.find(field => field.key === "readSignature").secret, true);
