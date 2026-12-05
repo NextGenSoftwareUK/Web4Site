@@ -86,7 +86,7 @@ test('virtual mappings use supported saved connections and configured sandbox sa
     isSandbox: () => sandbox, savedName: () => saved});
   vm.runInContext(html.slice(start, end), ctx);
   assert.equal(ctx.virtualConnectionName(), 'warehouse');
-  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS']) {
+  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS']) {
     provider = source;
     assert.equal(ctx.virtualConnectionName(), 'warehouse');
   }
@@ -260,7 +260,7 @@ test('new import forms use the native-data connection contract', () => {
   const end = html.indexOf('\n};', start);
   assert.ok(start >= 0 && end > start);
   const definitions = vm.runInNewContext(html.slice(start, end + 3) + ' OWN_FIELDS;');
-  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS'])
+  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS'])
     assert.ok(html.includes('<option value="' + source + '" data-own-only>'));
   assert.equal(definitions.LocalFileOASIS.file.accept, '.json');
   assert.equal(definitions.LocalFileOASIS.file.inMemory, true);
@@ -275,5 +275,22 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(definitions.DenoDeployOASIS.fields[1].secret, true);
   assert.equal(Array.from(definitions.EthereumOASIS.fields, field => field.key).join(','), 'rpcUrl,chainId,contract,fromBlock,toBlock');
   assert.equal(definitions.EthereumOASIS.fields[0].secret, true);
+  assert.equal(Array.from(definitions.MemcachedOASIS.fields, field => field.key).join(','), "endpoint,keys");
+  assert.equal(Array.from(definitions.CloudflareOASIS.fields, field => field.key).join(','), "accountId,namespaceId,apiToken,prefix");
+  assert.equal(definitions.CloudflareOASIS.fields.find(field => field.key === "apiToken").secret, true);
+  assert.equal(Array.from(definitions.DaprOASIS.fields, field => field.key).join(','), "endpoint,storeName,keys,apiToken");
+  assert.equal(definitions.DaprOASIS.fields.find(field => field.key === "apiToken").secret, true);
+  assert.equal(Array.from(definitions.DruidOASIS.fields, field => field.key).join(','), "endpoint,datasource,keyColumn,startUtc,endUtc,apiToken");
+  assert.equal(definitions.DruidOASIS.fields.find(field => field.key === "apiToken").secret, true);
+  assert.equal(Array.from(definitions.AppwriteOASIS.fields, field => field.key).join(','), "endpoint,projectId,databaseId,collectionId,apiKey");
+  assert.equal(definitions.AppwriteOASIS.fields.find(field => field.key === "apiKey").secret, true);
+  assert.equal(Array.from(definitions.NetlifyBlobsOASIS.fields, field => field.key).join(','), "siteId,storeName,accessToken,prefix,runtimeEndpoint");
+  assert.equal(definitions.NetlifyBlobsOASIS.fields.find(field => field.key === "accessToken").secret, true);
+  assert.equal(Array.from(definitions.WakuOASIS.fields, field => field.key).join(','), "endpoint,pubsubTopic,contentTopic,hashes,apiToken");
+  assert.equal(definitions.WakuOASIS.fields.find(field => field.key === "apiToken").secret, true);
+  assert.equal(Array.from(definitions.OptimismOASIS.fields, field => field.key).join(','), "rpcUrl,chainId,contract,fromBlock,toBlock");
+  assert.equal(definitions.OptimismOASIS.fields.find(field => field.key === "rpcUrl").secret, true);
+  assert.equal(Array.from(definitions.BaseOASIS.fields, field => field.key).join(','), "rpcUrl,chainId,contract,fromBlock,toBlock");
+  assert.equal(definitions.BaseOASIS.fields.find(field => field.key === "rpcUrl").secret, true);
   assert.equal(definitions.CloudflareD1OASIS.fields.find(field => field.key === 'apiToken').secret, true);
 });
