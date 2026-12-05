@@ -12,11 +12,15 @@
   // revision, encryption and provider state live in reserved oasis./COSMIC.
   // keys and Holon fields, never in this projection. Out-of-bounds input stops
   // before any save rather than being trimmed.
-  function domainPayload(metadata, exactMetadata) {
+  function domainPayload(provider, metadata, exactMetadata) {
     const payload = {};
     for (const [key, value] of Object.entries(metadata ?? {})) {
       if (/^(oasis|COSMIC)\./i.test(key) || reservedKeys.includes(key)) continue;
-      const boundedString = typeof value === 'string' && value.length <= 1024;
+      // The native MapLibre reader admits up to 256 KiB of reviewed style JSON.
+      const styleJson = provider === 'MapLibreOASIS' && key === 'MapLibreStyleJson';
+      const boundedString = typeof value === 'string' && (styleJson
+        ? value.length <= 262144 && new TextEncoder().encode(value).length <= 262144
+        : value.length <= 1024);
       const exactScalar = exactMetadata && (typeof value === 'boolean' ||
         (typeof value === 'number' && Number.isFinite(value)) ||
         (JSON.isRawJSON(value) && value.rawJSON.length <= 1024 &&
@@ -130,7 +134,7 @@
       const source = sourceRows.get(record.nativeKey);
       const identityMetadata = { ...record.metadata, ...(plan.selectionKind === 'Id' ? {} : { [plan.metadataKey]: record.nativeKey }),
         'COSMIC.Demo.Dataset': dataset, 'COSMIC.Demo.SourceHolonId': source.id };
-      const metadata = { ...domainPayload(source.metadata, exactMetadata), ...identityMetadata,
+      const metadata = { ...domainPayload(plan.provider, source.metadata, exactMetadata), ...identityMetadata,
         'COSMIC.Demo.PayloadSchema': payloadSchema, 'COSMIC.Demo.ObservedUtc': new Date().toISOString() };
       const loaded = await call('data/query-cql', { provider: 'MongoDBOASIS', orderBy: 'Id', take: 1, includeMetadata: true,
         filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record.id }] });
