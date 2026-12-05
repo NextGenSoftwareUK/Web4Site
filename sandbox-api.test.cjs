@@ -86,7 +86,7 @@ test('virtual mappings use supported saved connections and configured sandbox sa
     isSandbox: () => sandbox, savedName: () => saved});
   vm.runInContext(html.slice(start, end), ctx);
   assert.equal(ctx.virtualConnectionName(), 'warehouse');
-  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS']) {
+  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS', 'ScrollOASIS']) {
     provider = source;
     assert.equal(ctx.virtualConnectionName(), 'warehouse');
   }
@@ -260,7 +260,7 @@ test('new import forms use the native-data connection contract', () => {
   const end = html.indexOf('\n};', start);
   assert.ok(start >= 0 && end > start);
   const definitions = vm.runInNewContext(html.slice(start, end + 3) + ' OWN_FIELDS;');
-  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS'])
+  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS', 'EthereumOASIS', 'MemcachedOASIS', 'CloudflareOASIS', 'DaprOASIS', 'DruidOASIS', 'AppwriteOASIS', 'NetlifyBlobsOASIS', 'WakuOASIS', 'OptimismOASIS', 'BaseOASIS', 'BlueSkyOASIS', 'BitcoinOASIS', 'TablelandOASIS', 'XRPLOASIS', 'StellarOASIS', 'NEAROASIS', 'AlgoliaOASIS', 'UrbitOASIS', 'AptosOASIS', 'SuiOASIS', 'PinotOASIS', 'TemporalOASIS', 'TRONOASIS', 'MarqoOASIS', 'FaunaOASIS', 'ConvexOASIS', 'ScrollOASIS'])
     assert.ok(html.includes('<option value="' + source + '" data-own-only>'));
   assert.equal(definitions.LocalFileOASIS.file.accept, '.json');
   assert.equal(definitions.LocalFileOASIS.file.inMemory, true);
@@ -322,5 +322,7 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(definitions.FaunaOASIS.fields.find(field => field.key === "apiKey").secret, true);
   assert.equal(Array.from(definitions.ConvexOASIS.fields, field => field.key).join(","), "endpoint,tableName,deployKey");
   assert.equal(definitions.ConvexOASIS.fields.find(field => field.key === "deployKey").secret, true);
+  assert.equal(Array.from(definitions.ScrollOASIS.fields, field => field.key).join(","), "rpcUrl,chainId,contract,fromBlock,toBlock");
+  assert.equal(definitions.ScrollOASIS.fields.find(field => field.key === "rpcUrl").secret, true);
   assert.equal(definitions.CloudflareD1OASIS.fields.find(field => field.key === 'apiToken').secret, true);
 });
