@@ -86,7 +86,7 @@ test('virtual mappings use supported saved connections and configured sandbox sa
     isSandbox: () => sandbox, savedName: () => saved});
   vm.runInContext(html.slice(start, end), ctx);
   assert.equal(ctx.virtualConnectionName(), 'warehouse');
-  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS']) {
+  for (const source of ['MongoDBOASIS', 'LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS']) {
     provider = source;
     assert.equal(ctx.virtualConnectionName(), 'warehouse');
   }
@@ -260,7 +260,7 @@ test('new import forms use the native-data connection contract', () => {
   const end = html.indexOf('\n};', start);
   assert.ok(start >= 0 && end > start);
   const definitions = vm.runInNewContext(html.slice(start, end + 3) + ' OWN_FIELDS;');
-  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS'])
+  for (const source of ['LocalFileOASIS', 'NATSJetStreamOASIS', 'CloudflareD1OASIS', 'LitestreamOASIS', 'TigrisOASIS', 'NostrOASIS', 'MatrixOASIS', 'DenoDeployOASIS'])
     assert.ok(html.includes('<option value="' + source + '" data-own-only>'));
   assert.equal(definitions.LocalFileOASIS.file.accept, '.json');
   assert.equal(definitions.LocalFileOASIS.file.inMemory, true);
@@ -271,5 +271,7 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(Array.from(definitions.NostrOASIS.fields, field => field.key).join(','), 'relayUrl,eventIds');
   assert.equal(Array.from(definitions.MatrixOASIS.fields, field => field.key).join(','), 'homeserver,accessToken');
   assert.equal(definitions.MatrixOASIS.fields[1].secret, true);
+  assert.equal(Array.from(definitions.DenoDeployOASIS.fields, field => field.key).join(','), 'connectUrl,accessToken,prefixes');
+  assert.equal(definitions.DenoDeployOASIS.fields[1].secret, true);
   assert.equal(definitions.CloudflareD1OASIS.fields.find(field => field.key === 'apiToken').secret, true);
 });
