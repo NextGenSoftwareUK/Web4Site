@@ -1,0 +1,3 @@
+# gitleaks false positives (reviewed 2026-12-08)
+# A UUID test key in the CQL ask unit test, not a secret.
+08fb5679709f9a32772bb0cffdabb447939f0b51:cql-ask.test.cjs:generic-api-key:184
