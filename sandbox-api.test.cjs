@@ -325,6 +325,10 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(Array.from(definitions.ScrollOASIS.fields, field => field.key).join(","), "rpcUrl,chainId,contract,fromBlock,toBlock");
   assert.equal(definitions.ScrollOASIS.fields.find(field => field.key === "rpcUrl").secret, true);
   assert.equal(Array.from(definitions.HashgraphOASIS.fields, field => field.key).join(","), "endpoint,accountId,fromTimestamp,toTimestamp");
+  for (const provider of ["LineaOASIS", "PolygonOASIS"]) {
+    assert.equal(Array.from(definitions[provider].fields, field => field.key).join(","), "rpcUrl,chainId,contract,fromBlock,toBlock");
+    assert.equal(definitions[provider].fields.find(field => field.key === "rpcUrl").secret, true);
+  }
   for (const source of ["LineaOASIS", "PolygonOASIS", "BNBChainOASIS", "BasechainOASIS", "ArbitrumOASIS", "AvalancheOASIS", "MonadOASIS", "RoninOASIS", "FantomOASIS", "AbstractOASIS", "BerachainOASIS", "SeiOASIS", "ZkSyncOASIS"]) {
     assert.equal(Array.from(definitions[source].fields, field => field.key).join(","), "rpcUrl,chainId,contract,fromBlock,toBlock");
     assert.equal(definitions[source].fields.find(field => field.key === "rpcUrl").secret, true);
