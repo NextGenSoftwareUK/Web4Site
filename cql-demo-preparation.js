@@ -101,7 +101,7 @@
         new Set(identity.records.map(record => record.id)).size !== plan.keys.length ||
         new Set(identity.records.map(record => record.nativeKey)).size !== plan.keys.length)
       throw new Error('WEB4 did not acknowledge the preparation identities. No save was sent.');
-    const result = { saved: 0, existing: 0, legacy: 0, keys: [] };
+    const result = { saved: 0, existing: 0, legacy: 0, keys: [], copies: [] };
     if (plan.selectionKind === 'Id') {
       // A snapshot has a Core-mapped, avatar-scoped ID, not its source ID.
       // Both sets belong in the shared federation predicate. Oracle's separate
@@ -142,6 +142,7 @@
           throw new Error('An existing record differs from the demo. It has been left untouched.');
         if (row.metadata?.['COSMIC.Demo.PayloadSchema'] === payloadSchema) result.existing++;
         else result.legacy++;
+        result.copies.push({ id: row.id, name: row.name });
         continue;
       }
       const operation = randomUUID();
@@ -161,6 +162,7 @@
       storage.removeItem(journal);
       result.saved++;
       result.keys.push(operation);
+      result.copies.push({ id: saved.result.id, name: saved.result.name });
     }
     return result;
   }

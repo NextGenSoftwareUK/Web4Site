@@ -177,6 +177,7 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;font-size
       <p class="note" id="cql-sources" role="status" aria-live="polite">Sign in to load the providers available on this WEB4 node. Local developer demos are linked separately below.</p>
       <div id="cql-prepare-panel" hidden>
         <button id="cql-prepare" disabled>PREPARE MY MONGO RECORDS</button>
+        <button id="cql-route-copy" class="ghost" hidden>TRY HYPERDRIVE ON MY COPY</button>
         <p class="note">Creates two private Mongo demo records using source identity, name and description. Other native metadata is read from the source. Existing or edited records are left unchanged. Then run the federation query.</p>
       </div>
     </div>
@@ -1943,55 +1944,91 @@ async function call(method, path, body, options = {}){
 
 // 1 · Save once, read back from every provider
 let holonId = null;
+let preparedRoutingCopy = null;
 function routingStores() {
   return session.sandboxProviders() ?? PROVIDERS;
 }
 function clearRoutingDemo() {
   holonId = null;
+  preparedRoutingCopy = null;
+  $('cql-route-copy').hidden = true;
   for (const id of ['fo-save', 'fo-offline', 'fo-online', 'fo-load', 'fo-balance']) $(id).disabled = true;
   for (const id of ['fo-provider', 'fo-copies', 'fo-faults', 'fo-trace', 'fo-balance-results'])
     $(id).replaceChildren();
   for (const id of ['fo-save-note', 'fo-fault-note', 'fo-load-note', 'fo-balance-note']) setNote($(id), '');
 }
+async function selectRoutingHolon(id, provider) {
+  if (!isSandbox() || !jwt || !id) return;
+  const demoIdentity = session.identity();
+  holonId = id;
+  const current = () => holonId === id && session.identity() === demoIdentity && isSandbox();
+  const stores = routingStores();
+  $('fo-load').disabled = true;
+  $('fo-balance').disabled = true;
+  $('fo-copies').replaceChildren();
+  $('fo-trace').replaceChildren();
+  $('fo-balance-results').replaceChildren();
+  setNote($('fo-load-note'), '');
+  setNote($('fo-balance-note'), '');
+  setNote($('fo-save-note'), provider
+    ? 'Checking your private copy from ' + provider + ' on the sandbox stores…'
+    : 'Checking the saved holon on the sandbox stores…');
+  let rows = [];
+  // HyperDrive delivers replicas asynchronously. Read the exact ID directly from each store.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 1500));
+    rows = [];
+    for (const store of stores) {
+      if (!current()) return;
+      const start = performance.now();
+      try {
+        const response = await call('POST', 'data/load-holon', { id, providerType: store,
+          autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false });
+        const found = response.result?.id === id;
+        rows.push([store, found, found ? response.result.name : response.message || 'No matching copy',
+          Math.round(performance.now() - start)]);
+      } catch (error) {
+        rows.push([store, false, error.message, Math.round(performance.now() - start)]);
+      }
+    }
+    if (rows.every(row => row[1])) break;
+  }
+  if (!current()) return;
+  const complete = rows.length > 0 && rows.every(row => row[1]);
+  const description = provider ? 'Private copy from ' + provider : 'Saved holon';
+  setNote($('fo-save-note'), description + ' ' + id +
+    (complete ? ' is present on every demo store.' : ' is missing from one or more demo stores.'), complete ? 'ok' : 'err');
+  $('fo-load').disabled = !complete;
+  $('fo-balance').disabled = !complete || stores.length < 2;
+  $('fo-copies').innerHTML = '<table><thead><tr><th>Provider</th><th>Copy</th><th>Details</th><th class="num">ms</th></tr></thead><tbody>' +
+      rows.map(([p, ok, d, ms]) => `<tr><td>${esc(p)}</td><td class="${ok ? 'on' : 'off'}">${ok ? 'STORED' : 'MISSING'}</td><td>${esc(d)}</td><td class="num">${ms}</td></tr>`).join('') + '</tbody></table>';
+}
+
 $('fo-save').addEventListener('click', async () => {
   const demoIdentity = session.identity();
-  const stores = routingStores();
-  $('fo-save').disabled = true; setNote($('fo-save-note'), 'Saving and replicating…'); $('fo-copies').innerHTML = '';
+  $('fo-save').disabled = true;
+  setNote($('fo-save-note'), 'Saving and replicating…');
   try {
-    const r = await call('POST', 'data/save-holon', {operationId: crypto.randomUUID(), holon:{name:$('fo-name').value || 'My first holon', description:'Saved from the WEB4 sandbox'}, autoReplicationMode:'ON', waitForAutoReplicationResult:true, saveChildren:false});
+    const result = await call('POST', 'data/save-holon', { operationId: crypto.randomUUID(),
+      holon: { name: $('fo-name').value || 'My first holon', description: 'Saved from the WEB4 sandbox' },
+      autoReplicationMode: 'ON', waitForAutoReplicationResult: true, saveChildren: false });
     if (session.identity() !== demoIdentity) return;
-    holonId = r.result?.id;
-    setNote($('fo-save-note'), `Saved holon ${holonId}. Reading it back from each provider…`, 'ok');
-    $('fo-load').disabled = false;
-    $('fo-balance').disabled = false;
-    $('fo-balance-results').replaceChildren();
-    setNote($('fo-balance-note'), '');
-    // HyperDrive V2 writes to one provider, then delivers the copies to the others from its outbox (normally within
-    // a second or two). Read each provider separately, retrying briefly while copies are still being delivered.
-    let rows = [];
-    for (let attempt = 0; attempt < 4; attempt++) {
-      if (attempt) { setNote($('fo-save-note'), `Saved holon ${holonId}. Waiting for replication to reach every provider…`, 'ok'); await new Promise(r => setTimeout(r, 1500)); }
-      rows = [];
-      for (const p of stores) {
-        if (session.identity() !== demoIdentity) return;
-        const t0 = performance.now();
-        try {
-          const c = await call('POST', 'data/load-holon', {id:holonId, providerType:p, autoFailOverMode:'OFF', loadChildren:false});
-          // "Not found" is not an error in WEB4, so the copy is only there when a holon comes back.
-          rows.push([p, !!c.result, c.result ? c.result.name : (c.message || 'Not found on this provider'), Math.round(performance.now() - t0)]);
-        } catch (e) { rows.push([p, false, e.message, Math.round(performance.now() - t0)]); }
-      }
-      if (rows.every(r => r[1])) break;
-    }
-    if (session.identity() !== demoIdentity) return;
-    setNote($('fo-save-note'), rows.every(r => r[1]) ? `Saved holon ${holonId} once; HyperDrive replicated it to every provider.` : `Saved holon ${holonId}; some copies have not arrived yet.`, rows.every(r => r[1]) ? 'ok' : 'err');
-    $('fo-copies').innerHTML = '<table><thead><tr><th>Provider</th><th>Copy</th><th>Details</th><th class="num">ms</th></tr></thead><tbody>' +
-      rows.map(([p, ok, d, ms]) => `<tr><td>${esc(p)}</td><td class="${ok ? 'on' : 'off'}">${ok ? 'STORED' : 'MISSING'}</td><td>${esc(d)}</td><td class="num">${ms}</td></tr>`).join('') + '</tbody></table>';
-  } catch (e) { if (session.identity() === demoIdentity) setNote($('fo-save-note'), 'Save failed: ' + e.message, 'err'); }
-  finally { if (session.identity() === demoIdentity) $('fo-save').disabled = false; }
+    if (!result.result?.id) throw new Error('The API did not return a saved holon ID.');
+    await selectRoutingHolon(result.result.id);
+  } catch (error) {
+    if (session.identity() === demoIdentity) setNote($('fo-save-note'), 'Save failed: ' + error.message, 'err');
+  } finally {
+    if (session.identity() === demoIdentity) $('fo-save').disabled = false;
+  }
 });
 
-// 2 · Provider offline switch (sandbox only, restores itself)
+$('cql-route-copy').addEventListener('click', async () => {
+  const copy = preparedRoutingCopy;
+  if (!copy || session.identity() !== copy.session || !isSandbox()) return;
+  document.querySelector('[data-tab="failover"]').click();
+  await selectRoutingHolon(copy.id, copy.provider);
+});
+
 async function refreshFaults(){
   if (!isSandbox() || !jwt) return;
   try {
@@ -2727,6 +2764,12 @@ function renderMetrics(metrics, connections, best){
 <script src="cql-ask.js?v=20261126-server-text-v1"></script>
 <script>
 window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => base(), getIdentity: session.identity, ensureAccessToken: session.ensureAccessToken, request: call, canPrepare: isSandbox,
+  onPreparedCopy: (provider, copy) => {
+    preparedRoutingCopy = { ...copy, provider, session: session.identity() };
+    const button = $('cql-route-copy');
+    button.textContent = 'TRY HYPERDRIVE ON MY ' + provider + ' COPY';
+    button.hidden = false;
+  },
   onCatalogueChanged: () => window.cqlAsk?.refreshExampleProviders() });
   $('cql-list-mappings').addEventListener('click', () =>
     busy($('cql-list-mappings'), $('cql-mapping-note'), 'Loading mappings…', async () => {

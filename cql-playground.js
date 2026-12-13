@@ -198,7 +198,7 @@
     return selected;
   }
 
-  function init({ getToken, getBase, getIdentity = getToken, ensureAccessToken = async () => getToken(), request = null, canPrepare = () => false, onCatalogueChanged = () => {} }) {
+  function init({ getToken, getBase, getIdentity = getToken, ensureAccessToken = async () => getToken(), request = null, canPrepare = () => false, onCatalogueChanged = () => {}, onPreparedCopy = () => {} }) {
     const $ = id => document.getElementById(id);
     let controller = null;
     let generation = 0;
@@ -498,6 +498,7 @@
           request: (path, body) => request('POST', path, body), storage: root.localStorage, base,
           isCurrent, randomUUID: () => crypto.randomUUID() });
         if (isCurrent()) {
+          if (!samples && result.copies.length) onPreparedCopy(preparation.provider, result.copies[0]);
           if (result.pairedRequest) $('cql-request').value = JSON.stringify(result.pairedRequest, null, 2);
           note(`${result.saved} saved · ${result.existing} already prepared. ` +
             (result.legacy ? `${result.legacy} earlier copies kept as they were, without native fields. ` : '') +
