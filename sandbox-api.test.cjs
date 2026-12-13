@@ -372,6 +372,7 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(Array.from(definitions.PushProtocolOASIS.fields, f => f.key).join(","), "channelAddresses");
   assert.equal(Array.from(definitions.OrionProtocolOASIS.fields, f => f.key).join(","), "events");
   assert.equal(Array.from(definitions.ThreeFoldOASIS.fields, f => f.key).join(","), "nodeIds");
+  assert.match(definitions.ThreeFoldOASIS.fields[0].label, /comma-separated/);
   assert.equal(Array.from(definitions.OracleObjectStorageOASIS.fields, f => f.key).join(","), "region,namespace,bucket,keys");
   assert.equal(Array.from(definitions.CeramicOASIS.fields, f => f.key).join(","), "serviceUrl,serviceToken,streamId,keys");
   assert.equal(definitions.CeramicOASIS.fields.find(f => f.key === "serviceToken").secret, true);
