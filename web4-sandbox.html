@@ -2194,10 +2194,18 @@ const OWN_FIELDS = {
   MoralisOASIS: {help: "Use your Moralis Data API key and up to eight Ethereum mainnet transaction hashes.", fields: [
     {key: "apiKey", label: "Moralis Data API key", secret: true},
     {key: "transactionHashes", label: "Exact transaction hashes, comma separated"}]},
-  RedshiftOASIS: {help: "Upload an uncompressed pipe-delimited COPY file and declare the table, column types and key.", file: {kind: "Redshift COPY text", accept: ".txt,.psv", inMemory: true, maxBytes: 512 * 1024, key: "fileBase64"}, fields: [
-    {key: "table", label: "Application table"},
-    {key: "keyColumn", label: "Unique key column"},
-    {key: "columns", label: "Columns in file order as JSON name:type strings"}]},
+  RedshiftOASIS: {help: "Enter an approved warehouse hostname for a read-only table, or leave the hostname empty and upload a COPY file.",
+    file: {kind: "Redshift COPY text", accept: ".txt,.psv", inMemory: true, maxBytes: 512 * 1024, key: "fileBase64", useConnectionWhenSet: "host"},
+    fields: [
+      {key: "table", label: "Application table"},
+      {key: "keyColumn", label: "Unique key column"},
+      {key: "columns", label: "COPY columns in file order as JSON name:type strings", fileOnly: true},
+      {key: "host", label: "AWS warehouse hostname", connectionOnly: true},
+      {key: "port", label: "Warehouse port (optional, 5439)", optional: true, connectionOnly: true},
+      {key: "database", label: "Warehouse database", connectionOnly: true},
+      {key: "username", label: "Read-only username", connectionOnly: true},
+      {key: "password", label: "Warehouse password", secret: true, connectionOnly: true},
+      {key: "schema", label: "Schema (optional, public)", optional: true, connectionOnly: true}]},
   SnowflakeOASIS: {help: "Enter uppercase Snowflake identifiers and one OAuth or programmatic access token for a restricted reader.", fields: [
     {"key":"account","label":"Organization-account identifier"},
     {"key":"warehouse","label":"Warehouse"},
@@ -2965,11 +2973,12 @@ let renderedFor = '';
 function connection(){
   if (importMode() !== 'own') return null;
   const spec = OWN_FIELDS[native()];
-  if (spec.file) {
-    if (!fileUpload) throw new Error(`Choose your ${spec.file.kind} file first.`);
-  }
-  const c = spec.file ? {...fileUpload} : {};
+  const preferConnection = spec.file?.useConnectionWhenSet && $('im-c-' + spec.file.useConnectionWhenSet).value.trim();
+  const useFile = !!spec.file && !preferConnection;
+  if (useFile && !fileUpload) throw new Error(`Choose your ${spec.file.kind} file first.`);
+  const c = useFile ? {...fileUpload} : {};
   for (const f of spec.fields) {
+    if ((f.fileOnly && !useFile) || (f.connectionOnly && useFile)) continue;
     const v = $('im-c-' + f.key).value;
     if (v.trim()) c[f.key] = f.secret ? v : v.trim();
     else if (!f.optional) throw new Error(`Enter ${f.label.replace(/ \(.*\)$/, '').toLowerCase()}.`);

@@ -387,6 +387,10 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(definitions.GoogleCloudOASIS.fields.find(f => f.key === "publicObjectNames").optional, true);
   assert.equal(Array.from(definitions.SnowflakeOASIS.fields, f => f.key).join(","), "account,warehouse,role,database,schema,table,key,token,programmaticAccessToken");
   assert.ok(definitions.SnowflakeOASIS.fields.slice(-2).every(f => f.secret && f.optional));
+  assert.equal(definitions.RedshiftOASIS.file.useConnectionWhenSet, "host");
+  assert.equal(definitions.RedshiftOASIS.fields.find(f => f.key === "columns").fileOnly, true);
+  assert.ok(definitions.RedshiftOASIS.fields.filter(f => ["host","database","username","password"].includes(f.key)).every(f => f.connectionOnly && !f.optional));
+  assert.equal(definitions.RedshiftOASIS.fields.find(f => f.key === "password").secret, true);
   assert.equal(definitions.RedshiftOASIS.file.key, "fileBase64");
   assert.equal(Array.from(definitions.MoralisOASIS.fields, f => f.key).join(","), "apiKey,transactionHashes");
   assert.ok(definitions.MoralisOASIS.fields[0].secret);
@@ -398,7 +402,7 @@ test('new import forms use the native-data connection contract', () => {
   assert.ok(definitions.PrivyServerWalletsOASIS.fields[1].secret);
   assert.equal(Array.from(definitions.MotherDuckOASIS.fields, f => f.key).join(","), "database,schema,table,keyColumn,readerToken");
   assert.ok(definitions.MotherDuckOASIS.fields.find(f => f.key === "readerToken").secret);
-  assert.equal(Array.from(definitions.RedshiftOASIS.fields, f => f.key).join(","), "table,keyColumn,columns");
+  assert.equal(Array.from(definitions.RedshiftOASIS.fields.filter(f => !f.connectionOnly), f => f.key).join(","), "table,keyColumn,columns");
   assert.equal(Array.from(definitions.ActivityPubOASIS.fields, f => f.key).join(","), "instanceUrl,accessToken,publicStatusIds");
   assert.equal(definitions.ActivityPubOASIS.fields.find(f => f.key === "accessToken").secret, true);
   assert.equal(definitions.ActivityPubOASIS.fields.find(f => f.key === "publicStatusIds").optional, true);
