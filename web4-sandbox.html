@@ -2176,16 +2176,14 @@ const OWN_FIELDS = {
     {key: "table", label: "Application table"},
     {key: "keyColumn", label: "Unique key column"},
     {key: "columns", label: "Columns in file order as JSON name:type strings"}]},
-  SnowflakeOASIS: {help: "Enter uppercase Snowflake identifiers and exactly one credential for a restricted reader.", fields: [
+  SnowflakeOASIS: {help: "Enter uppercase Snowflake identifiers and one OAuth or programmatic access token for a restricted reader.", fields: [
     {"key":"account","label":"Organization-account identifier"},
-    {"key":"user","label":"Snowflake user"},
     {"key":"warehouse","label":"Warehouse"},
     {"key":"role","label":"Read-only role"},
     {"key":"database","label":"Database"},
     {"key":"schema","label":"Schema"},
     {"key":"table","label":"Base table"},
     {"key":"key","label":"Unique integer key column"},
-    {"key":"password","label":"Password","secret":true,"optional":true},
     {"key":"token","label":"OAuth access token","secret":true,"optional":true},
     {"key":"programmaticAccessToken","label":"Programmatic access token","secret":true,"optional":true}]},
   GoogleCloudOASIS: {help: 'Choose exact public objects, or use your own read-only Google Cloud credentials and bucket settings.', fields: [

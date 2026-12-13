@@ -376,8 +376,8 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(Array.from(definitions.GoogleCloudOASIS.fields, f => f.key).join(","), "publicBucket,publicObjectNames,serviceAccountJson,accessToken,projectId,buckets,prefix");
   assert.equal(definitions.GoogleCloudOASIS.fields.find(f => f.key === "serviceAccountJson").secret, true);
   assert.equal(definitions.GoogleCloudOASIS.fields.find(f => f.key === "publicObjectNames").optional, true);
-  assert.equal(Array.from(definitions.SnowflakeOASIS.fields, f => f.key).join(","), "account,user,warehouse,role,database,schema,table,key,password,token,programmaticAccessToken");
-  assert.ok(definitions.SnowflakeOASIS.fields.slice(-3).every(f => f.secret && f.optional));
+  assert.equal(Array.from(definitions.SnowflakeOASIS.fields, f => f.key).join(","), "account,warehouse,role,database,schema,table,key,token,programmaticAccessToken");
+  assert.ok(definitions.SnowflakeOASIS.fields.slice(-2).every(f => f.secret && f.optional));
   assert.equal(definitions.RedshiftOASIS.file.key, "fileBase64");
   assert.equal(Array.from(definitions.MoralisOASIS.fields, f => f.key).join(","), "apiKey,transactionHashes");
   assert.ok(definitions.MoralisOASIS.fields[0].secret);
