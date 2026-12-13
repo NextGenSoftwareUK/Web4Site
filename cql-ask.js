@@ -133,7 +133,7 @@
         if (!current() || !token) throw new Error('Sign in to the Development sandbox first.');
         const example = activeExample?.question === question ? activeExample : null;
         const response = await fetch(`${getBase()}/api/data/query-cql/ask`, {
-          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45000),
+          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(105000),
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
             'Idempotency-Key': crypto.randomUUID() },
           body: JSON.stringify({ question, execute: false,
