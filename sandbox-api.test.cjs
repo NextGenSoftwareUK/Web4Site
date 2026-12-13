@@ -302,7 +302,8 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(Array.from(definitions.StellarOASIS.fields, field => field.key).join(','), "rpcUrl,networkPassphrase,transactionHashes");
   assert.equal(Array.from(definitions.NEAROASIS.fields, field => field.key).join(','), "rpcUrl,chainId,signerId,transactionHashes");
   assert.equal(definitions.NEAROASIS.fields.find(field => field.key === "rpcUrl").secret, true);
-  assert.equal(Array.from(definitions.AlgoliaOASIS.fields, field => field.key).join(','), "applicationId,indexName,apiKey");
+  assert.equal(Array.from(definitions.AlgoliaOASIS.fields, field => field.key).join(','), "storyIds,applicationId,indexName,apiKey");
+  assert.ok(Array.from(definitions.AlgoliaOASIS.fields).every(field => field.optional));
   assert.equal(definitions.AlgoliaOASIS.fields.find(field => field.key === "apiKey").secret, true);
   assert.equal(Array.from(definitions.UrbitOASIS.fields, field => field.key).join(","), "endpoint,loginCode,scryPath,keyField");
   assert.equal(definitions.UrbitOASIS.fields.find(field => field.key === "loginCode").secret, true);

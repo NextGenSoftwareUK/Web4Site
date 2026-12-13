@@ -2601,10 +2601,11 @@ const OWN_FIELDS = {
     {key: "rpcUrl", label: "JSON-RPC URL (https://…)", secret: true},
     {key: "chainId", label: "Chain ID (celestia)"},
     {key: "transactionHashes", label: "Transaction hashes, comma-separated"}]},
-  AlgoliaOASIS: {help: "Read records from an owned search index with Browse permission.", fields: [
-    {key: "applicationId", label: "Application ID"},
-    {key: "indexName", label: "Index name"},
-    {key: "apiKey", label: "Index-scoped browse key", secret: true}]},
+  AlgoliaOASIS: {help: "Enter public Hacker News story IDs, or provide all three owned index settings.", fields: [
+    {key: "storyIds", label: "Public Hacker News story IDs, comma-separated", optional: true},
+    {key: "applicationId", label: "Application ID", optional: true},
+    {key: "indexName", label: "Index name", optional: true},
+    {key: "apiKey", label: "Index-scoped browse key", secret: true, optional: true}]},
   MarqoOASIS: {help: "Read exact documents from an application index.", fields: [
     {key: "endpoint", label: "Index service endpoint (https://…)"},
     {key: "indexName", label: "Index name"},
