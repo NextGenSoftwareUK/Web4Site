@@ -2060,7 +2060,7 @@ $('fo-load').addEventListener('click', async () => {
     const before = (await call('GET', 'sandbox/refusals')).result || {};
     const t0 = performance.now();
     // Start at the provider chosen in step 2, so taking it offline really forces HyperDrive to fail over.
-    const r = await call('POST', 'data/load-holon', {id:holonId, providerType:$('fo-provider').value, autoFailOverMode:'ON', loadChildren:false});
+    const r = await call('POST', 'data/load-holon', {id:holonId, providerType:$('fo-provider').value, autoFailOverMode:'ON', autoLoadBalanceMode:'OFF', setGlobally:false, loadChildren:false});
     const ms = Math.round(performance.now() - t0);
     const after = (await call('GET', 'sandbox/refusals')).result || {};
     setNote($('fo-load-note'), r.result ? `Loaded "${r.result.name}" in ${ms} ms.` : `No copy was found on the provider HyperDrive failed over to (${ms} ms): ${r.message || 'not found'}.`, r.result ? 'ok' : 'err');
