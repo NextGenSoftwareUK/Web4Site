@@ -2246,12 +2246,14 @@ const OWN_FIELDS = {
     {key: 'databaseId', label: 'Database UUID'},
     {key: 'apiToken', label: 'API token', secret: true}]},
   LitestreamOASIS: {help: 'A SQLite database restored from Litestream. Each table becomes a source.', file: {kind: 'restored SQLite', accept: '.db,.sqlite,.sqlite3'}, fields: []},
-  TigrisOASIS: {help: 'Read your Tigris buckets with read-only S3 credentials.', fields: [
-    {key: 'endpoint', label: 'Endpoint (https://fly.storage.tigris.dev)'},
-    {key: 'accessKeyId', label: 'Access key ID'},
-    {key: 'secretAccessKey', label: 'Secret access key', secret: true},
+  TigrisOASIS: {help: 'Choose exact public Tigris objects, or use read-only S3 credentials for your own bucket.', fields: [
+    {key: 'publicBucket', label: 'Public bucket', optional: true},
+    {key: 'publicObjectKeys', label: 'Public object keys (JSON array)', optional: true},
+    {key: 'endpoint', label: 'Private bucket endpoint', optional: true},
+    {key: 'accessKeyId', label: 'Access key ID', optional: true},
+    {key: 'secretAccessKey', label: 'Secret access key', secret: true, optional: true},
     {key: 'sessionToken', label: 'Session token (optional)', secret: true, optional: true},
-    {key: 'region', label: 'Region (auto)'},
+    {key: 'region', label: 'Region (auto)', optional: true},
     {key: 'buckets', label: 'Buckets, comma separated (optional)', optional: true},
     {key: 'prefix', label: 'Prefix (optional)', optional: true}]},
   NostrOASIS: {help: 'Read up to eight signed public notes from a relay.', fields: [
