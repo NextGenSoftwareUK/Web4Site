@@ -373,6 +373,9 @@ test('new import forms use the native-data connection contract', () => {
   assert.equal(Array.from(definitions.PushProtocolOASIS.fields, f => f.key).join(","), "channelAddresses");
   assert.equal(Array.from(definitions.WRLD3DOASIS.fields, f => f.key).join(','), 'buildingId,levelId');
   assert.equal(definitions.DatabricksOASIS.file.key, "sourceBase64");
+  assert.equal(Array.from(definitions.AWSS3OASIS.fields, f => f.key).join(","), "publicBucket,publicRegion,publicObjectKeys,endpoint,accessKeyId,secretAccessKey,sessionToken,region,buckets,prefix");
+  assert.ok(definitions.AWSS3OASIS.fields.every(f => f.optional));
+  assert.equal(definitions.AWSS3OASIS.fields.find(f => f.key === "secretAccessKey").secret, true);
   assert.equal(Array.from(definitions.GoogleCloudOASIS.fields, f => f.key).join(","), "publicBucket,publicObjectNames,serviceAccountJson,accessToken,projectId,buckets,prefix");
   assert.equal(definitions.GoogleCloudOASIS.fields.find(f => f.key === "serviceAccountJson").secret, true);
   assert.equal(definitions.GoogleCloudOASIS.fields.find(f => f.key === "publicObjectNames").optional, true);

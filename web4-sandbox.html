@@ -2154,10 +2154,13 @@ const OWN_FIELDS = {
     {key: 'region', label: 'Region (optional, us-east-1)', optional: true},
     {key: 'buckets', label: 'Buckets, comma separated (optional)', optional: true},
     {key: 'prefix', label: 'Prefix (optional)', optional: true}]},
-  AWSS3OASIS: {help: 'Your AWS S3 buckets. Use read-only credentials.', fields: [
-    {key: 'endpoint', label: 'Endpoint (https://s3.eu-west-2.amazonaws.com)'},
-    {key: 'accessKeyId', label: 'Access key ID'},
-    {key: 'secretAccessKey', label: 'Secret access key', secret: true},
+  AWSS3OASIS: {help: 'Choose exact public AWS objects, or use a read-only credential for your own bucket.', fields: [
+    {key: 'publicBucket', label: 'Public bucket', optional: true},
+    {key: 'publicRegion', label: 'Public bucket AWS Region', optional: true},
+    {key: 'publicObjectKeys', label: 'Public object keys (JSON array)', optional: true},
+    {key: 'endpoint', label: 'Private bucket endpoint', optional: true},
+    {key: 'accessKeyId', label: 'Access key ID', optional: true},
+    {key: 'secretAccessKey', label: 'Secret access key', secret: true, optional: true},
     {key: 'sessionToken', label: 'Session token (optional)', secret: true, optional: true},
     {key: 'region', label: 'Region (optional, us-east-1)', optional: true},
     {key: 'buckets', label: 'Buckets, comma separated (optional)', optional: true},
