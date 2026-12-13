@@ -1719,6 +1719,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p class="note" id="fo-load-note"></p>
       <div id="fo-trace"></div>
     </div>
+    <div class="card">
+      <h2>4 · Watch balanced reads</h2>
+      <p class="note">Bring the three providers online, then read the same saved holon three times with round-robin routing.</p>
+      <button id="fo-balance" disabled>RUN BALANCED READS</button>
+      <p class="note" id="fo-balance-note" role="status"></p>
+      <div class="table-wrap" id="fo-balance-results"></div>
+    </div>
   </section>
   <section class="panel" id="panel-import">
     <div class="card">
@@ -1939,6 +1946,9 @@ $('fo-save').addEventListener('click', async () => {
     holonId = r.result?.id;
     setNote($('fo-save-note'), `Saved holon ${holonId}. Reading it back from each provider…`, 'ok');
     $('fo-load').disabled = false;
+    $('fo-balance').disabled = false;
+    $('fo-balance-results').replaceChildren();
+    setNote($('fo-balance-note'), '');
     // HyperDrive V2 writes to one provider, then delivers the copies to the others from its outbox (normally within
     // a second or two). Read each provider separately, retrying briefly while copies are still being delivered.
     let rows = [];
@@ -2014,6 +2024,42 @@ $('fo-load').addEventListener('click', async () => {
   } catch (e) { setNote($('fo-load-note'), 'Load failed: ' + e.message, 'err'); }
   finally { $('fo-load').disabled = false; }
 });
+$('fo-balance').addEventListener('click', async () => {
+  if (!isSandbox() || !holonId || !jwt) return;
+  const id = holonId;
+  const button = $('fo-balance');
+  const output = $('fo-balance-results');
+  const note = $('fo-balance-note');
+  button.disabled = true;
+  output.replaceChildren();
+  setNote(note, 'Reading from the sandbox providers…');
+  try {
+    const routes = [];
+    for (let i = 0; i < 3; i++) {
+      const result = await call('POST', 'data/load-holon', {
+        id, providerType: 'Default', autoLoadBalanceMode: 'ON', loadBalancingStrategy: 'RoundRobin',
+        autoFailOverMode: 'OFF', autoReplicationMode: 'OFF', setGlobally: false, loadChildren: false
+      });
+      const route = JSON.parse(result.metaData?.hyperDriveRoute || 'null');
+      if (result.result?.id !== id || !route?.Succeeded || route.RequestedStrategy !== 'RoundRobin'
+          || !PROVIDERS.includes(route.ServingProvider)) {
+        throw new Error('The API did not report a matching round-robin provider decision.');
+      }
+      routes.push(route.ServingProvider);
+    }
+    if (holonId !== id || !isSandbox() || !jwt) return;
+    output.innerHTML = '<table><thead><tr><th>Read</th><th>Serving provider</th></tr></thead><tbody>'
+      + routes.map((provider, index) => '<tr><td>' + (index + 1) + '</td><td>' + esc(provider) + '</td></tr>').join('')
+      + '</tbody></table>';
+    const total = new Set(routes).size;
+    setNote(note, total + ' of 3 sandbox providers served these reads.', total === 3 ? 'ok' : 'err');
+  } catch (error) {
+    setNote(note, 'Could not verify balanced reads: ' + error.message, 'err');
+  } finally {
+    button.disabled = !isSandbox() || !holonId || !jwt;
+  }
+});
+
 // Import Your Data · native records → holons (MongoDB reader, shared OASIS mapping)
 const native = () => $('im-provider').value;
 let firstImportedId = null;
