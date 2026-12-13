@@ -1721,7 +1721,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     </div>
     <div class="card">
       <h2>4 · Watch balanced reads</h2>
-      <p class="note">Bring the three providers online, then read the same saved holon three times with round-robin routing.</p>
+      <p class="note">Bring the demo providers online, then watch round-robin reads of the same saved holon.</p>
       <button id="fo-balance" disabled>RUN BALANCED READS</button>
       <p class="note" id="fo-balance-note" role="status"></p>
       <div class="table-wrap" id="fo-balance-results"></div>
@@ -1829,7 +1829,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   OASIS WEB4 Sandbox · <a href="index.html">WEB4 home</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/WEB4_One_World_Of_Data.md" target="_blank" rel="noopener">WEB4: One World of Data</a>
 </footer>
 
-<script src="web4-session.js?v=session-renewal-status-v3-virtual-mapping-v1"></script>
+<script src="web4-session.js?v=sandbox-routing-cohort-v1"></script>
 <script src="web4-tabs.js?v=provider-card-links-v1"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -1868,6 +1868,7 @@ async function signOut(){
   try { await session.signOut(); }
   catch { confirmed = false; }
   stopAuto(); $('auto').checked = false;
+  clearRoutingDemo();
   window.cqlAsk?.resetSession();
   window.cqlPlayground?.syncAuth();
   $('signout-btn').hidden = true; $('refresh-btn').disabled = true;
@@ -1881,11 +1882,14 @@ const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
 const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 function isSandbox(){ return base() === SANDBOX; }
 function onSignedIn(name){
+  clearRoutingDemo();
+  const stores = isSandbox() ? routingStores() : [];
+  $('fo-provider').replaceChildren(...stores.map(provider => new Option(provider, provider)));
   window.cqlAsk?.resetSession();
   window.cqlPlayground?.syncAuth();
   setNote($('auth-note'), `Signed in as ${name}.`, 'ok');
   $('signout-btn').hidden = false; $('refresh-btn').disabled = false;
-  ['fo-save','fo-offline','fo-online'].forEach(id => $(id).disabled = !isSandbox());
+  ['fo-save','fo-offline','fo-online'].forEach(id => $(id).disabled = stores.length === 0);
   syncImportControls();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
   if (!isSandbox()) setNote($('fo-save-note'), 'Failover and replication demos run on the Sandbox API only.');
@@ -1939,10 +1943,23 @@ async function call(method, path, body, options = {}){
 
 // 1 · Save once, read back from every provider
 let holonId = null;
+function routingStores() {
+  return session.sandboxProviders() ?? PROVIDERS;
+}
+function clearRoutingDemo() {
+  holonId = null;
+  for (const id of ['fo-save', 'fo-offline', 'fo-online', 'fo-load', 'fo-balance']) $(id).disabled = true;
+  for (const id of ['fo-provider', 'fo-copies', 'fo-faults', 'fo-trace', 'fo-balance-results'])
+    $(id).replaceChildren();
+  for (const id of ['fo-save-note', 'fo-fault-note', 'fo-load-note', 'fo-balance-note']) setNote($(id), '');
+}
 $('fo-save').addEventListener('click', async () => {
+  const demoIdentity = session.identity();
+  const stores = routingStores();
   $('fo-save').disabled = true; setNote($('fo-save-note'), 'Saving and replicating…'); $('fo-copies').innerHTML = '';
   try {
     const r = await call('POST', 'data/save-holon', {operationId: crypto.randomUUID(), holon:{name:$('fo-name').value || 'My first holon', description:'Saved from the WEB4 sandbox'}, autoReplicationMode:'ON', waitForAutoReplicationResult:true, saveChildren:false});
+    if (session.identity() !== demoIdentity) return;
     holonId = r.result?.id;
     setNote($('fo-save-note'), `Saved holon ${holonId}. Reading it back from each provider…`, 'ok');
     $('fo-load').disabled = false;
@@ -1955,7 +1972,8 @@ $('fo-save').addEventListener('click', async () => {
     for (let attempt = 0; attempt < 4; attempt++) {
       if (attempt) { setNote($('fo-save-note'), `Saved holon ${holonId}. Waiting for replication to reach every provider…`, 'ok'); await new Promise(r => setTimeout(r, 1500)); }
       rows = [];
-      for (const p of PROVIDERS) {
+      for (const p of stores) {
+        if (session.identity() !== demoIdentity) return;
         const t0 = performance.now();
         try {
           const c = await call('POST', 'data/load-holon', {id:holonId, providerType:p, autoFailOverMode:'OFF', loadChildren:false});
@@ -1965,11 +1983,12 @@ $('fo-save').addEventListener('click', async () => {
       }
       if (rows.every(r => r[1])) break;
     }
+    if (session.identity() !== demoIdentity) return;
     setNote($('fo-save-note'), rows.every(r => r[1]) ? `Saved holon ${holonId} once; HyperDrive replicated it to every provider.` : `Saved holon ${holonId}; some copies have not arrived yet.`, rows.every(r => r[1]) ? 'ok' : 'err');
     $('fo-copies').innerHTML = '<table><thead><tr><th>Provider</th><th>Copy</th><th>Details</th><th class="num">ms</th></tr></thead><tbody>' +
       rows.map(([p, ok, d, ms]) => `<tr><td>${esc(p)}</td><td class="${ok ? 'on' : 'off'}">${ok ? 'STORED' : 'MISSING'}</td><td>${esc(d)}</td><td class="num">${ms}</td></tr>`).join('') + '</tbody></table>';
-  } catch (e) { setNote($('fo-save-note'), 'Save failed: ' + e.message, 'err'); }
-  finally { $('fo-save').disabled = false; }
+  } catch (e) { if (session.identity() === demoIdentity) setNote($('fo-save-note'), 'Save failed: ' + e.message, 'err'); }
+  finally { if (session.identity() === demoIdentity) $('fo-save').disabled = false; }
 });
 
 // 2 · Provider offline switch (sandbox only, restores itself)
@@ -2027,6 +2046,9 @@ $('fo-load').addEventListener('click', async () => {
 $('fo-balance').addEventListener('click', async () => {
   if (!isSandbox() || !holonId || !jwt) return;
   const id = holonId;
+  const demoIdentity = session.identity();
+  const stores = routingStores();
+  const current = () => holonId === id && isSandbox() && session.identity() === demoIdentity;
   const button = $('fo-balance');
   const output = $('fo-balance-results');
   const note = $('fo-balance-note');
@@ -2035,28 +2057,29 @@ $('fo-balance').addEventListener('click', async () => {
   setNote(note, 'Reading from the sandbox providers…');
   try {
     const routes = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < stores.length; i++) {
+      if (!current()) return;
       const result = await call('POST', 'data/load-holon', {
         id, providerType: 'Default', autoLoadBalanceMode: 'ON', loadBalancingStrategy: 'RoundRobin',
         autoFailOverMode: 'OFF', autoReplicationMode: 'OFF', setGlobally: false, loadChildren: false
       });
       const route = JSON.parse(result.metaData?.hyperDriveRoute || 'null');
       if (result.result?.id !== id || !route?.Succeeded || route.RequestedStrategy !== 'RoundRobin'
-          || !PROVIDERS.includes(route.ServingProvider)) {
+          || !stores.includes(route.ServingProvider)) {
         throw new Error('The API did not report a matching round-robin provider decision.');
       }
       routes.push(route.ServingProvider);
     }
-    if (holonId !== id || !isSandbox() || !jwt) return;
+    if (!current()) return;
     output.innerHTML = '<table><thead><tr><th>Read</th><th>Serving provider</th></tr></thead><tbody>'
       + routes.map((provider, index) => '<tr><td>' + (index + 1) + '</td><td>' + esc(provider) + '</td></tr>').join('')
       + '</tbody></table>';
     const total = new Set(routes).size;
-    setNote(note, total + ' of 3 sandbox providers served these reads.', total === 3 ? 'ok' : 'err');
+    setNote(note, total + ' of ' + stores.length + ' sandbox providers served these reads.', total === stores.length ? 'ok' : 'err');
   } catch (error) {
-    setNote(note, 'Could not verify balanced reads: ' + error.message, 'err');
+    if (current()) setNote(note, 'Could not verify balanced reads: ' + error.message, 'err');
   } finally {
-    button.disabled = !isSandbox() || !holonId || !jwt;
+    if (current()) button.disabled = false;
   }
 });
 

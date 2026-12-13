@@ -21,11 +21,11 @@
     const same = snapshot => current && snapshot.generation === current.generation &&
       snapshot.base === getBase() && snapshot.avatarId === current.avatarId;
     function clear() { generation++; current = null; renewalFailure = null; onToken(null); }
-    function install(avatar, base, expectedGeneration, requestedAt) {
+    function install(avatar, base, expectedGeneration, requestedAt, sandboxProviders) {
       if (base !== getBase() || expectedGeneration !== generation) throw Error('Session changed during authentication.');
       const details = tokenDetails(avatar, requestedAt);
       if (details.expiresAt <= now()) throw Error('Authentication response arrived after token expiry.');
-      current = { ...details, base, generation: ++generation };
+      current = { ...details, base, sandboxProviders, generation: ++generation };
       renewalFailure = null; onToken(current.token);
       return avatar;
     }
@@ -49,7 +49,11 @@
         const payload = await response.json();
         const result = route === 'sandbox/session' ? payload : payload?.result;
         if (!response.ok || !result || result.isError !== false) throw Error('Authentication request was not acknowledged.');
-        return { avatar: result.result, requestedAt };
+        const issued = route === 'sandbox/session' ? result.metaData?.sandboxRoutingProviders : undefined;
+        const sandboxProviders = typeof issued === 'string'
+          ? [...new Set(issued.split(',').map(name => name.trim()).filter(name => /^[A-Za-z][A-Za-z0-9]*$/.test(name)))]
+          : null;
+        return { avatar: result.result, requestedAt, sandboxProviders };
       } finally { clearTimeout(timeout); }
     }
     async function renew(snapshot) {
@@ -102,8 +106,8 @@
       const base = getBase();
       return serialize(async () => {
         const before = generation;
-        const { avatar, requestedAt } = await authRequest(base, route, body);
-        return install(avatar, base, before, requestedAt);
+        const { avatar, requestedAt, sandboxProviders } = await authRequest(base, route, body);
+        return install(avatar, base, before, requestedAt, sandboxProviders);
       });
     }
     async function signOut() {
@@ -124,6 +128,7 @@
       token: () => current?.token ?? null,
       identity: () => current ? `${current.base}:${current.avatarId}:${current.generation}` : null,
       avatarId: () => current?.avatarId ?? null,
+      sandboxProviders: () => current?.sandboxProviders?.slice() ?? null,
       signIn: credentials => authenticate('avatar/authenticate', credentials),
       startDemo: () => authenticate('sandbox/session', {}),
       ensureAccessToken, accessContext, assertContext, signOut, clear
