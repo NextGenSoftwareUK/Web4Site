@@ -2216,8 +2216,11 @@ const OWN_FIELDS = {
     {key: 'projectId', label: 'Project ID (to list buckets)', optional: true},
     {key: 'buckets', label: 'Buckets, comma separated (optional)', optional: true},
     {key: 'prefix', label: 'Prefix (optional)', optional: true}]},
-  AzureStorageOASIS: {help: 'Azure Blob Storage. Give an account key or a SAS token. Use read-only credentials.', fields: [
-    {key: 'url', label: 'Blob endpoint (https://…blob.core.windows.net/)'},
+  AzureStorageOASIS: {help: 'Choose exact public blobs, or use an account key or SAS token for your own container.', fields: [
+    {key: 'publicAccount', label: 'Public storage account', optional: true},
+    {key: 'publicContainer', label: 'Public container', optional: true},
+    {key: 'publicBlobNames', label: 'Public blob names (JSON array)', optional: true},
+    {key: 'url', label: 'Private blob endpoint (https://…blob.core.windows.net/)', optional: true},
     {key: 'accountName', label: 'Account name (with a key)', optional: true},
     {key: 'accountKey', label: 'Account key', secret: true, optional: true},
     {key: 'sasToken', label: 'SAS token', secret: true, optional: true},
