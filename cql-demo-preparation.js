@@ -12,11 +12,13 @@
   // revision, encryption and provider state live in reserved oasis./COSMIC.
   // keys and Holon fields, never in this projection. Out-of-bounds input stops
   // before any save rather than being trimmed.
-  function domainPayload(metadata) {
+  function domainPayload(metadata, preserveScalars) {
     const payload = {};
     for (const [key, value] of Object.entries(metadata ?? {})) {
       if (/^(oasis|COSMIC)\./i.test(key) || reservedKeys.includes(key)) continue;
-      if (!/^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(key) || typeof value !== 'string' || value.length > 1024)
+      const boundedText = typeof value === 'string' && value.length <= 1024;
+      const exactScalar = preserveScalars && (typeof value === 'boolean' || Number.isSafeInteger(value));
+      if (!/^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(key) || (!boundedText && !exactScalar))
         throw new Error('The source returned a field the demo copy cannot carry exactly. No save was sent.');
       payload[key] = value;
     }
@@ -77,14 +79,14 @@
     return paired;
   }
 
-  async function prepare({ recipe: supplied, request, storage, base, isCurrent, randomUUID }) {
+  async function prepare({ recipe: supplied, request, storage, base, isCurrent, randomUUID, preserveScalars = false }) {
     const plan = clone(supplied);
     if (!plan || !Array.isArray(plan.keys) || plan.keys.length < 1 || plan.keys.length > 2 ||
         !storage || typeof storage.key !== 'function' || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function' ||
         typeof storage.removeItem !== 'function') throw new Error('Safe preparation storage is unavailable. No save was sent.');
     const current = () => { if (!isCurrent()) throw new Error('Session changed. No further preparation requests were sent.'); };
-    const call = async (path, body) => { current(); const result = await request(path, body); current(); return result; };
-    const native = await call('data/query-cql', plan.read);
+    const call = async (path, body, options) => { current(); const result = await request(path, body, options); current(); return result; };
+    const native = await call('data/query-cql', plan.read, { preserveMetadata: preserveScalars });
     const rows = native?.result?.rows;
     if (!Array.isArray(rows) || rows.length !== plan.keys.length)
       throw new Error('The source did not return the selected records. No save was sent.');
@@ -124,7 +126,7 @@
       const source = sourceRows.get(record.nativeKey);
       const identityMetadata = { ...record.metadata, ...(plan.selectionKind === 'Id' ? {} : { [plan.metadataKey]: record.nativeKey }),
         'COSMIC.Demo.Dataset': dataset, 'COSMIC.Demo.SourceHolonId': source.id };
-      const metadata = { ...domainPayload(source.metadata), ...identityMetadata,
+      const metadata = { ...domainPayload(source.metadata, preserveScalars), ...identityMetadata,
         'COSMIC.Demo.PayloadSchema': payloadSchema, 'COSMIC.Demo.ObservedUtc': new Date().toISOString() };
       const loaded = await call('data/query-cql', { provider: 'MongoDBOASIS', orderBy: 'Id', take: 1, includeMetadata: true,
         filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record.id }] });

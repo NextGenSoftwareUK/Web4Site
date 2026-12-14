@@ -495,8 +495,9 @@
         await ensureAccessToken();
         if (!isCurrent()) return;
         const result = await root.CqlDemoPreparation[samples ? 'prepareSamples' : 'prepare']({ recipe: preparation,
-          request: (path, body) => request('POST', path, body), storage: root.localStorage, base,
-          isCurrent, randomUUID: () => crypto.randomUUID() });
+          request: (path, body, options) => request('POST', path, body, options), storage: root.localStorage, base,
+          isCurrent, randomUUID: () => crypto.randomUUID(),
+          preserveScalars: root.CqlLosslessMetadata?.supported === true });
         if (isCurrent()) {
           if (!samples && result.copies.length) onPreparedCopy(preparation.provider, result.copies[0]);
           if (result.pairedRequest) $('cql-request').value = JSON.stringify(result.pairedRequest, null, 2);
