@@ -4,7 +4,7 @@
 
   const databaseProviders = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 
-  function init({ playground, isSandbox, getIdentity, getBase, ensureAccessToken }) {
+  function init({ playground, isSandbox, getIdentity, getBase, ensureAccessToken, wait = { run: async (_label, _button, work) => { try { await work(); } catch { /* The action already displays its error. */ } } } }) {
     const $ = id => document.getElementById(id);
     const status = $('ask-status');
     const generate = $('ask-generate');
@@ -90,17 +90,19 @@
       if (text.length > 16384) throw new Error('Parameter JSON may contain up to 16,384 characters.');
       return JSON.parse(text);
     }
-    $('cql-compile').addEventListener('click', () => {
-      Promise.resolve()
-        .then(() => playground.loadText($('cql-text').value, editorParameters()))
-        .catch(error => { $('cql-note').textContent = error.message; });
-    });
-    $('cql-run-text').addEventListener('click', () => {
-      Promise.resolve()
-        .then(() => playground.loadText($('cql-text').value, editorParameters()))
-        .then(() => $('cql-run').click())
-        .catch(error => { $('cql-note').textContent = error.message; });
-    });
+    async function previewSql(runQuery) {
+      try {
+        await playground.loadText($('cql-text').value, editorParameters());
+        if (runQuery) $('cql-run').click();
+      } catch (error) {
+        $('cql-note').textContent = error.message;
+        throw error;
+      }
+    }
+    $('cql-compile').addEventListener('click', () =>
+      wait.run('Compiling the SQL query on WEB4…', $('cql-compile'), () => previewSql(false)));
+    $('cql-run-text').addEventListener('click', () =>
+      wait.run('Compiling the SQL query on WEB4…', $('cql-run-text'), () => previewSql(true)));
     $('ask-use-example').addEventListener('click', () => {
       try {
         const example = isSandbox() && playground.publicQuestionExample(exampleProvider.value);
@@ -127,7 +129,7 @@
         status.textContent = 'Review the question, then select Draft query.';
       } catch (error) { status.textContent = error.message; }
     });
-    generate.addEventListener('click', async () => {
+    async function draftQuery() {
       const question = questionInput.value.trim();
       if (!question || question.length > 1000 || !isSandbox()) {
         status.textContent = 'Select WEB4 Development and enter a question of up to 1,000 characters.';
@@ -152,7 +154,7 @@
         if (!current() || !token) throw new Error('Sign in to the Development sandbox first.');
         const example = activeExample?.question === question ? activeExample : null;
         const response = await fetch(`${getBase()}/api/data/query-cql/ask`, {
-          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(lookup.length ? 105000 : 45000),
+          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(lookup.length ? 180000 : 120000),
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
             'Idempotency-Key': crypto.randomUUID() },
           body: JSON.stringify({ question, execute: false,
@@ -170,7 +172,7 @@
         preview.disabled = false;
         status.textContent = 'Review the draft and open it in the Playground to run it.';
       } catch (error) {
-        if (current()) status.textContent = error.message;
+        if (current()) { status.textContent = error.message; throw error; }
       } finally {
         if (!sameSession() && version === questionVersion)
           status.textContent = 'The sandbox session changed. Draft a new query.';
@@ -178,8 +180,9 @@
           status.textContent = 'The selected mapping changed. Draft a new query.';
         generate.disabled = false;
       }
-    });
-    preview.addEventListener('click', async () => {
+    }
+    generate.addEventListener('click', () => wait.run('Drafting a CQL query with WEB6…', generate, draftQuery, true));
+    async function openDraft() {
       try {
         if (!draft || !isSandbox() || getIdentity() !== draft.identity)
           throw new Error('The sandbox session changed. Draft a new query.');
@@ -193,8 +196,9 @@
         $('cql-text-editor').open = true;
         document.querySelector('[data-tab="cql"]').click();
         $('cql-text').focus();
-      } catch (error) { status.textContent = error.message; }
-    });
+      } catch (error) { status.textContent = error.message; throw error; }
+    }
+    preview.addEventListener('click', () => wait.run('Compiling the draft on WEB4…', preview, openDraft));
 
     return {
       refreshExampleProviders,

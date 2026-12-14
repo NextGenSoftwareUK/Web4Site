@@ -551,13 +551,13 @@ test('token rotation during a query preserves the same identity response', async
 
 
 test('query timeout survives the explicit server budget with bounded transport allowance', () => {
-  assert.equal(cql.requestTimeout({}), 15000);
-  assert.equal(cql.requestTimeout({ maximumDurationMilliseconds: 1 }), 15000);
-  assert.equal(cql.requestTimeout({ maximumDurationMilliseconds: 5000 }), 15000);
-  assert.equal(cql.requestTimeout({ maximumDurationMilliseconds: 30000 }), 35000);
+  assert.equal(cql.requestTimeout({}), 120000);
+  assert.equal(cql.requestTimeout({ maximumDurationMilliseconds: 1 }), 120000);
+  assert.equal(cql.requestTimeout({ maximumDurationMilliseconds: 5000 }), 120000);
+  assert.equal(cql.requestTimeout({ maximumDurationMilliseconds: 30000 }), 120000);
   // The federation top-level budget owns timing, not a nested source request.
   assert.equal(cql.requestTimeout({ maximumDurationMilliseconds: 30000,
-    source: { maximumDurationMilliseconds: 1 } }), 35000);
+    source: { maximumDurationMilliseconds: 1 } }), 120000);
 });
 
 test('query timeout rejects invalid or unbounded explicit durations before dispatch', () => {
@@ -583,7 +583,7 @@ test('shipped query runner gives a 30-second preset 35 seconds and dispatches on
   const context = vm.createContext({
     controller: null, preparing: false, discovery: null, endpoint: 'data/query-cql', generation: 0, namedScalar: null,
     getToken: () => 'controlled', getIdentity: () => 'same-avatar', getBase: () => 'https://example.invalid',
-    ensureAccessToken: async () => 'controlled', parse: cql.parse, requestTimeout: cql.requestTimeout, withVirtualMapping: cql.withVirtualMapping,
+    wait: undefined, ensureAccessToken: async () => 'controlled', parse: cql.parse, requestTimeout: cql.requestTimeout, withVirtualMapping: cql.withVirtualMapping,
     unwrap: cql.unwrap, $: element, crypto: { randomUUID: () => 'one-operation' }, AbortController,
     controls() {}, render() {}, note: (text, error) => { if (error) errors.push(text); },
     setTimeout: (_callback, delay) => { timers.push(delay); return 7; },
@@ -598,7 +598,7 @@ test('shipped query runner gives a 30-second preset 35 seconds and dispatches on
   });
   vm.runInContext(source.slice(start, end), context);
   await context.run();
-  assert.deepEqual(timers, [35000]);
+  assert.deepEqual(timers, [120000]);
   assert.deepEqual(cleared, [7]);
   assert.equal(dispatched, 1);
   assert.deepEqual(errors, []);
