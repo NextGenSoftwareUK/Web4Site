@@ -2178,7 +2178,7 @@ $('fo-save').addEventListener('click', () => {
   }, true);
 });
 
-$('fo-private-load').addEventListener('click', () => sandboxWait.run('Checking the private holon on each sandbox store…', $('fo-private-load'), async () => {
+$('fo-private-load').addEventListener('click', () => {
   if (!isSandbox() || !jwt) return;
   const actor = session.avatarId()?.toLowerCase();
   const id = $('fo-private-id').value.trim().toLowerCase();
@@ -2187,22 +2187,22 @@ $('fo-private-load').addEventListener('click', () => sandboxWait.run('Checking t
     return;
   }
   const identity = session.identity();
-  $('fo-private-load').disabled = true;
-  try {
+  sandboxWait.run('Checking the private holon on each sandbox store…', $('fo-private-load'), async () => {
+    if (session.identity() !== identity || !isSandbox()) return;
     if (await selectRoutingHolon(id, null, actor) === false)
       throw new Error('Some stores are missing your private holon. Try again.');
-  } finally {
-    if (session.identity() === identity && isSandbox()) $('fo-private-load').disabled = false;
-  }
-}));
+  });
+});
 
-$('cql-route-copy').addEventListener('click', () => sandboxWait.run('Checking the prepared copy on each sandbox store…', $('cql-route-copy'), async () => {
+$('cql-route-copy').addEventListener('click', () => {
   const copy = preparedRoutingCopy;
-  if (!copy || session.identity() !== copy.session || !isSandbox()) return;
-  document.querySelector('[data-tab="failover"]').click();
-  if (await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase()) === false)
-    throw new Error('Some stores are missing the prepared copy. Try again.');
-}));
+  sandboxWait.run('Checking the prepared copy on each sandbox store…', $('cql-route-copy'), async () => {
+    if (!copy || preparedRoutingCopy !== copy || session.identity() !== copy.session || !isSandbox()) return;
+    document.querySelector('[data-tab="failover"]').click();
+    if (await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase()) === false)
+      throw new Error('Some stores are missing the prepared copy. Try again.');
+  });
+});
 
 for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) {
   $(control).addEventListener('click', () => {
