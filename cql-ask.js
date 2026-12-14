@@ -109,9 +109,12 @@
         const filter = request.filters[0];
         const field = filter.field ?? 'metadata.' + filter.metadataPath[0];
         const timeout = request.maximumDurationMilliseconds;
+        const keyLiteral = value => typeof value === 'string'
+          ? "'" + value.replace(/'/g, "''") + "'"
+          : JSON.stringify(value);
         const predicate = filter.operator === 'Equal'
-        ? `${field} exactly equal to ${JSON.stringify(filter.value)}`
-        : `${field} matching any of these keys: ${[].concat(filter.value).map(value => JSON.stringify(value)).join(', ')}`;
+          ? `${field} exactly equal to ${keyLiteral(filter.value)}`
+          : `${field} matching any of these keys: ${[].concat(filter.value).map(keyLiteral).join(', ')}`;
       const question = `Show up to ${request.take} public records from ${provider} with ${predicate}.` +
           (timeout ? ` Use a query timeout of ${timeout} milliseconds.` : '');
         if (question.length > 1000) throw new Error('This example exceeds the question length limit.');
