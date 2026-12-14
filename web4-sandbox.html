@@ -90,6 +90,98 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;font-size
 </style>
 </head>
 <body>
+<style>
+  .sandbox-cold-start { margin: 1rem auto; padding: .75rem 1rem; max-width: 56rem; border: 1px solid currentColor; border-radius: .5rem; }
+  #sandbox-wait { position: fixed; right: 1rem; bottom: 1rem; z-index: 1000; max-width: min(34rem, calc(100vw - 2rem)); padding: .8rem 1rem; background: #101b2d; color: #eff6ff; border: 1px solid #8294b0; border-radius: .5rem; }
+  #sandbox-wait progress { width: 3rem; vertical-align: middle; margin-right: .45rem; }
+  #sandbox-wait-time { white-space: nowrap; margin-left: .4rem; }
+  #sandbox-retry { margin-left: .5rem; }
+</style>
+<div id="sandbox-wait" hidden>
+  <progress aria-label="Request in progress"></progress>
+  <span id="sandbox-wait-message" role="status"></span>
+  <span id="sandbox-wait-time" aria-hidden="true"></span>
+  <button id="sandbox-retry" type="button" hidden>Retry</button>
+</div>
+<script>
+  const sandboxWait = (() => {
+    const panel = document.getElementById('sandbox-wait');
+    const progress = panel.querySelector('progress');
+    const message = document.getElementById('sandbox-wait-message');
+    const elapsed = document.getElementById('sandbox-wait-time');
+    const retry = document.getElementById('sandbox-retry');
+    const active = new Set();
+    const busyButtons = new WeakSet();
+    let failure, timer;
+
+    function render() {
+      const task = [...active].at(-1) || failure;
+      panel.hidden = !task;
+      progress.hidden = !active.size;
+      retry.hidden = !!active.size || !failure?.retry;
+      const label = task?.label || '';
+      if (message.textContent !== label) message.textContent = label;
+      elapsed.textContent = task ? Math.floor(((task.end ?? performance.now()) - task.start) / 1000) + ' s' : '';
+    }
+
+    function start(label, again) {
+      if (!active.size) failure = null;
+      const task = { label, start: performance.now(), retry: again };
+      active.add(task);
+      render();
+      timer ??= setInterval(render, 1000);
+      return (error) => {
+        if (!active.delete(task)) return;
+        if (error) failure = { ...task, label: error.message || String(error), end: performance.now() };
+        if (!active.size) {
+          clearInterval(timer);
+          timer = undefined;
+        }
+        render();
+      };
+    }
+
+    async function run(label, button, work, confirmRetry = false) {
+      if (button?.disabled || (button && busyButtons.has(button))) return;
+      const again = () => {
+        if (confirmRetry && !window.confirm('The previous request may have completed. Check the result before retrying. Retry this action?')) return;
+        void run(label, button, work, confirmRetry);
+      };
+      if (button) busyButtons.add(button);
+      const done = start(label, again);
+      // Let the handler initialize its own controls before guarding repeat clicks.
+      let disabledByWait = false;
+      try {
+        const result = work();
+        if (button && !button.disabled && busyButtons.has(button)) {
+          button.disabled = true;
+          disabledByWait = true;
+        }
+        await result;
+        done();
+      } catch (error) {
+        done(error);
+      } finally {
+        if (button) {
+          busyButtons.delete(button);
+          if (disabledByWait) button.disabled = false;
+        }
+      }
+    }
+
+    function request(url, options = {}) {
+      const deadline = AbortSignal.timeout(120000);
+      const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
+      return fetch(url, { ...options, signal }).catch(error => {
+        if (deadline.aborted) throw new Error('The request timed out. Check the service and try again.');
+        throw error;
+      });
+    }
+
+    retry.addEventListener('click', () => failure?.retry());
+    return { start, run, request };
+  })();
+</script>
 
 <nav>
   <a href="index.html" class="nav-brand">OASIS <span>WEB4</span> · SANDBOX</a>
@@ -104,6 +196,7 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;font-size
   <div class="kicker">WEB4 · LIVE SANDBOX</div>
   <h1>Play with <span>WEB4</span></h1>
     <p class="lead">Start a free demo session on the live WEB4 node: you get your own demo avatar, routed across MongoDB, SQLite and Neo4j, and anything you switch off affects only you. Try HyperDrive failover, replication and importing data. The CQL catalogue also links to separate local demos; emulators are labelled where used.</p>
+  <p class="sandbox-cold-start"><strong>Using HoloOASIS?</strong> After 10 minutes idle, the first HyperDrive or CQL call can take about 17 seconds while the Holochain conductor starts.</p>
 
   <section class="card" aria-labelledby="signin-h">
     <h2 id="signin-h">Start</h2>
@@ -1863,6 +1956,7 @@ function esc(s){return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;'
 function base(){return $('env').value}
 const session = Web4Session.create({
   getBase: base,
+  timeoutMs: 120000,
   onToken: token => { jwt = token; },
   onRenewalFailure: error => setNote($('auth-note'), error.message, 'err')
 });
@@ -1874,13 +1968,14 @@ Web4Tabs.mount(document, window);
 // Auth: same WEB4 flow as the WEB6 sandbox.
 async function signIn(){
   const user = $('auth-user').value.trim(), pass = $('auth-pass');
-  if (!user || !pass.value){ setNote($('auth-note'), 'Enter your username and password.', 'err'); return; }
+  if (!user || !pass.value){ setNote($('auth-note'), 'Enter your username and password.', 'err'); (user ? pass : $('auth-user')).focus(); return; }
   $('auth-btn').disabled = true;
   try {
     const avatar = await session.signIn({ username: user, password: pass.value });
     onSignedIn(avatar.username || user);
   } catch (e) {
     setNote($('auth-note'), 'Sign-in failed: ' + e.message, 'err');
+    throw e;
   } finally {
     pass.value = ''; $('auth-btn').disabled = false;
   }
@@ -1897,7 +1992,7 @@ async function signOut(){
   setNote($('auth-note'), confirmed ? 'Signed out.' : 'Signed out here. The server could not confirm sign-out.', confirmed ? undefined : 'err');
   setNote($('hd-note'), 'Sign in to load live HyperDrive state.');
 }
-$('auth-btn').addEventListener('click', signIn);
+$('auth-btn').addEventListener('click', () => sandboxWait.run('Signing in to WEB4…', $('auth-btn'), signIn));
 
 // The sandbox controls run on the shared dev WEB4 node; every control is scoped to your own demo avatar.
 const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
@@ -1929,9 +2024,10 @@ async function startDemo(){
     onSignedIn(`${avatar.username} (demo avatar)`);
   } catch (e) {
     setNote($('auth-note'), 'Could not start a demo session: ' + e.message, 'err');
+    throw e;
   } finally { $('demo-btn').disabled = false; }
 }
-$('demo-btn').addEventListener('click', startDemo);
+$('demo-btn').addEventListener('click', () => sandboxWait.run('Creating a demo avatar…', $('demo-btn'), startDemo, true));
 
 async function call(method, path, body, options = {}){
   const context = await session.accessContext();
@@ -1943,7 +2039,7 @@ async function call(method, path, body, options = {}){
     'Authorization':'Bearer ' + token, 'Idempotency-Key':key};
   let response;
   try {
-    response = await fetch(`${origin}/api/${path}`, {method, headers, redirect:'error', cache:'no-store',
+    response = await sandboxWait.request(`${origin}/api/${path}`, {method, headers, redirect:'error', cache:'no-store',
       body: body ? JSON.stringify(body) : undefined});
   } catch (error) {
     throw new Error(`${error.message}. Request key: ${key}. Outcome unknown; do not repeat a write.`);
@@ -2042,28 +2138,42 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
   }
   $('fo-copies').innerHTML = '<table><thead><tr><th>Provider</th><th>Copy</th><th>Details</th><th class="num">ms</th></tr></thead><tbody>' +
       rows.map(([p, ok, d, ms]) => `<tr><td>${esc(p)}</td><td class="${ok ? 'on' : 'off'}">${ok ? 'STORED' : 'MISSING'}</td><td>${esc(d)}</td><td class="num">${ms}</td></tr>`).join('') + '</tbody></table>';
+  return complete;
 }
 
-$('fo-save').addEventListener('click', async () => {
+$('fo-save').addEventListener('click', () => {
   const demoIdentity = session.identity();
-  $('fo-save').disabled = true;
-  clearRoutedQueryCopy();
-  setNote($('fo-save-note'), 'Saving and replicating…');
-  try {
-    const result = await call('POST', 'data/save-holon', { operationId: crypto.randomUUID(),
-      holon: { name: $('fo-name').value || 'My first holon', description: 'Saved from the WEB4 sandbox' },
-      autoReplicationMode: 'ON', waitForAutoReplicationResult: true, saveChildren: false });
-    if (session.identity() !== demoIdentity) return;
-    if (!result.result?.id) throw new Error('The API did not return a saved holon ID.');
-    await selectRoutingHolon(result.result.id, null, session.avatarId()?.toLowerCase());
-  } catch (error) {
-    if (session.identity() === demoIdentity) setNote($('fo-save-note'), 'Save failed: ' + error.message, 'err');
-  } finally {
-    if (session.identity() === demoIdentity) $('fo-save').disabled = false;
-  }
+  const operationId = crypto.randomUUID();
+  const name = $('fo-name').value || 'My first holon';
+  let savedId;
+  sandboxWait.run('Saving the holon and checking its replicas…', $('fo-save'), async () => {
+    if (session.identity() !== demoIdentity || !isSandbox()) return;
+    $('fo-save').disabled = true;
+    try {
+      clearRoutedQueryCopy();
+      if (!savedId) {
+        setNote($('fo-save-note'), 'Saving and replicating…');
+        const result = await call('POST', 'data/save-holon', { operationId,
+          holon: { name, description: 'Saved from the WEB4 sandbox' },
+          autoReplicationMode: 'ON', waitForAutoReplicationResult: true, saveChildren: false });
+        if (session.identity() !== demoIdentity) return;
+        savedId = result.result?.id;
+        if (!savedId) throw new Error('The API did not return a saved holon ID.');
+      }
+      if (await selectRoutingHolon(savedId, null, session.avatarId()?.toLowerCase()) === false)
+        throw new Error('Some replicas are still missing. Retry to check the saved holon again.');
+    } catch (error) {
+      if (session.identity() === demoIdentity) {
+        setNote($('fo-save-note'), error.message, 'err');
+        throw error;
+      }
+    } finally {
+      if (session.identity() === demoIdentity) $('fo-save').disabled = false;
+    }
+  }, true);
 });
 
-$('fo-private-load').addEventListener('click', async () => {
+$('fo-private-load').addEventListener('click', () => sandboxWait.run('Checking the private holon on each sandbox store…', $('fo-private-load'), async () => {
   if (!isSandbox() || !jwt) return;
   const actor = session.avatarId()?.toLowerCase();
   const id = $('fo-private-id').value.trim().toLowerCase();
@@ -2074,25 +2184,28 @@ $('fo-private-load').addEventListener('click', async () => {
   const identity = session.identity();
   $('fo-private-load').disabled = true;
   try {
-    await selectRoutingHolon(id, null, actor);
+    if (await selectRoutingHolon(id, null, actor) === false)
+      throw new Error('Some stores are missing your private holon. Try again.');
   } finally {
     if (session.identity() === identity && isSandbox()) $('fo-private-load').disabled = false;
   }
-});
+}));
 
-$('cql-route-copy').addEventListener('click', async () => {
+$('cql-route-copy').addEventListener('click', () => sandboxWait.run('Checking the prepared copy on each sandbox store…', $('cql-route-copy'), async () => {
   const copy = preparedRoutingCopy;
   if (!copy || session.identity() !== copy.session || !isSandbox()) return;
   document.querySelector('[data-tab="failover"]').click();
-  await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase());
-});
+  if (await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase()) === false)
+    throw new Error('Some stores are missing the prepared copy. Try again.');
+}));
 
 for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) {
-  $(control).addEventListener('click', async () => {
+  $(control).addEventListener('click', () => {
     const copy = routedQueryCopy;
     const current = () => copy && routedQueryCopy === copy && isSandbox() && session.identity() === copy.session;
     if (!current()) return;
-    try {
+    sandboxWait.run(ask ? 'Preparing the private Ask query…' : 'Preparing the private CQL query…', $(control), async () => {
+      if (!current()) return;
       await window.cqlPlayground.syncAuth();
       if (!current()) return;
       const ready = new Set(window.cqlPlayground.availablePointLookupProviders(copy.stores));
@@ -2116,9 +2229,7 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
         document.querySelector('[data-tab="cql"]').click();
         $('cql-text').focus();
       }
-    } catch (error) {
-      if (current()) setNote($('fo-query-note'), error.message, 'err');
-    }
+    });
   });
 }
 
@@ -2137,15 +2248,15 @@ async function setProvider(action){
   try {
     const r = await call('POST', action === 'offline' ? `sandbox/providers/${p}/offline?seconds=60` : `sandbox/providers/${p}/online`);
     setNote($('fo-fault-note'), r.message, 'ok');
-  } catch (e) { setNote($('fo-fault-note'), e.message, 'err'); }
-  refreshFaults();
+  } catch (e) { setNote($('fo-fault-note'), e.message, 'err'); throw e; }
+  await refreshFaults();
 }
-$('fo-offline').addEventListener('click', () => setProvider('offline'));
-$('fo-online').addEventListener('click', () => setProvider('online'));
+$('fo-offline').addEventListener('click', () => sandboxWait.run('Taking the selected provider offline…', $('fo-offline'), () => setProvider('offline'), true));
+$('fo-online').addEventListener('click', () => sandboxWait.run('Bringing the selected provider online…', $('fo-online'), () => setProvider('online'), true));
 setInterval(refreshFaults, 5000);
 
 // 3 · Normal load with auto-failover, then show HyperDrive's own failover record
-$('fo-load').addEventListener('click', async () => {
+$('fo-load').addEventListener('click', () => sandboxWait.run('Loading the holon and checking the failover trace…', $('fo-load'), async () => {
   if (!holonId) return;
   $('fo-load').disabled = true; setNote($('fo-load-note'), 'Loading…'); $('fo-trace').innerHTML = '';
   try {
@@ -2170,10 +2281,11 @@ $('fo-load').addEventListener('click', async () => {
       (f ? `<details open><summary>This request's failover</summary><pre>${esc(JSON.stringify(f, null, 2))}</pre></details>` : '') +
       (sel ? `<details><summary>This request's provider route</summary><pre>${esc(JSON.stringify(sel, null, 2))}</pre></details>` : '') +
       (msgs.length ? `<details><summary>Messages from the providers tried</summary><pre>${esc(msgs.join('\n'))}</pre></details>` : '');
-  } catch (e) { setNote($('fo-load-note'), 'Load failed: ' + e.message, 'err'); }
+    if (!r.result) throw new Error($('fo-load-note').textContent);
+  } catch (e) { setNote($('fo-load-note'), e.message, 'err'); throw e; }
   finally { $('fo-load').disabled = false; }
-});
-$('fo-balance').addEventListener('click', async () => {
+}));
+$('fo-balance').addEventListener('click', () => sandboxWait.run('Reading the holon through HyperDrive round-robin…', $('fo-balance'), async () => {
   if (!isSandbox() || !holonId || !jwt) return;
   const id = holonId;
   const demoIdentity = session.identity();
@@ -2207,11 +2319,14 @@ $('fo-balance').addEventListener('click', async () => {
     const total = new Set(routes).size;
     setNote(note, total + ' of ' + stores.length + ' sandbox providers served these reads.', total === stores.length ? 'ok' : 'err');
   } catch (error) {
-    if (current()) setNote(note, 'Could not verify balanced reads: ' + error.message, 'err');
+    if (current()) {
+      setNote(note, 'Could not verify balanced reads: ' + error.message, 'err');
+      throw error;
+    }
   } finally {
     if (current()) button.disabled = false;
   }
-});
+}));
 
 // Import Your Data · native records → holons (MongoDB reader, shared OASIS mapping)
 const native = () => $('im-provider').value;
@@ -2624,8 +2739,11 @@ function mapping(){
   return m;
 }
 async function busy(btn, note, msg, work){
-  btn.disabled = true; setNote(note, msg);
-  try { await work(); } catch (e) { setNote(note, e.message, 'err'); } finally { btn.disabled = false; }
+  const writes = !['im-sources', 'im-preview', 'im-verify', 'cql-list-mappings'].includes(btn.id);
+  await sandboxWait.run(msg, btn, async () => {
+    setNote(note, msg);
+    try { await work(); } catch (e) { setNote(note, e.message, 'err'); throw e; }
+  }, writes);
 }
 $('im-seed').addEventListener('click', () => busy($('im-seed'), $('im-seed-note'), 'Writing the demo shop…', async () => {
   const r = await call('POST', 'sandbox/native-demo');
@@ -2778,7 +2896,7 @@ async function runOrm(i){
 renderOrm();
 
 $('signout-btn').addEventListener('click', signOut);
-$('auth-pass').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+$('auth-pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('auth-btn').click(); });
 $('env').addEventListener('change', () => {
   window.cqlAsk?.resetSession();
   if (jwt) { signOut(); setNote($('auth-note'), 'Environment changed: sign in again.'); }
@@ -2787,7 +2905,7 @@ $('env').addEventListener('change', () => {
 async function api(path){
   const context = await session.accessContext();
   const { base: origin, token } = context;
-  const response = await fetch(`${origin}/api/hyperdrive/${path}`, {headers:{'Accept':'application/json','Authorization':'Bearer ' + token}});
+  const response = await sandboxWait.request(`${origin}/api/hyperdrive/${path}`, {headers:{'Accept':'application/json','Authorization':'Bearer ' + token}});
   const data = await response.json().catch(() => null);
   session.assertContext(context);
   if (!response.ok || !data || data.isError)
@@ -2796,7 +2914,7 @@ async function api(path){
 }
 
 // Load all panels; each panel reports its own failure rather than hiding it.
-async function refresh(){
+async function refresh(reportFailure = false){
   if (!jwt) return;
   $('refresh-btn').disabled = true;
   setNote($('hd-note'), 'Loading…');
@@ -2805,8 +2923,12 @@ async function refresh(){
   else setNote($('hd-note'), 'Could not load status: ' + status.reason.message, 'err');
   renderMetrics(metrics, connections, best);
   $('refresh-btn').disabled = false;
+  if (reportFailure) {
+    const failed = [status, metrics, connections, best].find(result => result.status === 'rejected');
+    if (failed) throw failed.reason;
+  }
 }
-$('refresh-btn').addEventListener('click', refresh);
+$('refresh-btn').addEventListener('click', () => sandboxWait.run('Loading HyperDrive status, metrics and connections…', $('refresh-btn'), () => refresh(true)));
 function stopAuto(){ if (timer) { clearInterval(timer); timer = null; } }
 $('auto').addEventListener('change', e => { stopAuto(); if (e.target.checked) timer = setInterval(refresh, 10000); });
 
@@ -2852,11 +2974,11 @@ function renderMetrics(metrics, connections, best){
 </script>
 <script src="cql-demo-preparation.js?v=reviewed-polygon-id-snapshot-v1"></script>
 <script src="lossless-metadata.js?v=exact-native-scalars-v1"></script>
-<script src="cql-playground.js?v=row-and-copy-ask-v1"></script>
+<script src="cql-playground.js?v=wait-feedback-owner-handoff-v1"></script>
 <script src="local-demo-links.js?v=20261125-public-hide-v1"></script>
-<script src="cql-ask.js?v=row-and-copy-ask-v1"></script>
+<script src="cql-ask.js?v=wait-feedback-owner-handoff-v1"></script>
 <script>
-window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => base(), getIdentity: session.identity, ensureAccessToken: session.ensureAccessToken, request: call, canPrepare: isSandbox,
+window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => base(), getIdentity: session.identity, ensureAccessToken: session.ensureAccessToken, request: call, wait: sandboxWait, canPrepare: isSandbox,
   onPreparedCopy: (provider, copy) => {
     preparedRoutingCopy = { ...copy, provider, session: session.identity() };
     const button = $('cql-route-copy');
@@ -2901,7 +3023,7 @@ window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => 
     "SELECT Id, CAST(metadata.name AS STRING) AS Supplier FROM MongoDBOASIS WHERE metadata.country = 'United Kingdom' ORDER BY Id LIMIT 10"));
   $('cql-neo-virtual-example').addEventListener('click', () => loadVirtualExample(
     "SELECT Id, CAST(metadata.name AS STRING) AS Member FROM MongoDBOASIS WHERE metadata.tier = 'gold' ORDER BY Id LIMIT 10"));
-window.cqlAsk = CqlAsk.init({ playground: window.cqlPlayground, isSandbox, getIdentity: session.identity, getBase: () => base(), ensureAccessToken: session.ensureAccessToken });
+window.cqlAsk = CqlAsk.init({ playground: window.cqlPlayground, isSandbox, getIdentity: session.identity, getBase: () => base(), ensureAccessToken: session.ensureAccessToken, wait: sandboxWait });
 </script>
 </body>
 </html>
