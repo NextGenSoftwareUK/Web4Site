@@ -37,11 +37,19 @@
 
     const exampleProvider = $('ask-example-provider');
     const pointLookup = $('ask-point-lookup-providers');
+    const scopeMode = $('ask-scope-mode');
+    const rowSearch = () => scopeMode?.value === 'rows';
     const pointProviders = () => Array.from(pointLookup.selectedOptions, option => option.value);
     pointLookup.addEventListener('change', () => {
       activeExample = null;
       clearDraft();
       status.textContent = '';
+    });
+    scopeMode?.addEventListener('change', () => {
+      activeExample = null;
+      clearDraft();
+      status.textContent = '';
+      refreshExampleProviders();
     });
     function refreshExampleProviders() {
       const selected = exampleProvider.value;
@@ -54,7 +62,13 @@
       }));
       if (options.some(([value]) => value === selected)) exampleProvider.value = selected;
       const selectedPoints = new Set(pointProviders());
-      const pointOptions = playground.availablePointLookupProviders(databaseProviders);
+      const pointOptions = rowSearch()
+        ? playground.availableRowSearchProviders([...databaseProviders, 'SQLServerDBOASIS'])
+        : playground.availablePointLookupProviders([...databaseProviders, 'SQLServerDBOASIS']);
+      const tip = $('ask-point-lookup-tip');
+      if (tip) tip.textContent = rowSearch()
+        ? 'Select up to eight compatible providers, then describe the rows you want to find.'
+        : 'Select two to eight providers and include the record GUID in your question.';
       pointLookup.replaceChildren(...pointOptions.map(provider =>
         new Option(provider, provider, false, selectedPoints.has(provider))));
       if (pointProviders().length !== selectedPoints.size) clearDraft();
@@ -117,6 +131,8 @@
         if (question.length > 1000) throw new Error('This example exceeds the question length limit.');
         playground.clearVirtualMapping();
         pointLookup.selectedIndex = -1;
+        if (scopeMode) scopeMode.value = 'guid';
+        refreshExampleProviders();
         clearDraft();
         questionInput.value = question;
         activeExample = { question, provider, request };
@@ -135,6 +151,7 @@
       const mappingId = selectedMapping();
       const provider = selectedProvider();
       const lookup = pointProviders();
+      const rows = rowSearch();
       const sameSource = () => selectedMapping() === mappingId && (!mappingId || selectedProvider() === provider);
       clearDraft();
       const version = questionVersion;
@@ -143,8 +160,10 @@
       status.textContent = 'Drafting with WEB6…';
       try {
         const scope = mappingScope(mappingId, provider);
-        if (lookup.length && (scope || lookup.length < 2 || lookup.length > 8))
-          throw new Error('Select two to eight providers for an ID lookup and clear the saved mapping.');
+        if (rows && !lookup.length) throw new Error('Select at least one provider for a row search.');
+        if (lookup.length && (scope || lookup.length > 8 || (!rows && lookup.length < 2)))
+          throw new Error(rows ? 'Select one to eight providers and clear the saved mapping.'
+            : 'Select two to eight providers for an ID lookup and clear the saved mapping.');
         const token = await ensureAccessToken();
         if (!current() || !token) throw new Error('Sign in to the Development sandbox first.');
         const example = activeExample?.question === question ? activeExample : null;
@@ -153,7 +172,7 @@
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
             'Idempotency-Key': crypto.randomUUID() },
           body: JSON.stringify({ question, execute: false,
-            ...(lookup.length ? { pointLookupProviders: lookup } : {}),
+            ...(lookup.length ? (rows ? { rowSearchProviders: lookup } : { pointLookupProviders: lookup }) : {}),
             ...(scope ? { provider: scope.provider, virtualMappingId: scope.mappingId } : {}),
             ...(example ? { provider: example.provider, publicExample: true } : {}) })
         });
@@ -206,6 +225,7 @@
       clearDraft();
       activeExample = null;
       exampleProvider.value = '';
+      if (scopeMode) scopeMode.value = 'guid';
       for (const option of pointLookup.options) option.selected = providers.includes(option.value);
       pointLookup.closest('details').open = true;
       questionInput.value = 'Find the record with ID ' + id + ' across the selected providers.';
@@ -218,6 +238,8 @@
         clearDraft();
         questionInput.value = '';
         pointLookup.selectedIndex = -1;
+        if (scopeMode) scopeMode.value = 'guid';
+        refreshExampleProviders();
         activeExample = null;
         status.textContent = '';
         $('cql-text').value = '';
