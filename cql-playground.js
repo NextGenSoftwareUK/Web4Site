@@ -614,8 +614,9 @@
       controls();
     }
 
-    async function loadText(text, parameters = {}) {
-      showCompiled(await compileText(text, parameters));
+    async function loadText(text, parameters = {}, isCurrent = () => true) {
+      const compiled = await compileText(text, parameters);
+      if (isCurrent()) showCompiled(compiled);
     }
     return { syncAuth, ready, loadText, selectedPublicExample, publicQuestionExample,
       clearVirtualMapping: () => clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note')),
