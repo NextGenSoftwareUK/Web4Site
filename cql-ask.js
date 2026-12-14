@@ -131,6 +131,8 @@
         if (question.length > 1000) throw new Error('This example exceeds the question length limit.');
         playground.clearVirtualMapping();
         pointLookup.selectedIndex = -1;
+        if (scopeMode) scopeMode.value = 'guid';
+        refreshExampleProviders();
         clearDraft();
         questionInput.value = question;
         activeExample = { question, provider, request };
