@@ -12,7 +12,19 @@
   // revision, encryption and provider state live in reserved oasis./COSMIC.
   // keys and Holon fields, never in this projection. Out-of-bounds input stops
   // before any save rather than being trimmed.
-  function isReviewedMapField(provider, key, value, preserveScalars) {
+  function isReviewedProviderField(provider, key, value, preserveScalars) {
+    if (provider === 'HolonymOASIS' && preserveScalars) {
+      if (key === 'HolonymRevokeTimestamp' && value === null) return true;
+      if (key === 'HolonymDataHex') return typeof value === 'string' && value.length <= 8194 &&
+        value.length % 2 === 0 && /^0x(?:[0-9a-f]{2})+$/.test(value);
+      if (key === 'HolonymPublicValuesJson' && typeof value === 'string' && value.length <= 1297) {
+        try {
+          const values = JSON.parse(value);
+          return Array.isArray(values) && values.length >= 1 && values.length <= 16 &&
+            values.every(item => typeof item === 'string' && /^(?:0|[1-9][0-9]{0,77})$/.test(item));
+        } catch { return false; }
+      }
+    }
     const mapJson = (provider === 'MapLibreOASIS' && key === 'MapLibreStyleJson') ||
       (provider === 'GOMapOASIS' && key === 'GOMapRouteJson');
     if (mapJson)
@@ -32,7 +44,7 @@
       const boundedText = typeof value === 'string' && value.length <= 1024;
       const exactScalar = preserveScalars && (typeof value === 'boolean' || Number.isSafeInteger(value));
       if (!/^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(key) ||
-          (!boundedText && !exactScalar && !isReviewedMapField(provider, key, value, preserveScalars)))
+          (!boundedText && !exactScalar && !isReviewedProviderField(provider, key, value, preserveScalars)))
         throw new Error('The source returned a field the demo copy cannot carry exactly. No save was sent.');
       payload[key] = value;
     }
