@@ -2093,7 +2093,7 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
     const current = () => copy && routedQueryCopy === copy && isSandbox() && session.identity() === copy.session;
     if (!current()) return;
     try {
-      await window.cqlPlayground.ready();
+      await window.cqlPlayground.syncAuth();
       if (!current()) return;
       const ready = new Set(window.cqlPlayground.availablePointLookupProviders(PROVIDERS));
       const providers = copy.stores.filter(provider => ready.has(provider) && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider));
