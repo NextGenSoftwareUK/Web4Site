@@ -25,10 +25,11 @@
         } catch { return false; }
       }
     }
-    const mapJson = (provider === 'MapLibreOASIS' && key === 'MapLibreStyleJson') ||
-      (provider === 'GOMapOASIS' && key === 'GOMapRouteJson');
-    if (mapJson)
-      return typeof value === 'string' && value.length <= 262144 && new TextEncoder().encode(value).length <= 262144;
+    const documentLimit = provider === 'PolygonIDOASIS' && key === 'PolygonIdSchemaJson' ? 65536
+      : (provider === 'MapLibreOASIS' && key === 'MapLibreStyleJson') ||
+        (provider === 'GOMapOASIS' && key === 'GOMapRouteJson') ? 262144 : 0;
+    if (documentLimit)
+      return typeof value === 'string' && value.length <= documentLimit && new TextEncoder().encode(value).length <= documentLimit;
     if (!preserveScalars || provider !== 'GOMapOASIS' ||
         !['GOMapDistanceMetres', 'GOMapDurationSeconds'].includes(key)) return false;
     const raw = typeof JSON.isRawJSON === 'function' && JSON.isRawJSON(value) ? value.rawJSON : null;
