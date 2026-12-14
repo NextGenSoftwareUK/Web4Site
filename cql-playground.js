@@ -112,7 +112,8 @@
     const duration = body.maximumDurationMilliseconds ?? 5000;
     if (!Number.isInteger(duration) || duration < 1 || duration > 30000)
       throw new Error('Query duration must be an integer from 1 to 30000 milliseconds.');
-    return Math.max(15000, duration + 5000);
+    // Allow for a cold conductor, session renewal, and provider execution.
+    return 120000;
   }
 
   function unwrap(data) {
@@ -198,7 +199,7 @@
     return selected;
   }
 
-  function init({ getToken, getBase, getIdentity = getToken, ensureAccessToken = async () => getToken(), request = null, canPrepare = () => false, onCatalogueChanged = () => {}, onPreparedCopy = () => {} }) {
+  function init({ getToken, getBase, getIdentity = getToken, ensureAccessToken = async () => getToken(), request = null, wait, canPrepare = () => false, onCatalogueChanged = () => {}, onPreparedCopy = () => {} }) {
     const $ = id => document.getElementById(id);
     let controller = null;
     let generation = 0;
@@ -358,6 +359,7 @@
       controls();
       $('cql-results').replaceChildren();
       $('cql-response').textContent = '';
+      const done = wait?.start('Executing the CQL query on WEB4…', run);
       note('Executing on WEB4…');
       try {
         const token = await ensureAccessToken();
@@ -409,10 +411,14 @@
           }
         } : null);
       } catch (error) {
-        if (current === generation) note(pending.signal.aborted
-          ? (timedOut ? 'Request timed out. No automatic retry was made.' : 'Request cancelled. Server work may already have executed.')
-          : error.message, true);
+        if (current === generation) {
+          const detail = timedOut ? 'The CQL query timed out. Try again.' : pending.signal.aborted
+            ? 'Request cancelled. Server work may already have executed.' : error.message;
+          note(detail, true);
+          if (timedOut || !pending.signal.aborted) done?.(new Error(detail));
+        }
       } finally {
+        done?.();
         clearTimeout(timeout);
         if (current === generation) { controller = null; controls(); }
       }
@@ -444,7 +450,8 @@
       if (!token) { note('Start a demo session or sign in above to load live providers.'); return; }
       const current = generation;
       const pending = new AbortController(); discovery = pending;
-      const timeout = setTimeout(() => pending.abort(), 15000);
+      const timeout = setTimeout(() => pending.abort(new DOMException('Provider discovery timed out.', 'TimeoutError')), 120000);
+      const done = wait?.start('Checking which WEB4 providers are available…', () => syncAuth(true));
       note('Loading hosted provider availability…'); controls();
       try {
         const access = await ensureAccessToken();
@@ -471,9 +478,13 @@
         if (first) { $('cql-provider').value = first.provider; chooseProvider(); }
         else note('No hosted demo query is ready. Refresh providers to recheck.', true);
       } catch (error) {
-        if (current === generation) note(pending.signal.aborted
-          ? 'Provider discovery stopped. No automatic retry was made.' : error.message, true);
+        if (current === generation) {
+          const detail = pending.signal.reason?.name === 'TimeoutError' ? pending.signal.reason : error;
+          note(detail.message, true);
+          done?.(detail);
+        }
       } finally {
+        done?.();
         clearTimeout(timeout);
         if (current === generation) {
           discovery = null;
@@ -589,7 +600,7 @@
       const identity = getIdentity(); const base = getBase();
       const access = await ensureAccessToken();
       const response = await fetch(`${base}/api/data/query-cql/sql`, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
         headers: { Accept: 'application/json', 'Content-Type': 'application/json',
           Authorization: 'Bearer ' + access, 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({ query: text, parameters, execute: false })
