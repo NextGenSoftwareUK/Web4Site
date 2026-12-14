@@ -1731,6 +1731,9 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>4 · Watch balanced reads</h2>
       <p class="note">Bring the demo providers online, then watch round-robin reads of the same saved holon.</p>
       <button id="fo-balance" disabled>RUN BALANCED READS</button>
+    <button id="fo-query-copy" disabled>OPEN SQL AND TYPED CQL</button>
+    <button id="fo-ask-copy" disabled>ASK FOR THIS COPY</button>
+    <span id="fo-query-note" role="status"></span>
       <p class="note" id="fo-balance-note" role="status"></p>
       <div class="table-wrap" id="fo-balance-results"></div>
     </div>
@@ -1958,10 +1961,19 @@ async function call(method, path, body, options = {}){
 // 1 · Save once, read back from every provider
 let holonId = null;
 let preparedRoutingCopy = null;
+let routedQueryCopy = null;
 function routingStores() {
   return session.sandboxProviders() ?? PROVIDERS;
 }
+function clearRoutedQueryCopy() {
+  routedQueryCopy = null;
+  $('fo-query-copy').disabled = true;
+  $('fo-ask-copy').disabled = true;
+  setNote($('fo-query-note'), '');
+}
+
 function clearRoutingDemo() {
+  clearRoutedQueryCopy();
   holonId = null;
   preparedRoutingCopy = null;
   $('cql-route-copy').hidden = true;
@@ -1973,6 +1985,7 @@ function clearRoutingDemo() {
 }
 async function selectRoutingHolon(id, provider, privateOwner = null) {
   if (!isSandbox() || !jwt || !id) return;
+  clearRoutedQueryCopy();
   const demoIdentity = session.identity();
   holonId = id;
   const current = () => holonId === id && session.identity() === demoIdentity && isSandbox();
@@ -2017,6 +2030,11 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
     (complete ? ' is present on every demo store.' : ' is missing from one or more demo stores.'), complete ? 'ok' : 'err');
   $('fo-load').disabled = !complete;
   $('fo-balance').disabled = !complete || stores.length < 2;
+  if (complete && privateOwner && stores.length >= 2) {
+    routedQueryCopy = { id, stores, session: demoIdentity };
+    $('fo-query-copy').disabled = false;
+    $('fo-ask-copy').disabled = false;
+  }
   $('fo-copies').innerHTML = '<table><thead><tr><th>Provider</th><th>Copy</th><th>Details</th><th class="num">ms</th></tr></thead><tbody>' +
       rows.map(([p, ok, d, ms]) => `<tr><td>${esc(p)}</td><td class="${ok ? 'on' : 'off'}">${ok ? 'STORED' : 'MISSING'}</td><td>${esc(d)}</td><td class="num">${ms}</td></tr>`).join('') + '</tbody></table>';
 }
@@ -2024,6 +2042,7 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
 $('fo-save').addEventListener('click', async () => {
   const demoIdentity = session.identity();
   $('fo-save').disabled = true;
+  clearRoutedQueryCopy();
   setNote($('fo-save-note'), 'Saving and replicating…');
   try {
     const result = await call('POST', 'data/save-holon', { operationId: crypto.randomUUID(),
@@ -2031,7 +2050,7 @@ $('fo-save').addEventListener('click', async () => {
       autoReplicationMode: 'ON', waitForAutoReplicationResult: true, saveChildren: false });
     if (session.identity() !== demoIdentity) return;
     if (!result.result?.id) throw new Error('The API did not return a saved holon ID.');
-    await selectRoutingHolon(result.result.id);
+    await selectRoutingHolon(result.result.id, null, session.avatarId()?.toLowerCase());
   } catch (error) {
     if (session.identity() === demoIdentity) setNote($('fo-save-note'), 'Save failed: ' + error.message, 'err');
   } finally {
@@ -2060,8 +2079,41 @@ $('cql-route-copy').addEventListener('click', async () => {
   const copy = preparedRoutingCopy;
   if (!copy || session.identity() !== copy.session || !isSandbox()) return;
   document.querySelector('[data-tab="failover"]').click();
-  await selectRoutingHolon(copy.id, copy.provider);
+  await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase());
 });
+
+for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) {
+  $(control).addEventListener('click', async () => {
+    const copy = routedQueryCopy;
+    const current = () => copy && routedQueryCopy === copy && isSandbox() && session.identity() === copy.session;
+    if (!current()) return;
+    try {
+      await window.cqlPlayground.ready();
+      if (!current()) return;
+      const ready = new Set(window.cqlPlayground.availablePointLookupProviders(PROVIDERS));
+      const providers = copy.stores.filter(provider => ready.has(provider) && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider));
+      if (providers.length < 2 || providers.length > 8 ||
+          !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(copy.id))
+        throw new Error('This copy needs two to eight ready providers that can query its exact ID.');
+      if (ask) {
+        window.cqlAsk.loadPrivateCopyLookup(copy.id, providers);
+        document.querySelector('[data-tab="ask"]').click();
+        $('ask-question').focus();
+      } else {
+        const text = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + copy.id + "' LIMIT " + providers.length;
+        window.cqlPlayground.clearVirtualMapping();
+        await window.cqlPlayground.loadText(text, {}, current);
+        if (!current()) return;
+        $('cql-text').value = text;
+        $('cql-text-editor').open = true;
+        document.querySelector('[data-tab="cql"]').click();
+        $('cql-text').focus();
+      }
+    } catch (error) {
+      if (current()) setNote($('fo-query-note'), error.message, 'err');
+    }
+  });
+}
 
 async function refreshFaults(){
   if (!isSandbox() || !jwt) return;
@@ -2793,9 +2845,9 @@ function renderMetrics(metrics, connections, best){
 </script>
 <script src="cql-demo-preparation.js?v=reviewed-holonym-snapshot-v1"></script>
 <script src="lossless-metadata.js?v=exact-native-scalars-v1"></script>
-<script src="cql-playground.js?v=focused-ask-v1"></script>
+<script src="cql-playground.js?v=private-copy-query-v1"></script>
 <script src="local-demo-links.js?v=20261125-public-hide-v1"></script>
-<script src="cql-ask.js?v=focused-ask-v1"></script>
+<script src="cql-ask.js?v=private-copy-query-v1"></script>
 <script>
 window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => base(), getIdentity: session.identity, ensureAccessToken: session.ensureAccessToken, request: call, canPrepare: isSandbox,
   onPreparedCopy: (provider, copy) => {
