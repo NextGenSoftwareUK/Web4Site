@@ -2036,7 +2036,7 @@ async function call(method, path, body, options = {}){
   let response;
   try {
     response = await sandboxWait.request(`${origin}/api/${path}`, {method, headers, redirect:'error', cache:'no-store',
-      body: body ? JSON.stringify(body) : undefined});
+      body: body ? JSON.stringify(body) : undefined, signal: options.signal});
   } catch (error) {
     throw new Error(`${error.message}. Request key: ${key}. Outcome unknown; do not repeat a write.`);
   }
@@ -2071,6 +2071,7 @@ function clearRoutedQueryCopy() {
 }
 
 function clearRoutingDemo() {
+  activeReplicaCheck?.abort();
   activeReplicaCheck = null;
   clearRoutedQueryCopy();
   holonId = null;
@@ -2086,8 +2087,11 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
   if (!isSandbox() || !jwt || !id) return;
   clearRoutedQueryCopy();
   const demoIdentity = session.identity();
-  const replicaCheck = Symbol();
+  activeReplicaCheck?.abort();
+  const replicaCheck = new AbortController();
   activeReplicaCheck = replicaCheck;
+  const deadline = AbortSignal.timeout(180000);
+  const signal = AbortSignal.any([replicaCheck.signal, deadline]);
   holonId = id;
   const current = () => activeReplicaCheck === replicaCheck &&
     session.identity() === demoIdentity && isSandbox();
@@ -2113,11 +2117,12 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
     rows = [];
     for (const [index, store] of stores.entries()) {
       if (!current()) return;
+      if (deadline.aborted) break;
       setNote($('fo-save-note'), 'Checking the copy on ' + store + ' (' + (index + 1) + ' of ' + stores.length + ')…');
       const start = performance.now();
       try {
         const response = await call('POST', 'data/load-holon', { id, providerType: store,
-          autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false });
+          autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false }, { signal });
         const holon = response.result;
         const found = holon?.id === id && (!privateOwner || (holon.isPublic === false &&
           holon.createdByAvatarId?.toLowerCase() === privateOwner));
@@ -2128,9 +2133,13 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
         rows.push([store, false, error.message, Math.round(performance.now() - start)]);
       }
     }
-    if (rows.every(row => row[1])) break;
+    if (deadline.aborted || rows.every(row => row[1])) break;
   }
   if (!current()) return;
+  if (deadline.aborted) {
+    setNote($('fo-save-note'), 'Checking all replicas timed out.', 'err');
+    throw new Error('Checking all replicas timed out. Retry to check the same holon.');
+  }
   const complete = rows.length > 0 && rows.every(row => row[1]);
   const description = provider ? 'Private copy from ' + provider : 'Saved holon';
   setNote($('fo-save-note'), description + ' ' + id +
