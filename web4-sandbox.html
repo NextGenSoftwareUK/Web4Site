@@ -2095,8 +2095,10 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
     try {
       await window.cqlPlayground.syncAuth();
       if (!current()) return;
-      const ready = new Set(window.cqlPlayground.availablePointLookupProviders(PROVIDERS));
+      const ready = new Set(window.cqlPlayground.availablePointLookupProviders(copy.stores));
       const providers = copy.stores.filter(provider => ready.has(provider) && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider));
+      const missing = copy.stores.filter(provider => !providers.includes(provider));
+      if (missing.length) throw new Error('Exact ID lookup is unavailable for: ' + missing.join(', '));
       if (providers.length < 2 || providers.length > 8 ||
           !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(copy.id))
         throw new Error('This copy needs two to eight ready providers that can query its exact ID.');
