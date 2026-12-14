@@ -217,6 +217,7 @@
           !Array.isArray(providers) || providers.length < 2 || providers.length > 8 ||
           new Set(providers).size !== providers.length)
         throw new Error('Choose an exact private copy and two to eight ready providers.');
+      if (scopeMode) scopeMode.value = 'guid';
       refreshExampleProviders();
       const choices = new Set(Array.from(pointLookup.options, option => option.value));
       if (providers.some(provider => !choices.has(provider)))
@@ -225,7 +226,6 @@
       clearDraft();
       activeExample = null;
       exampleProvider.value = '';
-      if (scopeMode) scopeMode.value = 'guid';
       for (const option of pointLookup.options) option.selected = providers.includes(option.value);
       pointLookup.closest('details').open = true;
       questionInput.value = 'Find the record with ID ' + id + ' across the selected providers.';
