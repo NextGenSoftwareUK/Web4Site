@@ -20,7 +20,8 @@
     if (!preserveScalars || provider !== 'GOMapOASIS' ||
         !['GOMapDistanceMetres', 'GOMapDurationSeconds'].includes(key)) return false;
     const raw = typeof JSON.isRawJSON === 'function' && JSON.isRawJSON(value) ? value.rawJSON : null;
-    const number = raw === null ? value : /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? Number(raw) : NaN;
+    if (raw !== null && !/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw)) return false;
+    const number = raw === null ? value : Number(raw);
     return typeof number === 'number' && Number.isFinite(number) && number >= 0 && number <= Number.MAX_SAFE_INTEGER;
   }
 
