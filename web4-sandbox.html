@@ -1697,6 +1697,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
         <input id="fo-name" value="My first holon" aria-label="Holon name" style="flex:1 1 220px">
         <button id="fo-save" disabled>SAVE &amp; REPLICATE</button>
       </div>
+      <details class="note">
+        <summary>Use an existing private holon</summary>
+        <div class="row">
+          <input id="fo-private-id" maxlength="36" placeholder="Holon ID" aria-label="Private holon ID">
+          <button id="fo-private-load" class="ghost" disabled>CHECK MY PRIVATE COPIES</button>
+        </div>
+      </details>
       <p class="note" id="fo-save-note"></p>
       <div class="table-wrap" id="fo-copies"></div>
     </div>
@@ -1896,7 +1903,7 @@ function onSignedIn(name){
   window.cqlPlayground?.syncAuth();
   setNote($('auth-note'), `Signed in as ${name}.`, 'ok');
   $('signout-btn').hidden = false; $('refresh-btn').disabled = false;
-  ['fo-save','fo-offline','fo-online'].forEach(id => $(id).disabled = stores.length === 0);
+  ['fo-save','fo-private-load','fo-offline','fo-online'].forEach(id => $(id).disabled = stores.length === 0);
   syncImportControls();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
   if (!isSandbox()) setNote($('fo-save-note'), 'Failover and replication demos run on the Sandbox API only.');
@@ -1958,12 +1965,13 @@ function clearRoutingDemo() {
   holonId = null;
   preparedRoutingCopy = null;
   $('cql-route-copy').hidden = true;
-  for (const id of ['fo-save', 'fo-offline', 'fo-online', 'fo-load', 'fo-balance']) $(id).disabled = true;
+  for (const id of ['fo-save', 'fo-private-load', 'fo-offline', 'fo-online', 'fo-load', 'fo-balance']) $(id).disabled = true;
+  $('fo-private-id').value = '';
   for (const id of ['fo-provider', 'fo-copies', 'fo-faults', 'fo-trace', 'fo-balance-results'])
     $(id).replaceChildren();
   for (const id of ['fo-save-note', 'fo-fault-note', 'fo-load-note', 'fo-balance-note']) setNote($(id), '');
 }
-async function selectRoutingHolon(id, provider) {
+async function selectRoutingHolon(id, provider, privateOwner = null) {
   if (!isSandbox() || !jwt || !id) return;
   const demoIdentity = session.identity();
   holonId = id;
@@ -1990,8 +1998,11 @@ async function selectRoutingHolon(id, provider) {
       try {
         const response = await call('POST', 'data/load-holon', { id, providerType: store,
           autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false });
-        const found = response.result?.id === id;
-        rows.push([store, found, found ? response.result.name : response.message || 'No matching copy',
+        const holon = response.result;
+        const found = holon?.id === id && (!privateOwner || (holon.isPublic === false &&
+          holon.createdByAvatarId?.toLowerCase() === privateOwner));
+        const missing = privateOwner ? 'No owner-private copy' : response.message || 'No matching copy';
+        rows.push([store, found, found ? holon.name : missing,
           Math.round(performance.now() - start)]);
       } catch (error) {
         rows.push([store, false, error.message, Math.round(performance.now() - start)]);
@@ -2025,6 +2036,23 @@ $('fo-save').addEventListener('click', async () => {
     if (session.identity() === demoIdentity) setNote($('fo-save-note'), 'Save failed: ' + error.message, 'err');
   } finally {
     if (session.identity() === demoIdentity) $('fo-save').disabled = false;
+  }
+});
+
+$('fo-private-load').addEventListener('click', async () => {
+  if (!isSandbox() || !jwt) return;
+  const actor = session.avatarId()?.toLowerCase();
+  const id = $('fo-private-id').value.trim().toLowerCase();
+  if (!actor || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
+    setNote($('fo-save-note'), 'Enter the ID of a private holon you own.', 'err');
+    return;
+  }
+  const identity = session.identity();
+  $('fo-private-load').disabled = true;
+  try {
+    await selectRoutingHolon(id, null, actor);
+  } finally {
+    if (session.identity() === identity && isSandbox()) $('fo-private-load').disabled = false;
   }
 });
 
