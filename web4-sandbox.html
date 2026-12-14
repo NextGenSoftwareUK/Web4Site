@@ -2063,6 +2063,7 @@ async function call(method, path, body, options = {}){
 let holonId = null;
 let preparedRoutingCopy = null;
 let routedQueryCopy = null;
+let activeReplicaCheck = null;
 function routingStores() {
   return session.sandboxProviders() ?? PROVIDERS;
 }
@@ -2074,6 +2075,7 @@ function clearRoutedQueryCopy() {
 }
 
 function clearRoutingDemo() {
+  activeReplicaCheck = null;
   clearRoutedQueryCopy();
   holonId = null;
   preparedRoutingCopy = null;
@@ -2088,8 +2090,11 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
   if (!isSandbox() || !jwt || !id) return;
   clearRoutedQueryCopy();
   const demoIdentity = session.identity();
+  const replicaCheck = Symbol();
+  activeReplicaCheck = replicaCheck;
   holonId = id;
-  const current = () => holonId === id && session.identity() === demoIdentity && isSandbox();
+  const current = () => activeReplicaCheck === replicaCheck &&
+    session.identity() === demoIdentity && isSandbox();
   const stores = routingStores();
   $('fo-load').disabled = true;
   $('fo-balance').disabled = true;
