@@ -2105,10 +2105,15 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
   let rows = [];
   // HyperDrive delivers replicas asynchronously. Read the exact ID directly from each store.
   for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, 1500));
+    if (!current()) return;
+    if (attempt) {
+      setNote($('fo-save-note'), 'Waiting for HyperDrive to deliver the missing replicas…');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
     rows = [];
-    for (const store of stores) {
+    for (const [index, store] of stores.entries()) {
       if (!current()) return;
+      setNote($('fo-save-note'), 'Checking the copy on ' + store + ' (' + (index + 1) + ' of ' + stores.length + ')…');
       const start = performance.now();
       try {
         const response = await call('POST', 'data/load-holon', { id, providerType: store,
