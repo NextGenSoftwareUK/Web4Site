@@ -64,7 +64,7 @@
       const selectedPoints = new Set(pointProviders());
       const pointOptions = rowSearch()
         ? playground.availableRowSearchProviders([...databaseProviders, 'SQLServerDBOASIS'])
-        : playground.availablePointLookupProviders(databaseProviders);
+        : playground.availablePointLookupProviders([...databaseProviders, 'SQLServerDBOASIS']);
       const tip = $('ask-point-lookup-tip');
       if (tip) tip.textContent = rowSearch()
         ? 'Select up to eight compatible providers, then describe the rows you want to find.'
