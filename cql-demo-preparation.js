@@ -12,13 +12,26 @@
   // revision, encryption and provider state live in reserved oasis./COSMIC.
   // keys and Holon fields, never in this projection. Out-of-bounds input stops
   // before any save rather than being trimmed.
-  function domainPayload(metadata, preserveScalars) {
+  function isReviewedMapField(provider, key, value, preserveScalars) {
+    const mapJson = (provider === 'MapLibreOASIS' && key === 'MapLibreStyleJson') ||
+      (provider === 'GOMapOASIS' && key === 'GOMapRouteJson');
+    if (mapJson)
+      return typeof value === 'string' && value.length <= 262144 && new TextEncoder().encode(value).length <= 262144;
+    if (!preserveScalars || provider !== 'GOMapOASIS' ||
+        !['GOMapDistanceMetres', 'GOMapDurationSeconds'].includes(key)) return false;
+    const raw = typeof JSON.isRawJSON === 'function' && JSON.isRawJSON(value) ? value.rawJSON : null;
+    const number = raw === null ? value : /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? Number(raw) : NaN;
+    return typeof number === 'number' && Number.isFinite(number) && number >= 0 && number <= Number.MAX_SAFE_INTEGER;
+  }
+
+  function domainPayload(metadata, preserveScalars, provider) {
     const payload = {};
     for (const [key, value] of Object.entries(metadata ?? {})) {
       if (/^(oasis|COSMIC)\./i.test(key) || reservedKeys.includes(key)) continue;
       const boundedText = typeof value === 'string' && value.length <= 1024;
       const exactScalar = preserveScalars && (typeof value === 'boolean' || Number.isSafeInteger(value));
-      if (!/^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(key) || (!boundedText && !exactScalar))
+      if (!/^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(key) ||
+          (!boundedText && !exactScalar && !isReviewedMapField(provider, key, value, preserveScalars)))
         throw new Error('The source returned a field the demo copy cannot carry exactly. No save was sent.');
       payload[key] = value;
     }
@@ -126,7 +139,7 @@
       const source = sourceRows.get(record.nativeKey);
       const identityMetadata = { ...record.metadata, ...(plan.selectionKind === 'Id' ? {} : { [plan.metadataKey]: record.nativeKey }),
         'COSMIC.Demo.Dataset': dataset, 'COSMIC.Demo.SourceHolonId': source.id };
-      const metadata = { ...domainPayload(source.metadata, preserveScalars), ...identityMetadata,
+      const metadata = { ...domainPayload(source.metadata, preserveScalars, plan.provider), ...identityMetadata,
         'COSMIC.Demo.PayloadSchema': payloadSchema, 'COSMIC.Demo.ObservedUtc': new Date().toISOString() };
       const loaded = await call('data/query-cql', { provider: 'MongoDBOASIS', orderBy: 'Id', take: 1, includeMetadata: true,
         filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record.id }] });
