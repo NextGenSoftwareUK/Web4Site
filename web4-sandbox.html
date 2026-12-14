@@ -1820,8 +1820,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <button type="button" id="ask-generate">Draft query</button>
       </div>
       <details class="ask-controls">
-        <summary>Look up a record across providers</summary>
-        <label for="ask-point-lookup-providers">Providers for one record GUID</label>
+        <summary>Choose providers for Ask</summary>
+        <label for="ask-scope-mode">Search mode</label>
+        <select id="ask-scope-mode">
+          <option value="guid">Exact record ID</option>
+          <option value="rows">Search rows</option>
+        </select>
+        <label for="ask-point-lookup-providers">Providers</label>
         <select id="ask-point-lookup-providers" multiple size="4" aria-describedby="ask-point-lookup-tip"></select>
         <span id="ask-point-lookup-tip">Select two to eight providers and include the record GUID in your question.</span>
       </details>
@@ -2765,9 +2770,9 @@ function renderMetrics(metrics, connections, best){
 </script>
 <script src="cql-demo-preparation.js?v=reviewed-holonym-snapshot-v1"></script>
 <script src="lossless-metadata.js?v=exact-native-scalars-v1"></script>
-<script src="cql-playground.js?v=focused-ask-v1"></script>
+<script src="cql-playground.js?v=row-search-ask-v1"></script>
 <script src="local-demo-links.js?v=20261125-public-hide-v1"></script>
-<script src="cql-ask.js?v=focused-ask-v1"></script>
+<script src="cql-ask.js?v=row-search-ask-v1"></script>
 <script>
 window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => base(), getIdentity: session.identity, ensureAccessToken: session.ensureAccessToken, request: call, canPrepare: isSandbox,
   onPreparedCopy: (provider, copy) => {
