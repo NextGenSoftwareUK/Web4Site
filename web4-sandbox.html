@@ -1819,6 +1819,12 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <button type="button" id="ask-use-example">Use a public example</button>
       <button type="button" id="ask-generate">Draft query</button>
       </div>
+      <details class="ask-controls">
+        <summary>Look up a record across providers</summary>
+        <label for="ask-point-lookup-providers">Providers for one record GUID</label>
+        <select id="ask-point-lookup-providers" multiple size="4" aria-describedby="ask-point-lookup-tip"></select>
+        <span id="ask-point-lookup-tip">Select two to eight providers and include the record GUID in your question.</span>
+      </details>
       <p id="ask-status" role="status" aria-live="polite"></p>
       <pre id="ask-draft"></pre>
       <button type="button" id="ask-preview" disabled>Open in CQL Playground</button>

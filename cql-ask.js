@@ -36,6 +36,13 @@
 
 
     const exampleProvider = $('ask-example-provider');
+    const pointLookup = $('ask-point-lookup-providers');
+    const pointProviders = () => Array.from(pointLookup.selectedOptions, option => option.value);
+    pointLookup.addEventListener('change', () => {
+      activeExample = null;
+      clearDraft();
+      status.textContent = '';
+    });
     function refreshExampleProviders() {
       const selected = exampleProvider.value;
       const options = [['', 'Any ready provider'], ...playground.availableQuestionProviders().map(provider => [provider, provider])];
@@ -46,6 +53,11 @@
         return option;
       }));
       if (options.some(([value]) => value === selected)) exampleProvider.value = selected;
+      const selectedPoints = new Set(pointProviders());
+      const pointOptions = playground.availablePointLookupProviders(databaseProviders);
+      pointLookup.replaceChildren(...pointOptions.map(provider =>
+        new Option(provider, provider, false, selectedPoints.has(provider))));
+      if (pointProviders().length !== selectedPoints.size) clearDraft();
     }
 
 
@@ -104,6 +116,7 @@
           (timeout ? ` Use a query timeout of ${timeout} milliseconds.` : '');
         if (question.length > 1000) throw new Error('This example exceeds the question length limit.');
         playground.clearVirtualMapping();
+        pointLookup.selectedIndex = -1;
         clearDraft();
         questionInput.value = question;
         activeExample = { question, provider, request };
@@ -121,6 +134,7 @@
       const sameSession = () => isSandbox() && getIdentity() === identity;
       const mappingId = selectedMapping();
       const provider = selectedProvider();
+      const lookup = pointProviders();
       const sameSource = () => selectedMapping() === mappingId && (!mappingId || selectedProvider() === provider);
       clearDraft();
       const version = questionVersion;
@@ -129,14 +143,17 @@
       status.textContent = 'Drafting with WEB6…';
       try {
         const scope = mappingScope(mappingId, provider);
+        if (lookup.length && (scope || lookup.length < 2 || lookup.length > 8))
+          throw new Error('Select two to eight providers for an ID lookup and clear the saved mapping.');
         const token = await ensureAccessToken();
         if (!current() || !token) throw new Error('Sign in to the Development sandbox first.');
         const example = activeExample?.question === question ? activeExample : null;
         const response = await fetch(`${getBase()}/api/data/query-cql/ask`, {
-          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45000),
+          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(lookup.length ? 105000 : 45000),
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
             'Idempotency-Key': crypto.randomUUID() },
           body: JSON.stringify({ question, execute: false,
+            ...(lookup.length ? { pointLookupProviders: lookup } : {}),
             ...(scope ? { provider: scope.provider, virtualMappingId: scope.mappingId } : {}),
             ...(example ? { provider: example.provider, publicExample: true } : {}) })
         });
@@ -181,6 +198,7 @@
       resetSession() {
         clearDraft();
         questionInput.value = '';
+        pointLookup.selectedIndex = -1;
         activeExample = null;
         status.textContent = '';
         $('cql-text').value = '';
