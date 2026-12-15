@@ -476,6 +476,7 @@ async function run(tls) {
         assert.equal(payload.result?.isError, false, 'Owned revocation reported an error');
         assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
         if (matrix) {
+          await page.locator('#signout-btn').waitFor({ state: 'hidden' });
           await page.locator('[data-tab=cosmic]').click();
           assert.equal(await page.locator('#orm-steps button:disabled').count(), 4);
           assert.equal(await page.locator('#orm-steps details').count(), 0, 'Signed-out view must clear ORM responses');
@@ -504,9 +505,11 @@ async function run(tls) {
         } finally { release(); }
         const response = await reply;
         assert.ok(response.ok(), 'ORM ' + endpoint + ' HTTP ' + response.status());
-        const payload = await response.json();
-        assert.equal(payload.isError, false, 'ORM ' + endpoint + ' failed');
+        const envelope = await response.json();
+        const payload = envelope.result;
+        assert.equal(payload?.isError, false, 'ORM ' + endpoint + ' failed');
         if (index === 0) {
+          assert.equal(payload.isSaved, true, 'ORM graph save was not acknowledged');
           assert.match(payload.result.id, /^[0-9a-f-]{36}$/i);
           shelfId = payload.result.id;
         } else if (index === 2) {
