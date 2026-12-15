@@ -108,7 +108,9 @@ button, input, select, textarea { max-inline-size: 100%; }
 .tab, a[href] { display: inline-flex; align-items: center; }
 main a[href], footer a[href] { margin-block: var(--space-4); margin-inline-end: var(--space-8); }
 details > summary { padding: var(--space-12); margin-block-end: var(--space-8); }
-#cql-text, .cql-text-actions { margin-block-end: var(--space-8); }
+#cql-text, #cql-text-parameters, #cql-text-editor details, .cql-text-actions { margin-block-end: var(--space-8); }
+#cql-text-parameters { display: block; }
+code { overflow-wrap: anywhere; }
 input[type=checkbox], input[type=radio] {
   appearance: none;
   display: inline-grid;
