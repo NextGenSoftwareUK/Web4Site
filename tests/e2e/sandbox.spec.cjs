@@ -853,8 +853,25 @@ async function run(tls) {
         await page.locator('#panel-ask').waitFor({ state: 'visible' });
         const asked = await readAskFederation(owner, routedRecordId, routingProviders, true);
         verifyCopies(asked.copies);
+        const draftedQuery = JSON.parse(await page.locator('#cql-request').inputValue());
+
+        await visitor.page.locator('[data-tab=cql]').click();
+        await visitor.page.locator('#cql-preset').selectOption('federation');
+        await visitor.page.locator('#cql-request').fill(JSON.stringify(draftedQuery));
+        assert.deepEqual(await queryRows(visitor.page, endpoint), [], 'The owner Ask draft leaked a private copy');
+        assert.deepEqual(await readSqlFederation(visitor, routedRecordId, routingProviders), [],
+          'The exact browser SQL lookup leaked a private copy');
+
+        await visitor.page.locator('[data-tab=failover]').click();
+        await visitor.page.getByText('Use an existing private holon', { exact: true }).click();
+        await visitor.page.locator('#fo-private-id').fill(routedRecordId);
+        await visitor.page.locator('#fo-private-load').click();
+        await visitor.page.locator('#fo-save-note.err').waitFor({ state: 'visible', timeout: 60000 });
+        assert.equal(await visitor.page.locator('#fo-copies').getByText('STORED', { exact: true }).count(), 0);
+        assert.ok(await visitor.page.locator('#fo-query-copy').isDisabled());
+        assert.ok(await visitor.page.locator('#fo-ask-copy').isDisabled());
         routedLookup = {typedCopies: routingProviders.length, sqlCopies: routingProviders.length,
-          askCopies: asked.copies.length, warmPromptTokens: asked.warmPromptTokens};
+          askCopies: asked.copies.length, warmPromptTokens: asked.warmPromptTokens, visitorPrivateCopies: 0};
       }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
         ...(routedLookup ? { routedLookup } : {}),
