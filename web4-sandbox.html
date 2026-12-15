@@ -14,7 +14,7 @@
   --text:#d0e4ff;--text-dim:#6a80a8;--heading:#fff;--line:rgba(0,229,255,.14);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg-deep);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:16px;line-height:1.55;overflow-x:hidden}
+body{background:var(--bg-deep);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:16px;line-height:1.55}
 a{color:var(--cyan)}
 .mono{font-family:'Share Tech Mono',monospace}
 
@@ -27,7 +27,7 @@ nav{position:sticky;top:0;z-index:10;padding:var(--space-12) var(--space-24);dis
 
 .wrap{max-width:1200px;margin:0 auto;padding:var(--space-32) var(--space-24) var(--space-48)}
 .kicker{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.28em;color:var(--cyan);margin-bottom:var(--space-8)}
-h1{font-family:'Orbitron',sans-serif;font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:.06em;color:var(--heading);line-height:1.15;margin-bottom:var(--space-12)}
+h1{font-family:'Orbitron',sans-serif;font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:.06em;color:var(--heading);line-height:1.4;margin-bottom:var(--space-12)}
 h1 span{color:var(--cyan)}
 .lead{font-size:18px;color:#a8bfd8;max-width:760px;margin-bottom:var(--space-24)}
 h2{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:.12em;color:var(--cyan);margin-bottom:var(--space-12)}
@@ -59,12 +59,12 @@ button.ghost{background:transparent;border-color:rgba(255,255,255,.15);color:#a8
 .chips{display:flex;flex-wrap:wrap;gap:var(--space-4)}
 .chip{font-family:'Share Tech Mono',monospace;font-size:11px;padding:var(--space-4) var(--space-8);border-radius:999px;border:1px solid var(--line);background:var(--bg-card2);color:var(--text)}
 .chip.best{border-color:var(--green);color:var(--green)}
-.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-12)}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--space-12)}
 .list-title{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.14em;color:var(--text-dim);margin-bottom:var(--space-8);text-transform:uppercase}
 
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:var(--space-8) var(--space-8);border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+th,td{text-align:left;padding:var(--space-8) var(--space-8);border-bottom:1px solid rgba(255,255,255,.06);overflow-wrap:anywhere}
 th{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.14em;color:var(--text-dim);text-transform:uppercase;font-weight:400}
 td.num{font-variant-numeric:tabular-nums;text-align:right}
 th.num{text-align:right}
@@ -77,6 +77,7 @@ footer{border-top:1px solid var(--line);padding:var(--space-24);text-align:cente
 
 @media(max-width:600px){
   nav{padding:var(--space-12) var(--space-16)}.wrap{padding:var(--space-24) var(--space-16) var(--space-48)}
+  nav{flex-wrap:wrap}
   .nav-links .hide-sm{display:none}
   .row input{flex:1 1 100%}
 }
@@ -116,7 +117,7 @@ button, input, select, textarea { max-inline-size: 100%; }
 <body>
 <style>
   .sandbox-cold-start { margin: var(--space-16) auto; padding: var(--space-12) var(--space-16); max-width: 56rem; border: 1px solid currentColor; border-radius: .5rem; }
-  #sandbox-wait { position: fixed; right: 1rem; bottom: 1rem; z-index: 1000; max-width: min(34rem, calc(100vw - 2rem)); padding: var(--space-12) var(--space-16); background: #101b2d; color: #eff6ff; border: 1px solid #8294b0; border-radius: .5rem; }
+  #sandbox-wait { position: fixed; right: var(--space-16); bottom: var(--space-16); z-index: 1000; max-width: min(34rem, calc(100vw - 2 * var(--space-16))); padding: var(--space-12) var(--space-16); background: #101b2d; color: #eff6ff; border: 1px solid #8294b0; border-radius: .5rem; }
   #sandbox-wait progress { width: 3rem; vertical-align: middle; margin-right: var(--space-8); }
   #sandbox-wait-time { white-space: nowrap; margin-left: var(--space-8); }
   #sandbox-retry { margin-left: var(--space-8); }
@@ -173,7 +174,6 @@ button, input, select, textarea { max-inline-size: 100%; }
       };
       if (button) {
         busyButtons.add(button);
-        if (button.id === 'demo-btn') button.disabled = true;
         button.setAttribute('aria-busy', 'true');
       }
       const done = start(label, again);
@@ -185,7 +185,6 @@ button, input, select, textarea { max-inline-size: 100%; }
       } finally {
         if (button) {
           busyButtons.delete(button);
-          if (button.id === 'demo-btn') button.disabled = false;
           button.removeAttribute('aria-busy');
         }
       }
