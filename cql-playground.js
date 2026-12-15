@@ -579,7 +579,7 @@
     }
 
     function availablePointLookupProviders(storedProviders) {
-      return (sources ?? []).filter(source => source.available && (storedProviders.includes(source.provider) ||
+      return (sources ?? []).filter(source => source.available && source.federationAvailable && (storedProviders.includes(source.provider) ||
         publicExampleFor(source)?.request?.filters?.[0]?.scalar === 'Guid')).map(source => source.provider);
     }
 
