@@ -2513,6 +2513,9 @@ function clearImportSession(){
   renderedFor = '';
   $('im-c-file').value = '';
   $('im-save-name').value = '';
+  savedConnectionsRevision++;
+  savedConnectionsScope = null;
+  $('im-saved').disabled = false;
   $('im-saved').replaceChildren(new Option('Type the settings above', ''));
   $('im-own-fields').replaceChildren();
   setNote($('im-own-note'), '');
@@ -2837,32 +2840,79 @@ function connection(){
 // What a request sends to reach the user's database: the name of a saved connection, or the typed settings (null for the demo shop).
 const savedName = () => importMode() === 'own' ? $('im-saved').value : '';
 function connRef(){ return savedName() ? {connectionName: savedName()} : {connection: connection()}; }
-async function refreshSaved(){
-  const select = $('im-saved'), keep = select.value;
-  select.innerHTML = '<option value="">Type the settings above</option>';
-  if (!jwt || importMode() !== 'own') { syncImportControls(); return; }
-  try {
-    const r = await call('GET', `native-data/${native()}/connections`);
-    (r.result || []).forEach(n => select.insertAdjacentHTML('beforeend', `<option value="${esc(n)}">${esc(n)}</option>`));
-    if ((r.result || []).includes(keep)) select.value = keep;
-  } catch (e) { setNote($('im-saved-note'), e.message, 'err'); }
+let savedConnectionsRevision = 0;
+let savedConnectionsScope = null;
+const connectionScope = () => jwt && importMode() === 'own' ? session.identity() + ':' + native() : null;
+async function loadSavedConnections(scope, preferred){
+  if (scope !== connectionScope()) return false;
+  const revision = ++savedConnectionsRevision;
+  const select = $('im-saved');
+  const keep = preferred ?? (scope === savedConnectionsScope ? select.value : '');
+  savedConnectionsScope = null;
+  select.replaceChildren(new Option('Type the settings above', ''));
+  if (!scope) { syncImportControls(); return false; }
+  select.disabled = true;
   syncImportControls();
+  const current = () => revision === savedConnectionsRevision && scope === connectionScope();
+  try {
+    const response = await call('GET', `native-data/${native()}/connections`);
+    if (!current()) return false;
+    const names = response.result;
+    if (!Array.isArray(names) || names.some(name => typeof name !== 'string'))
+      throw new Error('WEB4 returned an invalid saved connection list.');
+    select.append(...names.map(name => new Option(name, name)));
+    if (names.includes(keep)) select.value = keep;
+    savedConnectionsScope = scope;
+    return true;
+  } catch (error) {
+    if (!current()) return false;
+    setNote($('im-saved-note'), error.message, 'err');
+    throw error;
+  } finally {
+    if (current()) { select.disabled = false; syncImportControls(); }
+  }
+}
+function refreshSaved(){
+  const scope = connectionScope();
+  if (!scope) { void loadSavedConnections(scope); return; }
+  void sandboxWait.run('Loading your saved connections…', null, async () => {
+    if (await loadSavedConnections(scope)) setNote($('im-saved-note'), 'Saved connections loaded.', 'ok');
+  });
 }
 $('im-saved').addEventListener('change', () => { invalidateImportSources(); syncImportControls(); });
 $('im-own-fields').addEventListener('input', invalidateImportSources);
-$('im-save-conn').addEventListener('click', () => busy($('im-save-conn'), $('im-saved-note'), 'Saving…', async () => {
-  const name = $('im-save-name').value.trim();
-  if (!name) throw new Error('Name the connection first.');
-  await call('PUT', `native-data/${native()}/connections/${encodeURIComponent(name)}`, connection());
-  $('im-save-name').value = '';
-  await refreshSaved(); $('im-saved').value = name; syncImportControls();
-  setNote($('im-saved-note'), `Saved '${name}', encrypted. Choose it from the list next time instead of typing the settings.`, 'ok');
-}));
-$('im-delete-conn').addEventListener('click', () => busy($('im-delete-conn'), $('im-saved-note'), 'Deleting…', async () => {
-  const name = savedName(); if (!name) return;
-  await call('DELETE', `native-data/${native()}/connections/${encodeURIComponent(name)}`);
-  await refreshSaved(); setNote($('im-saved-note'), `Deleted '${name}'.`, 'ok');
-}));
+$('im-save-conn').addEventListener('click', () => {
+  const scope = connectionScope(), provider = native(), name = $('im-save-name').value.trim();
+  let saved = false;
+  void busy($('im-save-conn'), $('im-saved-note'), 'Saving…', async () => {
+    if (!scope || scope !== connectionScope()) return;
+    if (!name) throw new Error('Name the connection first.');
+    if (!saved) {
+      await call('PUT', `native-data/${provider}/connections/${encodeURIComponent(name)}`, connection());
+      saved = true;
+    }
+    if (scope !== connectionScope()) return;
+    invalidateImportSources();
+    if (await loadSavedConnections(scope, name)) {
+      $('im-save-name').value = '';
+      setNote($('im-saved-note'), `Saved '${name}', encrypted.`, 'ok');
+    }
+  });
+});
+$('im-delete-conn').addEventListener('click', () => {
+  const scope = connectionScope(), provider = native(), name = savedName();
+  let removed = false;
+  void busy($('im-delete-conn'), $('im-saved-note'), 'Deleting…', async () => {
+    if (!scope || !name || scope !== connectionScope()) return;
+    if (!removed) {
+      await call('DELETE', `native-data/${provider}/connections/${encodeURIComponent(name)}`);
+      removed = true;
+    }
+    if (scope !== connectionScope()) return;
+    invalidateImportSources();
+    if (await loadSavedConnections(scope, '')) setNote($('im-saved-note'), `Deleted '${name}'.`, 'ok');
+  });
+});
 // Shows only the fields the chosen database type needs, and enables the controls that can work right now.
 function virtualConnectionName(){
   const provider = native();
