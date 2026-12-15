@@ -830,7 +830,7 @@ async function run(tls) {
       return executed;
     }
 
-    async function warmOwnedAsk(page, providers) {
+    async function warmOwnedAsk(page, providers, publicExample = false) {
       const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
       assert.equal(bridge.protocol, 'http:');
       assert.equal(bridge.hostname, '127.0.0.1');
@@ -840,14 +840,18 @@ async function run(tls) {
       assert.ok(sourceRoot && path.isAbsolute(sourceRoot), 'Use the pinned WEB4 API source checkout');
       const webApi = path.join(sourceRoot, 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
       const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
-      const compiled = compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
+      const promptName = publicExample ? 'SystemPromptScript' : 'PointLookupPromptScript';
+      const compiled = compiler.match(new RegExp(String.raw`private const string ${promptName} = @"([\s\S]*?)";\r?\n`));
       assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
       const vm = require('node:vm');
-      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), pointProvidersJson: JSON.stringify(providers) });
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result),
+        pointProvidersJson: JSON.stringify(providers), only: providers[0], example: publicExample, mappingId: '' });
       for (const filename of ['cql-text.js', 'cql-ask.js'])
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
       const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
-      assert.ok(typeof content === 'string' && content.includes('For this ID lookup') && content.length <= 1400);
+      assert.equal(typeof content, 'string');
+      assert.ok(publicExample ? content.includes('For this public example') && content.length <= 3500
+        : content.includes('For this ID lookup') && content.length <= 1400);
       const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
       assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
       const started = Date.now();
@@ -940,6 +944,46 @@ async function run(tls) {
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
       return { copies: rows.map(item => item.selected), warmPromptTokens };
+    }
+
+    async function verifyPublicNativeAsk({ page }, profile) {
+      const field = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
+      if (profile.metadataKey !== null) assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
+      const warmPromptTokens = await warmOwnedAsk(page, [profile.provider], true);
+      await page.locator('[data-tab="ask"]').click();
+      await page.locator('#ask-example-provider').selectOption(profile.provider);
+      await page.locator('#ask-use-example').click();
+      const question = await page.locator('#ask-question').inputValue();
+      const keys = profile.keys.filter(key => question.includes("'" + key.replace(/'/g, "''") + "'"));
+      if (profile.provider === 'MapboxOASIS')
+        assert.deepEqual(keys, profile.keys, 'The reviewed Mapbox example must name every fixture layer');
+      else
+        assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
+      const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
+        && reply.request().method() === 'POST', { timeout: 125000 });
+      await page.locator('#ask-generate').click();
+      const reply = await asked;
+      assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
+      const askBody = await reply.json().catch(() => null);
+      if (reply.status() !== 200)
+        throw cqlFailure('/api/data/query-cql/ask', reply.status(), askBody?.result?.errorCode ?? askBody?.errorCode);
+      const statement = askBody?.result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compiled = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
+      await auditOwnerState(page, 'ask-native-draft');
+      await page.locator('#ask-preview').click();
+      const compilation = await compiled;
+      assert.equal(compilation.status(), 200);
+      assert.equal(compilation.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
+      await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
+      const rows = await queryRows(page, '/api/data/query-cql');
+      assertPublicKeys(rows, { ...profile, keys }, keys.length);
+      return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
+        keys: rows.map(row => profile.metadataKey === null ? row.id : row.metadata[profile.metadataKey]).sort(),
+        web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
     async function verifyNativeGuidFederation({ page }) {
@@ -1312,6 +1356,11 @@ async function run(tls) {
             if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_SQL === 'true') {
               stage = 'native-sql';
               result.nativeSql = await readNativeKeySql(owner, profile);
+            }
+            if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' &&
+                process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true') {
+              stage = 'native-ask';
+              result.publicAsk = await verifyPublicNativeAsk(owner, profile);
             }
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
