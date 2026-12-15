@@ -802,20 +802,36 @@ async function run(tls) {
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 185000 });
       const generate = page.locator('#ask-generate');
-      let releaseDraft;
+      const retry = page.locator('#sandbox-retry');
+      let releaseDraft, firstDraftKey;
       if (matrix) {
+        await page.route(origin + endpoint, route => {
+          firstDraftKey = route.request().headers()['idempotency-key'];
+          return route.abort('failed');
+        }, { times: 1 });
+        await generate.click();
+        await retry.waitFor({ state: 'visible' });
+        assert.match(await page.locator('#sandbox-wait-message').innerText(), /Could not reach WEB4/);
+        assert.ok(await generate.isEnabled(), 'Ask must recover after a transport failure');
+        assert.ok(await page.locator('#ask-preview').isDisabled(), 'A failed draft cannot be previewed');
+        assert.match(firstDraftKey, /^[a-f0-9-]{36}$/i);
         const pending = new Promise(resolve => { releaseDraft = resolve; });
         await page.route(origin + endpoint, async route => { await pending; await route.continue(); }, { times: 1 });
       }
       try {
-        await generate.click();
         if (releaseDraft) {
+          page.once('dialog', dialog => dialog.accept());
+          await retry.click();
           await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
           assert.match(await page.locator('#sandbox-wait-message').innerText(), /Drafting.*WEB6/);
           assert.ok(await generate.isDisabled(), 'Ask must disable Draft query while the real model is pending');
+        } else {
+          await generate.click();
         }
       } finally { releaseDraft?.(); }
       const reply = await response;
+      if (matrix) assert.equal(reply.request().headers()['idempotency-key'], firstDraftKey,
+        'Ask Retry must reuse the original request identity');
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
