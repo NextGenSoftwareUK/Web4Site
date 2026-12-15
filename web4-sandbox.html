@@ -109,7 +109,13 @@ button, input, select, textarea { max-inline-size: 100%; }
 .tab, button, input, select, textarea, .card { box-sizing: border-box; }
 .tab-bar, .tabs, .demo-tabs, .row { gap: var(--space-8); }
 @media (max-width: 600px) {
-  p, li, label, .note, .lead { font-size: 16px; line-height: 1.5; }
+  :root { --body-text-minimum: 16px; }
+  a, .nav-brand, .nav-cta, p, li, label, .note, .lead, .kicker, .empty, footer, details summary, textarea, code, pre, .list-title, .stat .k, .chip, th, td {
+    font-size: var(--body-text-minimum);
+    line-height: 1.5;
+  }
+  nav { align-items: flex-start; }
+  .nav-brand, .nav-cta { overflow-wrap: anywhere; }
   .tab-bar, .tabs, .demo-tabs, .row { flex-wrap: wrap; }
 }
 </style>
@@ -250,7 +256,7 @@ button, input, select, textarea { max-inline-size: 100%; }
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">HyperDrive status</h2>
         <div class="row">
-          <label class="mono" style="font-size:12px;color:#a8bfd8"><input type="checkbox" id="auto" style="min-width:0;margin-right:6px">Auto-refresh (10 s)</label>
+          <label class="mono" style="font-size:max(12px,var(--body-text-minimum,0px));color:#a8bfd8"><input type="checkbox" id="auto" style="min-width:0;margin-right:6px">Auto-refresh (10 s)</label>
           <button id="refresh-btn" disabled>REFRESH</button>
         </div>
       </div>
