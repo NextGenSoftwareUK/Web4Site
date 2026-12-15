@@ -570,6 +570,42 @@ async function run(tls) {
       }
     }
 
+    async function assertSavedConnectionIsolation(owner, visitor) {
+      const source = 'MongoDBOASIS';
+      const name = 'matrix-owned-connection';
+      const route = origin + '/api/native-data/' + source + '/connections';
+      const path = route + '/' + name;
+      const ownerPage = owner.page, visitorPage = visitor.page;
+      async function open(page) {
+        await page.locator('[data-tab=import]').click();
+        const listed = page.waitForResponse(response => response.url() === route && response.request().method() === 'GET');
+        await page.getByLabel('Import my own database').check();
+        const reply = await listed;
+        assert.ok(reply.ok(), 'WEB4 could not list saved import connections');
+      }
+      const option = ownerPage.locator('#im-saved option').filter({ hasText: name });
+      await open(ownerPage);
+      await ownerPage.locator('#im-c-uri').fill('mongodb://track9-fixture.invalid:27017');
+      await ownerPage.locator('#im-c-database').fill('never-opened');
+      await ownerPage.locator('#im-save-name').fill(name);
+      const added = ownerPage.waitForResponse(response => response.url() === path && response.request().method() === 'PUT');
+      await ownerPage.locator('#im-save-conn').click();
+      const save = await added;
+      assert.ok(save.ok(), 'WEB4 could not save the owned connection');
+      assert.equal((await save.json()).isError, false);
+      await ownerPage.waitForFunction(value => document.querySelector('#im-saved').value === value, name);
+      assert.equal(await option.count(), 1);
+      await open(visitorPage);
+      assert.equal(await visitorPage.locator('#im-saved option').filter({ hasText: name }).count(), 0);
+      const removed = ownerPage.waitForResponse(response => response.url() === path && response.request().method() === 'DELETE');
+      await ownerPage.locator('#im-delete-conn').click();
+      const deletion = await removed;
+      assert.ok(deletion.ok(), 'WEB4 could not delete the owned connection');
+      assert.equal((await deletion.json()).isError, false);
+      await option.waitFor({ state: 'detached' });
+      await ownerPage.locator('#im-saved-note.ok').getByText("Deleted '" + name + "'.", { exact: true }).waitFor();
+    }
+
     async function assertOrmJourney({ page }) {
       await page.locator('[data-tab=cosmic]').click();
       const endpoints = ['save-holon', 'load-holon', 'load-holons-for-parent', 'load-holon-by-metadata'];
@@ -1030,6 +1066,7 @@ async function run(tls) {
       const visitor = await session();
       visitorId = visitor.avatarId;
       try {
+        if (matrix) await assertSavedConnectionIsolation(owner, visitor);
         assert.notEqual(visitor.avatarId, owner.avatarId);
         assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
