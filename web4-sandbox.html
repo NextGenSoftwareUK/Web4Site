@@ -2115,7 +2115,7 @@ async function call(method, path, body, options = {}){
   const { base: origin, token } = context;
   // One click is one logical request. Retain its identity on an uncertain outcome;
   // never automatically repeat a write or silently replace its operation ID.
-  const key = body?.operationId || crypto.randomUUID();
+  const key = body?.operationId || options.requestKey || crypto.randomUUID();
   const headers = {'Accept':'application/json', 'Content-Type':'application/json',
     'Authorization':'Bearer ' + token, 'Idempotency-Key':key};
   let response;
@@ -3063,11 +3063,19 @@ $('im-preview').addEventListener('click', () => busy($('im-preview'), $('im-prev
 $('im-save-virtual').addEventListener('click', async () => {
   const context = virtualSourceContext();
   if (!context || context !== virtualListedContext) return;
+  const sourceName = $('im-source').value;
+  const provider = native();
+  const connectionName = virtualConnectionName();
+  const bindings = $('im-virtual-fields').value;
+  const id = crypto.randomUUID(), operationId = crypto.randomUUID();
+  const current = () => virtualSourceContext() === context && $('im-source').value === sourceName &&
+    $('im-virtual-fields').value === bindings;
+  let prepared;
   await busy($('im-save-virtual'), $('im-virtual-note'), 'Creating mapping…', async () => {
-    const sourceName = $('im-source').value;
+    if (!current()) throw new Error('The source or bindings changed. Start a new mapping.');
     const fields = Object.create(null);
     const nativeFields = new Set();
-    for (const pair of $('im-virtual-fields').value.split(',')) {
+    for (const pair of bindings.split(',')) {
       const [alias, field, unexpected] = pair.split('=').map(value => value.trim());
       if (!alias || alias.length > 64 || /[\u0000-\u001f\u007f-\u009f]/.test(alias) || /^oasis\.(native|virtual)\./i.test(alias) ||
           !field || !/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(field) || field === '_id' ||
@@ -3077,10 +3085,9 @@ $('im-save-virtual').addEventListener('click', async () => {
       nativeFields.add(field);
     }
     if (nativeFields.size > 32) throw new Error('Use at most 32 field bindings.');
-    const id = crypto.randomUUID(), operationId = crypto.randomUUID();
-    const prepared = await call('POST', 'native-data/' + native() + '/virtual-mappings/prepare',
-      {id, sourceName, connectionName: virtualConnectionName(), fields});
-    if (virtualSourceContext() !== context || $('im-source').value !== sourceName)
+    prepared ??= await call('POST', 'native-data/' + provider + '/virtual-mappings/prepare',
+      {id, sourceName, connectionName, fields});
+    if (!current())
       throw new Error('The active source changed. List sources again. No save was sent.');
     const ownerId = prepared.result?.createdByAvatarId;
     if (prepared.result?.id?.toLowerCase() !== id || prepared.result.isPublic !== false ||
@@ -3093,7 +3100,7 @@ $('im-save-virtual').addEventListener('click', async () => {
         saved.result?.isPublic !== false || saved.result?.createdByAvatarId?.toLowerCase() !== ownerId.toLowerCase())
       throw new Error('Mapping save acknowledgement is incomplete. Retain request key ' +
         operationId + ' for reconciliation; do not repeat the save.');
-    if (virtualSourceContext() !== context || $('im-source').value !== sourceName)
+    if (!current())
       throw new Error('Mapping ' + id + ' was saved for the original source. The selection changed, so it was not selected for CQL.');
     $('cql-virtual-mapping').value = id;
     setNote($('im-virtual-note'), `Mapping ${id} saved. The source records stay in their database.`, 'ok');
@@ -3106,11 +3113,12 @@ $('im-import').addEventListener('click', () => {
   const provider = native();
   const route = `native-data/${provider}/sources/${encodeURIComponent(source)}`;
   const selection = {mapping: typedMapping(), ...connRef()};
+  const requestKey = crypto.randomUUID();
   let receipt;
   const t0 = performance.now();
   void busy($('im-import'), $('im-import-note'), 'Importing and replicating…', async () => {
     if (session.identity() !== identity) return;
-    receipt ??= await call('POST', route + '/import', {...selection, pageSize: 50, maximumRecords: 500});
+    receipt ??= await call('POST', route + '/import', {...selection, pageSize: 50, maximumRecords: 500}, {requestKey});
     if (session.identity() !== identity) return;
     const r = receipt;
     clearImportedCopy();
