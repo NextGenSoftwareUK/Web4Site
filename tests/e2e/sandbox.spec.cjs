@@ -751,11 +751,6 @@ async function run(tls) {
       for (const provider of routingProviders) {
         await page.locator('#fo-provider').selectOption(provider);
         try {
-      if (matrix) {
-        const firstShelf = await assertOrmJourney(owner);
-        assert.match(firstShelf, /^[0-9a-f-]{36}$/i);
-        assert.notEqual(await assertOrmJourney(owner), firstShelf, 'A second bookshelf must resolve to its own record');
-      }
           await page.locator('#fo-offline').click();
           await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
           const visitorFaults = await visitor.page.waitForResponse(reply =>
@@ -821,6 +816,11 @@ async function run(tls) {
       return saved;
     }
     try {
+      if (matrix) {
+        const firstShelf = await assertOrmJourney(owner);
+        assert.match(firstShelf, /^[0-9a-f-]{36}$/i);
+        assert.notEqual(await assertOrmJourney(owner), firstShelf, 'A second bookshelf must resolve to its own record');
+      }
       if (urbitState) urbitIds = await waitForUrbitOwner(owner);
       const saved = await savePrivateRecord(id, title);
       version = saved.version;
@@ -842,7 +842,7 @@ async function run(tls) {
       assert.deepEqual(paired.map(item => item.selected.provider).sort(), [...allProviders].sort());
       for (const item of paired) exactCopy(item.selected.row);
       assert.equal(await owner.page.locator('#cql-results').getByText(title, { exact: true }).count(), 3);
-      assert.equal(observedPosts['/api/data/save-holon'], 1);
+      assert.equal(observedPosts['/api/data/save-holon'], 1 + 2 * Number(matrix));
       const visitor = await session();
       visitorId = visitor.avatarId;
       try {
