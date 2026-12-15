@@ -2960,8 +2960,9 @@ function syncImportControls(){
   $('im-own-file-row').hidden = !spec.file || saved;
   $('im-saved-row').hidden = !own;
   const connectionReady = !own || saved || !spec.file || Boolean(fileUpload);
-  $('im-save-conn').disabled = !(jwt && own && connectionReady) || saved;
-  $('im-delete-conn').disabled = !saved;
+  $('im-save-conn').disabled = !(jwt && own && connectionReady) || saved ||
+    $('im-save-conn').getAttribute('aria-busy') === 'true';
+  $('im-delete-conn').disabled = !saved || $('im-delete-conn').getAttribute('aria-busy') === 'true';
   syncVirtualControls();
   $('im-seed').disabled = !(jwt && isSandbox());
   $('im-sources').disabled = !(jwt && (own || isSandbox()) && connectionReady);
@@ -3012,10 +3013,13 @@ function mapping(){
 }
 async function busy(btn, note, msg, work){
   const writes = !['im-sources', 'im-preview', 'im-verify', 'cql-list-mappings'].includes(btn.id);
+  const changesConnection = btn.id === 'im-save-conn' || btn.id === 'im-delete-conn';
   await sandboxWait.run(msg, btn, async () => {
+    if (changesConnection) syncImportControls();
     setNote(note, msg);
     try { await work(); } catch (e) { setNote(note, e.message, 'err'); throw e; }
   }, writes);
+  if (changesConnection) syncImportControls();
 }
 $('im-seed').addEventListener('click', () => busy($('im-seed'), $('im-seed-note'), 'Writing the demo shop…', async () => {
   const r = await call('POST', 'sandbox/native-demo');
