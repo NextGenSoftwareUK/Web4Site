@@ -72,6 +72,10 @@ async function run(tls) {
       const url = new URL(request.url, origin);
       assert.equal(url.origin, origin);
       if (url.pathname.startsWith('/api/')) {
+        const clientDisconnect = new AbortController();
+        response.once('close', () => {
+          if (!response.writableFinished) clientDisconnect.abort();
+        });
         const headers = new Headers();
         for (const name of forwardedHeaders) {
           if (typeof request.headers[name] === 'string') headers.set(name, request.headers[name]);
@@ -82,8 +86,9 @@ async function run(tls) {
           observedPosts[url.pathname]++;
           assert.ok(observedPosts[url.pathname] <= expectedPosts[url.pathname], 'Unexpected repeat of an owned sandbox write');
         }
-        const timeout = url.pathname === '/api/data/query-cql/ask' ? 110000 : 45000;
-        const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout) };
+        // Let the page's 120-second deadline govern what a user sees.
+        const signal = AbortSignal.any([AbortSignal.timeout(125000), clientDisconnect.signal]);
+        const options = { method, headers, redirect: 'manual', signal };
         if (method !== 'GET' && method !== 'HEAD') {
           options.body = Readable.toWeb(request);
           options.duplex = 'half';
