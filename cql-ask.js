@@ -153,16 +153,25 @@
           throw new Error('Select two to eight providers for an ID lookup and clear the saved mapping.');
         const token = await ensureAccessToken();
         if (!current() || !token) throw new Error('Sign in to the Development sandbox first.');
+        const deadline = AbortSignal.timeout(lookup.length ? 180000 : 120000);
         const response = await fetch(`${getBase()}/api/data/query-cql/ask`, {
-          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(lookup.length ? 180000 : 120000),
+          method: 'POST', redirect: 'error', signal: deadline,
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
             'Idempotency-Key': requestKey },
           body: JSON.stringify({ question, execute: false,
             ...(lookup.length ? { pointLookupProviders: lookup } : {}),
             ...(scope ? { provider: scope.provider, virtualMappingId: scope.mappingId } : {}),
             ...(example ? { provider: example.provider, publicExample: true } : {}) })
+        }).catch(error => {
+          if (deadline.aborted)
+            throw new Error('The draft request timed out. Try again.', { cause: error });
+          throw new Error('Could not reach WEB4 to draft your query. Try again.', { cause: error });
         });
-        const result = await response.json().catch(() => null);
+        const result = await response.json().catch(error => {
+          if (deadline.aborted)
+            throw new Error('The draft request timed out. Try again.', { cause: error });
+          return null;
+        });
         if (!current()) return;
         const text = result?.result?.sql ?? result?.Result?.sql;
         if (!response.ok || !text)
