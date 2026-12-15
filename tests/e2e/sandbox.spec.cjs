@@ -154,8 +154,18 @@ async function run(tls) {
       assert.deepEqual(pageErrors, [], 'The sandbox failed to initialize');
       const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
         && response.request().method() === 'POST');
+      const button = page.locator('#demo-btn');
+      const retry = page.locator('#sandbox-retry');
       let release;
       if (matrix && review) {
+        // Drop one browser request before it reaches WEB4. Retry must issue a real session.
+        await page.route(origin + '/api/sandbox/session', route => route.abort('failed'), { times: 1 });
+        await button.click();
+        await retry.waitFor({ state: 'visible' });
+        await page.locator('#auth-note.err').filter({ hasText: 'Could not start a demo session' }).waitFor();
+        assert.equal(await page.locator('#sandbox-wait progress').isVisible(), false);
+        assert.ok(await button.isEnabled(), 'Demo account control must recover after a transport failure');
+        assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
         const pending = new Promise(resolve => { release = resolve; });
         await page.route(origin + '/api/sandbox/session', async route => {
           await pending;
@@ -163,12 +173,21 @@ async function run(tls) {
         }, { times: 1 });
       }
       try {
-        const button = page.locator('#demo-btn');
-        await button.click();
         if (release) {
+          const accepted = page.waitForEvent('dialog').then(async dialog => {
+            const message = dialog.message();
+            await dialog.accept();
+            assert.match(message, /previous request may have completed/i);
+          });
+          await retry.click();
+          await accepted;
           await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
           assert.match(await page.locator('#sandbox-wait-message').innerText(), /demo avatar/i);
           assert.ok(await button.isDisabled(), 'Demo account control must be disabled while waiting');
+          assert.equal(await retry.isVisible(), false);
+          await page.locator('#sandbox-wait-time').filter({ hasText: /^[1-9][0-9]* s$/ }).waitFor();
+        } else {
+          await button.click();
         }
       } finally { release?.(); }
       const reply = await issued;
