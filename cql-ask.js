@@ -43,7 +43,7 @@
       clearDraft();
       status.textContent = '';
     });
-    function refreshExampleProviders() {
+    function refreshExampleProviders(storedProviders = databaseProviders) {
       const selected = exampleProvider.value;
       const options = [['', 'Any ready provider'], ...playground.availableQuestionProviders().map(provider => [provider, provider])];
       exampleProvider.replaceChildren(...options.map(([value, label]) => {
@@ -54,7 +54,7 @@
       }));
       if (options.some(([value]) => value === selected)) exampleProvider.value = selected;
       const selectedPoints = new Set(pointProviders());
-      const pointOptions = playground.availablePointLookupProviders(databaseProviders);
+      const pointOptions = playground.availablePointLookupProviders(storedProviders);
       pointLookup.replaceChildren(...pointOptions.map(provider =>
         new Option(provider, provider, false, selectedPoints.has(provider))));
       if (pointProviders().length !== selectedPoints.size) clearDraft();
@@ -197,8 +197,27 @@
     }
     preview.addEventListener('click', () => wait.run('Compiling the draft on WEB4…', preview, openDraft));
 
+    function loadPrivateCopyLookup(id, providers) {
+      if (!isSandbox() || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ||
+          !Array.isArray(providers) || providers.length < 2 || providers.length > 8 ||
+          new Set(providers).size !== providers.length)
+        throw new Error('Choose an exact private copy and two to eight ready providers.');
+      refreshExampleProviders(providers);
+      const choices = new Set(Array.from(pointLookup.options, option => option.value));
+      if (providers.some(provider => !choices.has(provider)))
+        throw new Error('The ready provider selection changed. Select your copy again.');
+      playground.clearVirtualMapping();
+      clearDraft();
+      activeExample = null;
+      exampleProvider.value = '';
+      for (const option of pointLookup.options) option.selected = providers.includes(option.value);
+      pointLookup.closest('details').open = true;
+      questionInput.value = 'Find the record with ID ' + id + ' across the selected providers.';
+      status.textContent = 'Review the exact lookup, then select Draft query.';
+    }
+
     return {
-      refreshExampleProviders,
+      refreshExampleProviders, loadPrivateCopyLookup,
       resetSession() {
         clearDraft();
         questionInput.value = '';
