@@ -500,17 +500,25 @@
       const isCurrent = () => current === generation && identity === getIdentity() && base === getBase();
       preparing = true; controls();
       $('cql-operation').textContent = '';
-      const samples = preparation.kind === 'samples';
+      const recipe = preparation;
+      const samples = recipe.kind === 'samples';
+      const done = wait?.start(samples ? 'Saving your private sample records…' : 'Preparing your private snapshots…', () => {
+        if (isCurrent() && preparation === recipe) void prepareRecords();
+      });
+      let failedRequest;
       note(samples ? 'Saving your private sample records (Espresso and Green Tea)…' : 'Preparing private Mongo snapshots from the configured example…');
       try {
         await ensureAccessToken();
         if (!isCurrent()) return;
-        const result = await root.CqlDemoPreparation[samples ? 'prepareSamples' : 'prepare']({ recipe: preparation,
-          request: (path, body, options) => request('POST', path, body, options), storage: root.localStorage, base,
+        const result = await root.CqlDemoPreparation[samples ? 'prepareSamples' : 'prepare']({ recipe,
+          request: async (path, body, options) => {
+            try { return await request('POST', path, body, options); }
+            catch (error) { failedRequest = { path, error }; throw error; }
+          }, storage: root.localStorage, base,
           isCurrent, randomUUID: () => crypto.randomUUID(),
           preserveScalars: root.CqlLosslessMetadata?.supported === true });
         if (isCurrent()) {
-          if (!samples && result.copies.length) onPreparedCopy(preparation.provider, result.copies[0]);
+          if (!samples && result.copies.length) onPreparedCopy(recipe.provider, result.copies[0]);
           if (result.pairedRequest) $('cql-request').value = JSON.stringify(result.pairedRequest, null, 2);
           note(`${result.saved} saved · ${result.existing} already prepared. ` +
             (result.legacy ? `${result.legacy} earlier copies kept as they were, without native fields. ` : '') +
@@ -518,8 +526,17 @@
             (samples ? 'Run the query to see your sample records.' : 'Run the federation query to inspect both providers.'));
           $('cql-operation').textContent = result.keys.length ? 'Acknowledged save request keys: ' + result.keys.join(', ') : 'Existing records were left unchanged.';
         }
-      } catch (error) { if (isCurrent()) note(error.message, true); }
-      finally { preparing = false; controls(); }
+      } catch (error) {
+        if (isCurrent()) {
+          const message = failedRequest?.error === error
+            ? `Failed request: POST /api/${failedRequest.path}. ${error.message}` : error.message;
+          note(message, true);
+          done?.(new Error(message));
+        }
+      } finally {
+        done?.();
+        preparing = false; controls();
+      }
     }
 
     $('cql-prepare').addEventListener('click', prepareRecords);
