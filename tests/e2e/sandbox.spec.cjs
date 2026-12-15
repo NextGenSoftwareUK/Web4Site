@@ -366,9 +366,34 @@ async function run(tls) {
       }
     }
 
+    function mapboxLayerFacts(row, nativeRecord = false) {
+      const metadata = row.metadata;
+      assert.equal(metadata?.MapboxStyleId, 'basic-v8');
+      const expected = {
+        background: ['background', 0, null, null],
+        landuse_overlay_national_park: ['fill', 1, 'mapbox', 'landuse_overlay'],
+        landuse_park: ['fill', 2, 'mapbox', 'landuse'],
+      };
+      const layer = metadata.MapboxLayerId;
+      assert.ok(Object.hasOwn(expected, layer), 'Unreviewed Mapbox layer');
+      if (nativeRecord) {
+        const scope = 'mapbox-style-layers:basic-v8:8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582';
+        const id = createHash('sha256').update(scope + ':' + layer).digest('hex').slice(0, 32)
+          .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+        assert.equal(row.id, id);
+      }
+      assert.equal(row.name, 'Mapbox Basic style layer ' + layer);
+      assert.ok([String(expected[layer][1]), expected[layer][1]].includes(metadata.MapboxLayerOrder));
+      const values = [metadata.MapboxLayerType, Number(metadata.MapboxLayerOrder),
+        metadata.MapboxLayerSource ?? null, metadata.MapboxSourceLayer ?? null];
+      assert.deepEqual(values, expected[layer]);
+      return { style: metadata.MapboxStyleId, layer, values };
+    }
+
     function assertPublicKeys(rows, profile, count) {
       const keys = rows.map(row => profile.metadataKey === null ? row.id : row.metadata?.[profile.metadataKey]).sort();
       assert.deepEqual(keys, profile.keys.slice(0, count).sort());
+      if (profile.provider === 'MapboxOASIS') for (const row of rows) mapboxLayerFacts(row, true);
     }
     async function publicRows({ page }, profile, suffix, paired) {
       // Space complete catalogue reads on the anonymous Web3.bio profile tier.
@@ -450,15 +475,20 @@ async function run(tls) {
         return [key, value];
       }));
       const nativeNotes = new Map(checkOwnedNostr ? native.map(row => [row.metadata.NostrEventId, signedNote(row)]) : []);
+      const mapboxNative = new Map(profile.provider === 'MapboxOASIS'
+        ? native.map(row => { const facts = mapboxLayerFacts(row, true); return [facts.layer, facts]; }) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
         ...(checkOwnedNostr ? { nostr: signedNote(row) } : {}),
+        ...(mapboxNative.size ? { mapbox: mapboxLayerFacts(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (mapboxNative.size) for (const copy of copies)
+        assert.deepEqual(copy.mapbox, mapboxNative.get(copy.mapbox.layer));
       if (checkOwnedNostr) for (const copy of copies) {
         assert.match(copy.nostr.NostrSignature, /^[0-9a-f]{128}$/);
         assert.deepEqual(copy.nostr, nativeNotes.get(copy.nostr.NostrEventId));
