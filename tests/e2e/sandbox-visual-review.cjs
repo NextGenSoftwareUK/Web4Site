@@ -15,7 +15,26 @@ async function captureAndAudit(page, screen, directory, failures) {
 
   const runtime = process.env.PLAYWRIGHT_RUNTIME || process.env.OASIS_PROFILE_BROWSER_RUNTIME;
   await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js', { paths: [runtime] }) });
-  const findings = await page.evaluate(async (phone) => {
+  failures.push(...(await audit(page)).map(issue => screen + ': ' + issue));
+  const disclosures = page.locator('#panel-' + screen + ' details:not([open])');
+  const opened = await disclosures.elementHandles();
+  try {
+    for (const disclosure of opened) await disclosure.evaluate(element => { element.open = true; });
+    if (opened.length)
+      failures.push(...(await audit(page)).map(issue => screen + ': expanded disclosures: ' + issue));
+  } finally {
+    for (const disclosure of opened) {
+      await disclosure.evaluate(element => { element.open = false; });
+      await disclosure.dispose();
+    }
+  }
+  const screenFailures = failures.filter(issue => issue.startsWith(screen + ':'));
+  if (screenFailures.length)
+    await fs.appendFile(path.join(directory, 'visual-findings.txt'), screenFailures.join('\n') + '\n');
+}
+
+function audit(page) {
+  return page.evaluate(async (phone) => {
     const issues = [];
     const root = document.documentElement;
     if (Math.max(root.scrollWidth, document.body.scrollWidth) > root.clientWidth + 1)
@@ -97,9 +116,6 @@ async function captureAndAudit(page, screen, directory, failures) {
       issues.push('axe ' + rule.id + ': ' + rule.nodes.map(node => node.target.join(' ')).join(', '));
     return [...new Set(issues)];
   }, (process.env.UI_SIZE || process.env.OASIS_SANDBOX_UI_SIZE) === 'pixel7');
-  failures.push(...findings.map(issue => screen + ': ' + issue));
-  await fs.appendFile(path.join(directory, 'visual-findings.txt'), failures.length ?
-    screen + '\n' + failures.filter(issue => issue.startsWith(screen + ':')).join('\n') + '\n' : '');
 }
 
 module.exports = { captureAndAudit };
