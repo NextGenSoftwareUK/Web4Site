@@ -2836,10 +2836,10 @@ var saved = await holonManager.SaveOwnedHolonAsync(shelf, avatarId,
    body: () => ({metaKey: 'demoTag', metaValue: orm.tag})}
 ];
 function renderOrm(){
-  $('orm-steps').innerHTML = ORM_STEPS.map((step, i) => `<div style="margin-top:${i ? 22 : 0}px">
+  $('orm-steps').innerHTML = ORM_STEPS.map((step, i) => `<div style="margin-top:${i ? 'var(--space-24)' : '0'}">
       <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(step.title)}</h3>
         <button id="orm-run-${i}" ${!jwt || (step.needsParent && !orm.parentId) ? 'disabled' : ''}>RUN</button></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:8px">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:var(--space-8)">
         <div><div class="list-title">C# SDK</div><pre>${esc(step.csharp())}</pre></div>
         <div><div class="list-title">HTTP · POST /api/${esc(step.path)}</div><pre>${esc(JSON.stringify(step.body(), null, 2))}</pre></div></div>
       <div id="orm-out-${i}"></div></div>`).join('') +
@@ -2847,6 +2847,19 @@ function renderOrm(){
   ORM_STEPS.forEach((step, i) => { const b = $(`orm-run-${i}`); if (b) b.addEventListener('click', () => runOrm(i)); });
 }
 async function runOrm(i){
+  const button = $(`orm-run-${i}`);
+  await sandboxWait.run(i === 0 ? 'Saving the bookshelf and its children…' : 'Loading holons…', button, async () => {
+    const steps = [...$('orm-steps').querySelectorAll('button:not([disabled])')];
+    for (const control of steps) control.disabled = true;
+    try {
+      await executeOrmStep(i);
+    } finally {
+      for (const control of steps) control.disabled = false;
+    }
+  }, i === 0);
+}
+
+async function executeOrmStep(i){
   const step = ORM_STEPS[i], out = $(`orm-out-${i}`), t0 = performance.now();
   out.innerHTML = '<p class="note">Running…</p>';
   try {
@@ -2854,7 +2867,10 @@ async function runOrm(i){
     step.after?.(r);
     out.innerHTML = `<p class="note ok">${esc(r.message || 'OK')} · ${Math.round(performance.now() - t0)} ms</p><details open><summary>Response</summary><pre>${esc(JSON.stringify(r.result, null, 2).slice(0, 4000))}</pre></details>`;
     if (step.after) { const keep = out.innerHTML; renderOrm(); $(`orm-out-${i}`).innerHTML = keep; }
-  } catch (e) { out.innerHTML = `<p class="note err">${esc(e.message)}</p>`; }
+  } catch (e) {
+    out.innerHTML = `<p class="note err">${esc(e.message)}</p>`;
+    throw e;
+  }
 }
 renderOrm();
 
