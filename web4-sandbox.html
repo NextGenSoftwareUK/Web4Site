@@ -1999,6 +1999,7 @@ async function signOut(){
   catch { confirmed = false; }
   stopAuto(); $('auto').checked = false;
   resetOrm();
+  clearImportedCopy();
   clearRoutingDemo();
   window.cqlAsk?.resetSession();
   window.cqlPlayground?.syncAuth();
@@ -2014,6 +2015,7 @@ const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 function isSandbox(){ return base() === SANDBOX; }
 function onSignedIn(name){
   resetOrm();
+  clearImportedCopy();
   clearRoutingDemo();
   const stores = isSandbox() ? routingStores() : [];
   $('fo-provider').replaceChildren(...stores.map(provider => new Option(provider, provider)));
@@ -2341,7 +2343,14 @@ $('fo-balance').addEventListener('click', () => sandboxWait.run('Reading the hol
 
 // Import Your Data · native records → holons (MongoDB reader, shared OASIS mapping)
 const native = () => $('im-provider').value;
-let firstImportedId = null;
+let importedCopy = null;
+function clearImportedCopy(){
+  importedCopy = null;
+  $('im-verify').disabled = true;
+  $('im-report').replaceChildren();
+  $('im-copies').replaceChildren();
+  setNote($('im-import-note'), '');
+}
 let virtualListedContext = null;
 let fileUpload = null; // {fileName, fileBase64} once a database file is chosen
 
@@ -2831,26 +2840,43 @@ $('im-save-virtual').addEventListener('click', async () => {
 });
 $('im-import').addEventListener('click', () => busy($('im-import'), $('im-import-note'), 'Importing and replicating…', async () => {
   const source = $('im-source').value;
+  const identity = session.identity();
+  const provider = native();
+  const route = `native-data/${provider}/sources/${encodeURIComponent(source)}`;
+  const selection = {mapping: typedMapping(), ...connRef()};
   const t0 = performance.now();
-  const r = await call('POST', `native-data/${native()}/sources/${encodeURIComponent(source)}/import`, {mapping: typedMapping(), ...connRef(), pageSize: 50, maximumRecords: 500});
+  const r = await call('POST', route + '/import', {...selection, pageSize: 50, maximumRecords: 500});
+  if (session.identity() !== identity) return;
+  clearImportedCopy();
   const rep = r.result, ms = Math.round(performance.now() - t0);
   setNote($('im-import-note'), `${r.message} (${ms} ms)` + (rep.holonsCreated === 0 && rep.holonsUpdated + rep.holonsUnchanged > 0 ? ' Same holons, no duplicates.' : ''), rep.recordsFailed ? 'err' : 'ok');
   $('im-report').innerHTML = '<table><thead><tr><th>Source</th><th class="num">Read</th><th class="num">Created</th><th class="num">Updated</th><th class="num">Unchanged</th><th class="num">Failed</th></tr></thead><tbody>' +
     `<tr><td>${esc(rep.sourceName)}</td><td class="num">${rep.recordsRead}</td><td class="num">${rep.holonsCreated}</td><td class="num">${rep.holonsUpdated}</td><td class="num">${rep.holonsUnchanged}</td><td class="num">${rep.recordsFailed}</td></tr></tbody></table>` +
     (rep.failures?.length ? `<pre>${esc(rep.failures.join('\n'))}</pre>` : '');
-  const preview = await call('POST', `native-data/${native()}/sources/${encodeURIComponent(source)}/preview?count=1`, {mapping: typedMapping(), ...connRef()});
-  firstImportedId = preview.result?.[0]?.holonId || null;
-  $('im-verify').disabled = !firstImportedId;
+  const preview = await call('POST', route + '/preview?count=1', selection);
+  if (session.identity() !== identity) return;
+  const id = preview.result?.[0]?.holonId;
+  if (id) {
+    importedCopy = {id, provider, source, identity};
+    $('im-verify').disabled = false;
+  }
 }));
 $('im-verify').addEventListener('click', () => busy($('im-verify'), $('im-import-note'), 'Reading the holon from each provider…', async () => {
+  const copy = importedCopy;
+  const current = () => importedCopy === copy && session.identity() === copy?.identity;
+  if (!current()) return;
   const rows = [];
-  for (const p of PROVIDERS) {
+  for (const p of isSandbox() ? routingStores() : PROVIDERS) {
+    if (!current()) return;
     try {
-      const c = await call('POST', 'data/load-holon', {id: firstImportedId, providerType: p, autoFailOverMode: 'OFF', loadChildren: false});
-      rows.push([p, !!c.result, c.result ? c.result.name : (c.message || 'Not found on this provider')]);
+      const c = await call('POST', 'data/load-holon', {id: copy.id, providerType: p, autoFailOverMode: 'OFF', loadChildren: false});
+      const matches = c.result?.id === copy.id;
+      rows.push([p, matches, matches ? c.result.name : 'The requested holon was not returned by this provider']);
     } catch (e) { rows.push([p, false, e.message]); }
   }
-  setNote($('im-import-note'), `Holon ${firstImportedId}, imported from ${native()}, read from each provider separately:`, 'ok');
+  if (!current()) return;
+  setNote($('im-import-note'), `Holon ${copy.id} from ${copy.provider} / ${copy.source}, read from each provider separately:`,
+    rows.every(([, found]) => found) ? 'ok' : 'err');
   $('im-copies').innerHTML = '<table><thead><tr><th>Provider</th><th>Copy</th><th>Details</th></tr></thead><tbody>' +
     rows.map(([p, ok, d]) => `<tr><td>${esc(p)}</td><td class="${ok ? 'on' : 'off'}">${ok ? 'STORED' : 'MISSING'}</td><td>${esc(d)}</td></tr>`).join('') + '</tbody></table>';
 }));
