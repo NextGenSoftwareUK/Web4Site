@@ -2019,6 +2019,7 @@ Web4Tabs.mount(document, window);
 
 // Auth: same WEB4 flow as the WEB6 sandbox.
 async function signIn(){
+  if (signingOut) return;
   const user = $('auth-user').value.trim(), pass = $('auth-pass');
   if (!user || !pass.value){ setNote($('auth-note'), 'Enter your username and password.', 'err'); (user ? pass : $('auth-user')).focus(); return; }
   $('auth-btn').disabled = true;
@@ -2032,19 +2033,35 @@ async function signIn(){
     pass.value = ''; $('auth-btn').disabled = false;
   }
 }
+let signingOut = false;
 async function signOut(){
-  let confirmed = true;
-  try { await session.signOut(); }
-  catch { confirmed = false; }
-  resetHyperDrive();
-  resetOrm();
-  clearImportSession();
-  clearRoutingDemo();
-  window.cqlAsk?.resetSession();
-  window.cqlPlayground?.syncAuth();
-  $('signout-btn').hidden = true; $('refresh-btn').disabled = true;
-  setNote($('auth-note'), confirmed ? 'Signed out.' : 'Signed out here. The server could not confirm sign-out.', confirmed ? undefined : 'err');
-  setNote($('hd-note'), 'Sign in to load live HyperDrive state.');
+  if (signingOut || !jwt) return;
+  signingOut = true;
+  const button = $('signout-btn');
+  button.disabled = true;
+  stopAuto();
+  setNote($('auth-note'), 'Ending your sandbox session…');
+  const done = sandboxWait.start('Signing out of WEB4…');
+  let failure;
+  try {
+    await session.signOut();
+  } catch (error) {
+    failure = new Error('Signed out here. WEB4 could not confirm revocation.', { cause: error });
+  } finally {
+    resetHyperDrive();
+    resetOrm();
+    clearImportSession();
+    clearRoutingDemo();
+    window.cqlAsk?.resetSession();
+    void window.cqlPlayground?.syncAuth();
+    button.hidden = true;
+    button.disabled = false;
+    $('refresh-btn').disabled = true;
+    setNote($('auth-note'), failure?.message || 'Signed out.', failure ? 'err' : undefined);
+    setNote($('hd-note'), 'Sign in to load live HyperDrive state.');
+    signingOut = false;
+    done(failure);
+  }
 }
 $('auth-btn').addEventListener('click', () => sandboxWait.run('Signing in to WEB4…', $('auth-btn'), signIn));
 
@@ -2072,6 +2089,7 @@ function onSignedIn(name){
 
 // Sandbox demo session: the sandbox creates a throwaway verified avatar and signs it in.
 async function startDemo(){
+  if (signingOut) return;
   $('env').value = SANDBOX;
   $('demo-btn').disabled = true;
   setNote($('auth-note'), 'Creating your demo avatar…');
