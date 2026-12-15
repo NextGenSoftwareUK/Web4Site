@@ -211,6 +211,7 @@
     let discovery = null;
     let preparation = null;
     let preparing = false;
+    let compiling = false;
 
     function note(message, error = false) {
       $('cql-note').textContent = message;
@@ -218,7 +219,8 @@
     }
 
     function controls() {
-      const busy = controller !== null || preparing;
+      const busy = controller !== null || preparing || compiling;
+      for (const id of ['cql-compile', 'cql-run-text']) $(id).disabled = busy || discovery !== null || !getToken();
       const ready = sources !== null && endpoint !== '';
       $('cql-load-text-example').disabled = busy || discovery !== null || !getToken() || !ready;
       $('cql-run').disabled = busy || discovery !== null || !getToken() || !ready;
@@ -336,7 +338,7 @@
     }
 
     async function run() {
-      if (controller || preparing || discovery || !getToken() || !endpoint) return;
+      if (controller || preparing || compiling || discovery || !getToken() || !endpoint) return;
       let body;
       let requestPath;
       let timeoutMilliseconds;
@@ -495,7 +497,7 @@
     }
 
     async function prepareRecords() {
-      if (preparing || controller || discovery || !preparation || !request || !getToken() || !canPrepare()) return;
+      if (preparing || compiling || controller || discovery || !preparation || !request || !getToken() || !canPrepare()) return;
       const identity = getIdentity(); const base = getBase(); const current = ++generation;
       const isCurrent = () => current === generation && identity === getIdentity() && base === getBase();
       preparing = true; controls();
@@ -619,7 +621,6 @@
 
     // The server owns the SQL-like language: it compiles the text and the page only shows and runs the result.
     async function compileText(text, parameters = {}) {
-      if (controller || preparing || discovery || !getToken()) throw new Error('Wait for provider discovery before loading a query.');
       const identity = getIdentity(); const base = getBase();
       const access = await ensureAccessToken();
       const response = await fetch(`${base}/api/data/query-cql/sql`, {
@@ -649,8 +650,26 @@
     }
 
     async function loadText(text, parameters = {}, isCurrent = () => true) {
-      const compiled = await compileText(text, parameters);
-      if (isCurrent()) showCompiled(compiled);
+      if (compiling || controller || preparing || discovery || !getToken())
+        throw new Error('Sign in and wait for any active CQL action to finish before compiling.');
+      const editor = $('cql-text');
+      const parameterInput = $('cql-text-parameters');
+      const mapping = $('cql-virtual-mapping');
+      const editorText = editor.value;
+      const parameterText = parameterInput?.value;
+      const mappingId = mapping?.value;
+      compiling = true;
+      controls();
+      try {
+        const compiled = await compileText(text, parameters);
+        if (!isCurrent()) return;
+        if (editor.value !== editorText || parameterInput?.value !== parameterText || mapping?.value !== mappingId)
+          throw new Error('The SQL editor or mapping changed while compiling. Preview the current query again.');
+        showCompiled(compiled);
+      } finally {
+        compiling = false;
+        controls();
+      }
     }
     return { syncAuth, ready, loadText, selectedPublicExample, publicQuestionExample,
       clearVirtualMapping: () => clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note')),
