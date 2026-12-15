@@ -163,6 +163,35 @@ async function run(tls) {
       });
       await page.goto(origin + '/web4-sandbox.html');
       assert.deepEqual(pageErrors, [], 'The sandbox failed to initialize');
+      if (matrix && review) {
+        const authUrl = origin + '/api/avatar/authenticate';
+        const account = page.locator('#auth-user');
+        const password = page.locator('#auth-pass');
+        const signIn = page.locator('#auth-btn');
+        await account.fill('unregistered-matrix-' + randomUUID());
+        await password.fill(randomUUID());
+        let releaseSignIn;
+        const pending = new Promise(resolve => { releaseSignIn = resolve; });
+        await page.route(authUrl, async route => { await pending; await route.continue(); }, { times: 1 });
+        const rejected = page.waitForResponse(reply => reply.url() === authUrl && reply.request().method() === 'POST');
+        try {
+          await password.press('Enter');
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), /Signing in/);
+          assert.ok(await signIn.isDisabled(), 'Sign-in must remain disabled while the server checks the credentials');
+        } finally { releaseSignIn(); }
+        const reply = await rejected;
+        assert.ok(reply.status() < 500, 'WEB4 must reject invalid credentials without an internal error');
+        const invalid = await reply.json();
+        assert.ok(!reply.ok() || invalid?.result?.isError === true || invalid?.isError === true,
+          'The unregistered test username must be rejected by WEB4');
+        await page.locator('#auth-note.err').filter({ hasText: 'Sign-in failed' }).waitFor();
+        await page.locator('#sandbox-retry').waitFor({ state: 'visible' });
+        assert.equal(await password.inputValue(), '');
+        assert.equal(await page.locator('#signout-btn').isVisible(), false);
+        assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
+        await account.clear();
+      }
       const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
         && response.request().method() === 'POST');
       const button = page.locator('#demo-btn');
