@@ -145,21 +145,22 @@
         status.textContent = 'Review the question, then select Draft query.';
       } catch (error) { status.textContent = error.message; }
     });
-    async function draftQuery() {
-      const question = questionInput.value.trim();
+    async function draftQuery(context) {
+      if (context.version !== questionVersion || context.identity !== getIdentity()) return;
+      const { question, identity, mappingId, provider, lookup, rows, example } = context;
       if (!question || question.length > 1000 || !isSandbox()) {
         status.textContent = 'Select WEB4 Development and enter a question of up to 1,000 characters.';
         return;
       }
-      const identity = getIdentity();
       const sameSession = () => isSandbox() && getIdentity() === identity;
-      const mappingId = selectedMapping();
-      const provider = selectedProvider();
-      const lookup = pointProviders();
-      const rows = rowSearch();
-      const sameSource = () => selectedMapping() === mappingId && (!mappingId || selectedProvider() === provider);
+      const sameSource = () => {
+        const selected = pointProviders();
+        return selectedMapping() === mappingId && (!mappingId || selectedProvider() === provider) &&
+          rowSearch() === rows && selected.length === lookup.length && selected.every((name, index) => name === lookup[index]);
+      };
+      if (!sameSource()) return;
       clearDraft();
-      const version = questionVersion;
+      const version = context.version = questionVersion;
       const current = () => sameSession() && sameSource() && version === questionVersion;
       generate.disabled = true;
       status.textContent = 'Drafting with WEB6…';
@@ -171,7 +172,6 @@
             : 'Select two to eight providers for an ID lookup and clear the saved mapping.');
         const token = await ensureAccessToken();
         if (!current() || !token) throw new Error('Sign in to the Development sandbox first.');
-        const example = activeExample?.question === question ? activeExample : null;
         const response = await fetch(`${getBase()}/api/data/query-cql/ask`, {
           method: 'POST', redirect: 'error', signal: AbortSignal.timeout(lookup.length ? 180000 : 120000),
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
@@ -200,24 +200,37 @@
         generate.disabled = false;
       }
     }
-    generate.addEventListener('click', () => wait.run('Drafting a CQL query with WEB6…', generate, draftQuery, true));
-    async function openDraft() {
-      try {
-        if (!draft || !isSandbox() || getIdentity() !== draft.identity)
-          throw new Error('The sandbox session changed. Draft a new query.');
-        if (selectedMapping() !== draft.mappingId || (draft.mappingId && selectedProvider() !== draft.provider)) {
-          clearDraft();
-          throw new Error('The selected mapping changed. Draft a new query.');
+    generate.addEventListener('click', () => {
+      const question = questionInput.value.trim();
+      const context = {
+        question, identity: getIdentity(), version: questionVersion, mappingId: selectedMapping(),
+        provider: selectedProvider(), lookup: pointProviders(), rows: rowSearch(),
+        example: activeExample?.question === question ? activeExample : null
+      };
+      wait.run('Drafting a CQL query with WEB6…', generate, () => draftQuery(context), true);
+    });
+
+    preview.addEventListener('click', () => {
+      const selected = draft;
+      const current = () => selected && draft === selected && isSandbox() && getIdentity() === selected.identity &&
+        selectedMapping() === selected.mappingId && (!selected.mappingId || selectedProvider() === selected.provider);
+      wait.run('Compiling the draft on WEB4…', preview, async () => {
+        if (!current()) return;
+        try {
+          await playground.loadText(selected.text, {}, current);
+          if (!current()) return;
+          $('cql-text').value = selected.text;
+          $('cql-text-editor').open = true;
+          document.querySelector('[data-tab="cql"]').click();
+          $('cql-text').focus();
+        } catch (error) {
+          if (current()) {
+            status.textContent = error.message;
+            throw error;
+          }
         }
-        const text = draft.text;
-        await playground.loadText(text);
-        $('cql-text').value = text;
-        $('cql-text-editor').open = true;
-        document.querySelector('[data-tab="cql"]').click();
-        $('cql-text').focus();
-      } catch (error) { status.textContent = error.message; throw error; }
-    }
-    preview.addEventListener('click', () => wait.run('Compiling the draft on WEB4…', preview, openDraft));
+      });
+    });
 
     function loadPrivateCopyLookup(id, providers) {
       if (!isSandbox() || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ||
