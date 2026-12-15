@@ -1998,6 +1998,7 @@ async function signOut(){
   try { await session.signOut(); }
   catch { confirmed = false; }
   stopAuto(); $('auto').checked = false;
+  resetOrm();
   clearRoutingDemo();
   window.cqlAsk?.resetSession();
   window.cqlPlayground?.syncAuth();
@@ -2012,6 +2013,7 @@ const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
 const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 function isSandbox(){ return base() === SANDBOX; }
 function onSignedIn(name){
+  resetOrm();
   clearRoutingDemo();
   const stores = isSandbox() ? routingStores() : [];
   $('fo-provider').replaceChildren(...stores.map(provider => new Option(provider, provider)));
@@ -2023,7 +2025,7 @@ function onSignedIn(name){
   syncImportControls();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
   if (!isSandbox()) setNote($('fo-save-note'), 'Failover and replication demos run on the Sandbox API only.');
-  refresh(); refreshFaults(); renderOrm();
+  refresh(); refreshFaults();
 }
 
 // Sandbox demo session: the sandbox creates a throwaway verified avatar and signs it in.
@@ -2808,10 +2810,14 @@ $('im-verify').addEventListener('click', () => busy($('im-verify'), $('im-import
 }));
 
 // COSMIC ORM · the same operation as C# SDK code and as an HTTP request, run live
-const orm = {parentId: null, tag: Math.random().toString(16).slice(2, 10)};
+const orm = {parentId: null, tag: null};
+function resetOrm(){
+  orm.parentId = orm.tag = null;
+  renderOrm();
+}
 const ORM_STEPS = [
   {title: '1 · Save a holon graph (parent + children)',
-   csharp: () => `var shelf = new Holon { Name = "Bookshelf", MetaData = { ["demoTag"] = "${orm.tag}" } };
+   csharp: () => `var shelf = new Holon { Name = "Bookshelf", MetaData = { ["demoTag"] = "${orm.tag ?? 'bookshelf-demo-id'}" } };
 shelf.Children.Add(new Holon { Name = "Dune", MetaData = { ["author"] = "Herbert" } });
 shelf.Children.Add(new Holon { Name = "Neuromancer", MetaData = { ["author"] = "Gibson" } });
 
@@ -2819,9 +2825,12 @@ shelf.Children.Add(new Holon { Name = "Neuromancer", MetaData = { ["author"] = "
 var saved = await holonManager.SaveOwnedHolonAsync(shelf, avatarId,
     new CosmicWriteOptions(operationId: Guid.NewGuid()), saveChildren: true);`,
    path: 'data/save-holon',
-   body: () => ({operationId: crypto.randomUUID(), saveChildren: true, holon: {name: 'Bookshelf', description: 'A parent holon', metaData: {demoTag: orm.tag},
+   body: (preview = false) => ({operationId: preview ? 'request-guid' : crypto.randomUUID(), saveChildren: true, holon: {name: 'Bookshelf', description: 'A parent holon', metaData: {demoTag: preview ? 'bookshelf-demo-id' : crypto.randomUUID()},
      children: [{name: 'Dune', metaData: {author: 'Herbert'}}, {name: 'Neuromancer', metaData: {author: 'Gibson'}}]}}),
-   after: r => { orm.parentId = r.result?.id; }},
+   after: (r, request) => {
+     orm.parentId = r.result?.id;
+     orm.tag = request.holon.metaData.demoTag;
+   }},
   {title: '2 · Load it back with its children',
    csharp: () => `var shelf = await holonManager.LoadHolonAsync(${orm.parentId ? `Guid.Parse("${orm.parentId}")` : 'shelfId'}, loadChildren: true);`,
    path: 'data/load-holon', needsParent: true,
@@ -2831,9 +2840,9 @@ var saved = await holonManager.SaveOwnedHolonAsync(shelf, avatarId,
    path: 'data/load-holons-for-parent', needsParent: true,
    body: () => ({id: orm.parentId, holonType: 'All'})},
   {title: '4 · Find a holon by its metadata',
-   csharp: () => `var shelf = await holonManager.LoadHolonByMetaDataAsync("demoTag", "${orm.tag}");`,
+   csharp: () => `var shelf = await holonManager.LoadHolonByMetaDataAsync("demoTag", "${orm.tag ?? 'bookshelf-demo-id'}");`,
    path: 'data/load-holon-by-metadata', needsParent: true,
-   body: () => ({metaKey: 'demoTag', metaValue: orm.tag})}
+   body: () => ({metaKey: 'demoTag', metaValue: orm.tag ?? 'bookshelf-demo-id'})}
 ];
 function renderOrm(){
   $('orm-steps').innerHTML = ORM_STEPS.map((step, i) => `<div style="margin-top:${i ? 'var(--space-24)' : '0'}">
@@ -2841,7 +2850,7 @@ function renderOrm(){
         <button id="orm-run-${i}" ${!jwt || (step.needsParent && !orm.parentId) ? 'disabled' : ''}>RUN</button></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:var(--space-8)">
         <div><div class="list-title">C# SDK</div><pre>${esc(step.csharp())}</pre></div>
-        <div><div class="list-title">HTTP · POST /api/${esc(step.path)}</div><pre>${esc(JSON.stringify(step.body(), null, 2))}</pre></div></div>
+        <div><div class="list-title">HTTP · POST /api/${esc(step.path)}</div><pre>${esc(JSON.stringify(step.body(true), null, 2))}</pre></div></div>
       <div id="orm-out-${i}"></div></div>`).join('') +
     (!jwt ? '<p class="note">Start a demo session to run these.</p>' : '');
   ORM_STEPS.forEach((step, i) => { const b = $(`orm-run-${i}`); if (b) b.addEventListener('click', () => runOrm(i)); });
@@ -2863,8 +2872,9 @@ async function executeOrmStep(i){
   const step = ORM_STEPS[i], out = $(`orm-out-${i}`), t0 = performance.now();
   out.innerHTML = '<p class="note">Running…</p>';
   try {
-    const r = await call('POST', step.path, step.body());
-    step.after?.(r);
+    const request = step.body();
+    const r = await call('POST', step.path, request);
+    step.after?.(r, request);
     out.innerHTML = `<p class="note ok">${esc(r.message || 'OK')} · ${Math.round(performance.now() - t0)} ms</p><details open><summary>Response</summary><pre>${esc(JSON.stringify(r.result, null, 2).slice(0, 4000))}</pre></details>`;
     if (step.after) { const keep = out.innerHTML; renderOrm(); $(`orm-out-${i}`).innerHTML = keep; }
   } catch (e) {
