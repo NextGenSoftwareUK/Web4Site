@@ -28,10 +28,14 @@ async function run(tls) {
   const matrix = process.env.OASIS_SANDBOX_UI_MATRIX === 'true';
   const engine = process.env.OASIS_SANDBOX_UI_ENGINE || 'chromium';
   const size = process.env.OASIS_SANDBOX_UI_SIZE || 'desktop';
-  const profiles = { desktop: { width: 1440, height: 900 }, ipad: playwright.devices['iPad (gen 7)'].viewport,
-    pixel7: playwright.devices['Pixel 7'].viewport };
+  const profiles = {
+    desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: false, isMobile: false },
+    ipad: playwright.devices['iPad (gen 7)'],
+    pixel7: playwright.devices['Pixel 7']
+  };
   assert.ok(['chromium', 'firefox', 'webkit'].includes(engine) && Object.hasOwn(profiles, size));
   const visualFailures = [];
+  const pageErrors = [];
   const screenshots = process.env.OASIS_SANDBOX_UI_SCREENSHOTS;
   if (matrix) {
     assert.ok(path.isAbsolute(screenshots), 'Use an owned screenshot directory');
@@ -132,13 +136,21 @@ async function run(tls) {
   try {
     browser = await playwright[engine].launch(matrix ? { headless: true } : { channel: 'chrome', headless: true });
     async function session(review = false) {
-      const context = await browser.newContext({ serviceWorkers: 'block', ignoreHTTPSErrors: true, ...(matrix ? { viewport: profiles[size], hasTouch: size !== 'desktop', isMobile: engine !== 'firefox' && size !== 'desktop' } : {}) });
+      const { viewport, deviceScaleFactor, hasTouch, isMobile } = profiles[size];
+      const viewportOptions = { viewport, deviceScaleFactor, hasTouch, isMobile: engine !== 'firefox' && isMobile };
+      const context = await browser.newContext({ serviceWorkers: 'block', ignoreHTTPSErrors: true,
+        ...(matrix ? viewportOptions : {}) });
       await context.route('**/*', route => {
         if (new URL(route.request().url()).origin === origin) return route.continue();
         return route.abort();
       });
       const page = await context.newPage();
+      page.on('pageerror', error => {
+        const location = error.stack?.match(/(?:[a-z0-9_-]+\.(?:js|html))(?:\?[^\s:)]*)?:\d+:\d+/i)?.[0];
+        pageErrors.push((review ? 'owner' : 'visitor') + ' ' + error.name + (location ? ' at ' + location : ''));
+      });
       await page.goto(origin + '/web4-sandbox.html');
+      assert.deepEqual(pageErrors, [], 'The sandbox failed to initialize');
       const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
         && response.request().method() === 'POST');
       let release;
@@ -1028,6 +1040,7 @@ async function run(tls) {
       publicSources, ...(nativeGuidFederation ? { nativeGuidFederation } : {}), ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
       failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
+    assert.deepEqual(pageErrors, [], 'The sandbox raised uncaught browser exceptions');
     assert.equal(visualFailures.length, 0, visualFailures.join('\n'));
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
