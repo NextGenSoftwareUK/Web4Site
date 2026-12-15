@@ -2969,7 +2969,8 @@ function syncImportControls(){
   $('im-delete-conn').disabled = !saved || $('im-delete-conn').getAttribute('aria-busy') === 'true';
   syncVirtualControls();
   $('im-seed').disabled = !(jwt && isSandbox());
-  $('im-sources').disabled = !(jwt && (own || isSandbox()) && connectionReady);
+  $('im-sources').disabled = !(jwt && (own || isSandbox()) && connectionReady) ||
+    $('im-sources').getAttribute('aria-busy') === 'true';
 }
 document.querySelectorAll('input[name="im-mode"]').forEach(r => r.addEventListener('change', () => { invalidateImportSources(); void refreshSaved(); }));
 syncImportControls();
@@ -3017,13 +3018,13 @@ function mapping(){
 }
 async function busy(btn, note, msg, work){
   const writes = !['im-sources', 'im-preview', 'im-verify', 'cql-list-mappings'].includes(btn.id);
-  const changesConnection = btn.id === 'im-save-conn' || btn.id === 'im-delete-conn';
+  const refreshControls = ['im-save-conn', 'im-delete-conn', 'im-sources'].includes(btn.id);
   await sandboxWait.run(msg, btn, async () => {
-    if (changesConnection) syncImportControls();
+    if (refreshControls) syncImportControls();
     setNote(note, msg);
     try { await work(); } catch (e) { setNote(note, e.message, 'err'); throw e; }
   }, writes);
-  if (changesConnection) syncImportControls();
+  if (refreshControls) syncImportControls();
 }
 $('im-seed').addEventListener('click', () => busy($('im-seed'), $('im-seed-note'), 'Writing the demo shop…', async () => {
   const r = await call('POST', 'sandbox/native-demo');
