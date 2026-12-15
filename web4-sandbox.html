@@ -3152,7 +3152,7 @@ $('im-verify').addEventListener('click', () => busy($('im-verify'), $('im-import
   for (const p of isSandbox() ? routingStores() : PROVIDERS) {
     if (!current()) return;
     try {
-      const c = await call('POST', 'data/load-holon', {id: copy.id, providerType: p, autoFailOverMode: 'OFF', loadChildren: false});
+      const c = await call('POST', 'data/load-holon', {id: copy.id, providerType: p, autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false});
       const matches = c.result?.id === copy.id;
       rows.push([p, matches, matches ? c.result.name : 'The requested holon was not returned by this provider']);
     } catch (e) { rows.push([p, false, e.message]); }
