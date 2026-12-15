@@ -1999,8 +1999,7 @@ async function signOut(){
   catch { confirmed = false; }
   stopAuto(); $('auto').checked = false;
   resetOrm();
-  clearImportedCopy();
-  invalidateImportSources();
+  clearImportSession();
   clearRoutingDemo();
   window.cqlAsk?.resetSession();
   window.cqlPlayground?.syncAuth();
@@ -2016,8 +2015,7 @@ const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 function isSandbox(){ return base() === SANDBOX; }
 function onSignedIn(name){
   resetOrm();
-  clearImportedCopy();
-  invalidateImportSources();
+  clearImportSession();
   clearRoutingDemo();
   const stores = isSandbox() ? routingStores() : [];
   $('fo-provider').replaceChildren(...stores.map(provider => new Option(provider, provider)));
@@ -2026,7 +2024,7 @@ function onSignedIn(name){
   setNote($('auth-note'), `Signed in as ${name}.`, 'ok');
   $('signout-btn').hidden = false; $('refresh-btn').disabled = false;
   ['fo-save','fo-private-load','fo-offline','fo-online'].forEach(id => $(id).disabled = stores.length === 0);
-  syncImportControls();
+  void refreshSaved();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
   if (!isSandbox()) setNote($('fo-save-note'), 'Failover and replication demos run on the Sandbox API only.');
   refresh(); refreshFaults();
@@ -2355,6 +2353,18 @@ function clearImportedCopy(){
 }
 let virtualListedContext = null;
 let sourceListingRevision = 0;
+function clearImportSession(){
+  clearImportedCopy();
+  invalidateImportSources();
+  fileUpload = null;
+  renderedFor = '';
+  $('im-c-file').value = '';
+  $('im-save-name').value = '';
+  $('im-saved').replaceChildren(new Option('Type the settings above', ''));
+  $('im-own-fields').replaceChildren();
+  setNote($('im-own-note'), '');
+  syncImportControls();
+}
 function invalidateImportSources(){
   sourceListingRevision++;
   virtualListedContext = null;
@@ -2739,29 +2749,45 @@ function syncImportControls(){
   $('im-own-fields').hidden = !spec.fields.length || saved;
   $('im-own-file-row').hidden = !spec.file || saved;
   $('im-saved-row').hidden = !own;
-  $('im-save-conn').disabled = !(jwt && own) || saved;
+  const connectionReady = !own || saved || !spec.file || Boolean(fileUpload);
+  $('im-save-conn').disabled = !(jwt && own && connectionReady) || saved;
   $('im-delete-conn').disabled = !saved;
   syncVirtualControls();
   $('im-seed').disabled = !(jwt && isSandbox());
-  $('im-sources').disabled = !(jwt && (own || isSandbox()));
+  $('im-sources').disabled = !(jwt && (own || isSandbox()) && connectionReady);
 }
 document.querySelectorAll('input[name="im-mode"]').forEach(r => r.addEventListener('change', () => { invalidateImportSources(); void refreshSaved(); }));
 syncImportControls();
 $('im-c-file').addEventListener('change', () => {
   invalidateImportSources();
-  const file = $('im-c-file').files[0]; fileUpload = null;
-  const revision = sourceListingRevision;
+  fileUpload = null;
+  syncImportControls();
+  const file = $('im-c-file').files[0];
   if (!file) return;
-  if (file.size > 8 * 1024 * 1024) { setNote($('im-own-note'), 'That file is over the 8 MB limit.', 'err'); return; }
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (revision !== sourceListingRevision || $('im-c-file').files[0] !== file) return;
-    const bytes = new Uint8Array(reader.result); let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    fileUpload = {fileName: file.name.replace(/[\\/]/g, '_').slice(0, 128), fileBase64: btoa(binary)};
-    setNote($('im-own-note'), `${file.name} ready (${Math.ceil(file.size / 1024)} KB).`, 'ok');
-  };
-  reader.readAsArrayBuffer(file);
+  const note = $('im-own-note');
+  if (file.size > 8 * 1024 * 1024) {
+    setNote(note, 'That file is over the 8 MB limit.', 'err');
+    return;
+  }
+  const revision = sourceListingRevision;
+  const current = () => revision === sourceListingRevision && $('im-c-file').files[0] === file;
+  void sandboxWait.run('Reading the database file…', null, async () => {
+    if (!current()) return;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!current()) return;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000)
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      fileUpload = {fileName: file.name.replace(/[\\/]/g, '_').slice(0, 128), fileBase64: btoa(binary)};
+      setNote(note, `${file.name} ready (${Math.ceil(file.size / 1024)} KB).`, 'ok');
+      syncImportControls();
+    } catch (error) {
+      if (!current()) return;
+      setNote(note, 'Could not read the database file: ' + error.message, 'err');
+      throw error;
+    }
+  });
 });
 // The overrides typed in step 2, or null so the server uses this avatar's saved mapping (or the naming convention).
 function typedMapping(){
