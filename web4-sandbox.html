@@ -2083,7 +2083,7 @@ function onSignedIn(name){
   ['fo-save','fo-private-load','fo-offline','fo-online'].forEach(id => $(id).disabled = stores.length === 0);
   void refreshSaved();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
-  if (!isSandbox()) setNote($('fo-save-note'), 'Failover and replication demos run on the Sandbox API only.');
+  if (stores.length === 0) setNote($('fo-save-note'), 'Start a demo session to receive an authorized routing roster.');
   refresh(); refreshFaults();
 }
 
@@ -2150,7 +2150,7 @@ function clearRoutedLookup(){
 let activeFaultChange = null;
 let faultReadRevision = 0;
 function routingStores() {
-  return session.sandboxProviders() ?? PROVIDERS;
+  return session.sandboxProviders() ?? [];
 }
 function clearRoutingDemo() {
   clearRoutedLookup();
@@ -2166,7 +2166,7 @@ function clearRoutingDemo() {
   for (const id of ['fo-save-note', 'fo-fault-note', 'fo-load-note', 'fo-balance-note']) setNote($(id), '');
 }
 async function selectRoutingHolon(id, provider, privateOwner = null) {
-  if (!isSandbox() || !jwt || !id) return;
+  if (!isSandbox() || !jwt || !id || routingStores().length === 0) return false;
   clearRoutedLookup();
   const check = new AbortController();
   replicaCheck = check;
@@ -2320,7 +2320,7 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
 }
 
 async function refreshFaults(afterChange = false) {
-  if (!isSandbox() || !jwt || (activeFaultChange && !afterChange)) return;
+  if (!isSandbox() || !jwt || routingStores().length === 0 || (activeFaultChange && !afterChange)) return;
   const identity = session.identity();
   const revision = ++faultReadRevision;
   const current = () => isSandbox() && session.identity() === identity && revision === faultReadRevision;
@@ -3059,7 +3059,7 @@ $('im-import').addEventListener('click', () => {
     const id = preview.result?.[0]?.holonId;
     if (id) {
       importedCopy = {id, provider, source, identity};
-      $('im-verify').disabled = false;
+      $('im-verify').disabled = isSandbox() && routingStores().length === 0;
     }
   });
 });
