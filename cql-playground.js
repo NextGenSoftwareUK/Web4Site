@@ -563,6 +563,11 @@
         publicExampleFor(source)?.request?.filters?.[0]?.scalar === 'Guid')).map(source => source.provider);
     }
 
+    function availableRoutedLookupProviders(stores) {
+      return stores.filter(provider => sources?.some(source => source.provider === provider &&
+        source.available && source.federationAvailable && !source.queryOnly));
+    }
+
     function publicQuestionExample(provider) {
       if (provider) return publicExampleFor(sources?.find(source => source.provider === provider));
       const selected = selectedPublicExample();
@@ -631,7 +636,7 @@
     }
     return { syncAuth, ready, loadText, selectedPublicExample, publicQuestionExample,
       clearVirtualMapping: () => clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note')),
-      availableQuestionProviders, availablePointLookupProviders };
+      availableQuestionProviders, availablePointLookupProviders, availableRoutedLookupProviders };
   }
 
   const api = { providers, presets, preset, parse, withVirtualMapping, clearVirtualMapping, virtualSnapshotQuery, requestTimeout, unwrap, catalogue, profileChoices, profilePreset,
