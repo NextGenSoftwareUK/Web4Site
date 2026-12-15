@@ -773,7 +773,20 @@ async function run(tls) {
       }
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 185000 });
-      await page.locator('#ask-generate').click();
+      const generate = page.locator('#ask-generate');
+      let releaseDraft;
+      if (matrix) {
+        const pending = new Promise(resolve => { releaseDraft = resolve; });
+        await page.route(origin + endpoint, async route => { await pending; await route.continue(); }, { times: 1 });
+      }
+      try {
+        await generate.click();
+        if (releaseDraft) {
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), /Drafting.*WEB6/);
+          assert.ok(await generate.isDisabled(), 'Ask must disable Draft query while the real model is pending');
+        }
+      } finally { releaseDraft?.(); }
       const reply = await response;
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
