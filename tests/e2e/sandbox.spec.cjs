@@ -852,6 +852,25 @@ async function run(tls) {
       await openDemo(page);
       const seeded = await action('im-seed', 'POST', origin + '/api/sandbox/native-demo', /Writing the demo shop/);
       assert.equal(seeded.products, 4);
+      assert.equal(seeded['sqlite:suppliers'], 4);
+      const graphSource = Object.keys(seeded).find(key => key.startsWith('neo4j:'));
+      assert.ok(graphSource, 'The owned demo must contain a Neo4j-style source');
+      assert.equal(seeded[graphSource], 3);
+      for (const profile of [
+        { provider: 'SQLLiteDBOASIS', source: 'suppliers', key: '1', name: 'Babbage & Sons' },
+        { provider: 'Neo4jOASIS', source: graphSource.slice('neo4j:'.length), key: 'ada', name: 'Ada Lovelace' },
+      ]) {
+        await page.locator('#im-provider').selectOption(profile.provider);
+        await page.locator('#im-source').selectOption(profile.source);
+        const url = origin + '/api/native-data/' + profile.provider + '/sources/' +
+          encodeURIComponent(profile.source) + '/preview?count=3';
+        const predictions = await action('im-preview', 'POST', url, /Reading native records/);
+        assert.equal(predictions.length, 3);
+        assert.equal(predictions[0].native.nativeKey, profile.key);
+        assert.equal(predictions[0].holonName, profile.name);
+        assert.match(predictions[0].holonId, /^[a-f0-9-]{36}$/i);
+      }
+      await page.locator('#im-provider').selectOption('MongoDBOASIS');
       await page.locator('#im-source option[value=products]').waitFor({ state: 'attached' });
       await page.locator('#im-source').selectOption('products');
       await page.locator('#im-namefield').fill('title');
@@ -869,6 +888,12 @@ async function run(tls) {
       assert.equal(report.recordsRead, 4);
       assert.equal(report.holonsCreated, 4);
       assert.equal(report.recordsFailed, 0);
+      await page.waitForFunction(() => !document.querySelector('#im-verify').disabled);
+      const repeated = await action('im-import', 'POST', source + '/import', /Importing and replicating/);
+      assert.equal(repeated.recordsRead, 4);
+      assert.equal(repeated.holonsCreated, 0);
+      assert.equal(repeated.holonsUpdated + repeated.holonsUnchanged, 4);
+      assert.equal(repeated.recordsFailed, 0);
       await page.waitForFunction(() => !document.querySelector('#im-verify').disabled);
       const expectedProviders = await page.locator('#fo-provider option').allTextContents();
       assert.ok(expectedProviders.length >= 3);
