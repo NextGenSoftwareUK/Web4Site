@@ -90,8 +90,9 @@ async function run(tls) {
           observedPosts[url.pathname]++;
           assert.ok(observedPosts[url.pathname] <= expectedPosts[url.pathname], 'Unexpected repeat of an owned sandbox write');
         }
-        // Let the page's 120-second deadline govern what a user sees.
-        const signal = AbortSignal.any([AbortSignal.timeout(125000), clientDisconnect.signal]);
+        // A focused real-model draft has a longer browser deadline than an ordinary WEB4 request.
+        const ceiling = url.pathname === '/api/data/query-cql/ask' ? 185000 : 125000;
+        const signal = AbortSignal.any([AbortSignal.timeout(ceiling), clientDisconnect.signal]);
         const options = { method, headers, redirect: 'manual', signal };
         if (method !== 'GET' && method !== 'HEAD') {
           options.body = Readable.toWeb(request);
@@ -675,7 +676,7 @@ async function run(tls) {
           '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
       }
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
-        && reply.request().method() === 'POST', { timeout: 115000 });
+        && reply.request().method() === 'POST', { timeout: 185000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
       const body = await reply.json().catch(() => null);
