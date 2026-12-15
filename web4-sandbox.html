@@ -2196,6 +2196,8 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
     rows = [];
     for (const store of stores) {
       if (!current()) return;
+      setNote($('fo-save-note'), 'Checking the copy on ' + store +
+        ' (' + (rows.length + 1) + ' of ' + stores.length + ', attempt ' + (attempt + 1) + ' of 4)…');
       const start = performance.now();
       try {
         const response = await call('POST', 'data/load-holon', { id, providerType: store,
