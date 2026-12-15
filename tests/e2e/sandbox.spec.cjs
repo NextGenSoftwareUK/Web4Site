@@ -765,6 +765,35 @@ async function run(tls) {
       await ownerPage.locator('#im-saved-note.ok').filter({ hasText: "Deleted '" + name + "'." }).waitFor();
     }
 
+    async function assertEmptySqliteImport({ page }) {
+      const sourceRoot = process.env.OASIS_SANDBOX_API_SOURCE_ROOT;
+      assert.ok(sourceRoot && path.isAbsolute(sourceRoot));
+      const archive = path.join(sourceRoot, 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness/OASISSqlLiteDb.db');
+      const fixture = await fs.readFile(archive);
+      assert.equal(fixture.subarray(0, 16).toString('ascii'), 'SQLite format 3\0');
+      await page.locator('[data-tab=import]').click();
+      await page.getByLabel('Import my own database').check();
+      await page.locator('#im-provider').selectOption('SQLLiteDBOASIS');
+      await page.locator('#im-c-file').setInputFiles(archive);
+      const list = page.locator('#im-sources');
+      await page.waitForFunction(() => !document.querySelector('#im-sources').disabled);
+      const url = origin + '/api/native-data/SQLLiteDBOASIS/sources';
+      const response = page.waitForResponse(reply => reply.url() === url && reply.request().method() === 'POST');
+      await list.click();
+      const reply = await response;
+      assert.equal(reply.status(), 200);
+      const upload = reply.request().postDataJSON();
+      assert.ok(Buffer.from(upload.fileBase64, 'base64').equals(fixture), 'WEB4 must receive the existing SQLite test archive');
+      const body = await reply.json();
+      assert.equal(body.result?.isError, false);
+      assert.deepEqual(body.result.result, []);
+      await page.locator('#im-preview-note').filter({ hasText: 'Connected, but no sources were found.' }).waitFor();
+      for (const id of ['im-preview', 'im-import', 'im-save-mapping']) {
+        assert.ok(await page.locator('#' + id).isDisabled(), 'An empty SQLite archive cannot enable ' + id);
+      }
+      await auditOwnerState(page, 'import-empty-sqlite');
+    }
+
     async function assertOrmJourney({ page }) {
       await page.locator('[data-tab=cosmic]').click();
       const endpoints = ['save-holon', 'load-holon', 'load-holons-for-parent', 'load-holon-by-metadata'];
@@ -1374,7 +1403,10 @@ async function run(tls) {
       const visitor = await session();
       visitorId = visitor.avatarId;
       try {
-        if (matrix) await assertSavedConnectionIsolation(owner, visitor);
+        if (matrix) {
+          await assertSavedConnectionIsolation(owner, visitor);
+          await assertEmptySqliteImport(owner);
+        }
         assert.notEqual(visitor.avatarId, owner.avatarId);
         assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
