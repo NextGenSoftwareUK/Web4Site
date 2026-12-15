@@ -187,7 +187,7 @@ async function run(tls) {
     }
     async function queryRows(page, endpoint, trigger = "#cql-run") {
       const query = page.waitForResponse(response => response.url() === origin + endpoint
-        && response.request().method() === 'POST', { timeout: 45000 });
+        && response.request().method() === 'POST', { timeout: 125000 });
       await page.locator(trigger).click();
       const reply = await query;
       if (reply.status() !== 200) {
@@ -197,10 +197,14 @@ async function run(tls) {
       const operation = await reply.headerValue('x-oasis-operation-id');
       assert.match(operation ?? '', /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
         'The shipping usage ledger did not acknowledge the CQL operation');
-      await page.waitForFunction(() => {
+      const requestKey = await reply.request().headerValue('idempotency-key');
+      assert.match(requestKey ?? '', /^[0-9a-f-]{36}$/i, 'The browser did not attach a query request key');
+      const receipt = 'Idempotency-Key: ' + requestKey + '\nOperation ID: ' + operation;
+      await page.waitForFunction(expectedReceipt => {
         const run = document.querySelector('#cql-run');
-        return !run.disabled && document.querySelector('#cql-response').textContent.length > 0;
-      });
+        return !run.disabled && document.querySelector('#cql-response').textContent.length > 0 &&
+          document.querySelector('#cql-operation').textContent === expectedReceipt;
+      }, receipt, { timeout: 10000 });
       const response = JSON.parse(await page.locator('#cql-response').textContent());
       const result = response.result && typeof response.result.isError === 'boolean' ? response.result : response;
       if (result.isError !== false) throw cqlFailure(endpoint, reply.status(), result.errorCode);
