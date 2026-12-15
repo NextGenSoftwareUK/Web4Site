@@ -2040,6 +2040,7 @@ async function signOut(){
   const button = $('signout-btn');
   button.disabled = true;
   stopAuto();
+  $('auto').checked = false;
   setNote($('auth-note'), 'Ending your sandbox session…');
   const done = sandboxWait.start('Signing out of WEB4…');
   let failure;
@@ -3267,7 +3268,12 @@ function refresh(){
       }
       renderMetrics(metrics, connections, best);
       const failed = results.find(result => result.status === 'rejected');
-      if (failed) throw failed.reason;
+      if (failed) {
+        // Leave the failed refresh visible and let the user decide when to retry.
+        stopAuto();
+        $('auto').checked = false;
+        throw failed.reason;
+      }
     } finally {
       if (activeHyperDriveRefresh === pending) {
         activeHyperDriveRefresh = null;
