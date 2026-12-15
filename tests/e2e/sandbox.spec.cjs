@@ -778,15 +778,23 @@ async function run(tls) {
       const list = page.locator('#im-sources');
       await page.waitForFunction(() => !document.querySelector('#im-sources').disabled);
       const url = origin + '/api/native-data/SQLLiteDBOASIS/sources';
+      let releaseList;
+      const pending = new Promise(resolve => { releaseList = resolve; });
+      await page.route(url, async route => { await pending; await route.continue(); }, { times: 1 });
       const response = page.waitForResponse(reply => reply.url() === url && reply.request().method() === 'POST');
-      await list.click();
+      try {
+        await list.click();
+        await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+        assert.match(await page.locator('#sandbox-wait-message').innerText(), /Listing sources/);
+        assert.ok(await list.isDisabled(), 'Listing sources must disable its control during a real upload');
+      } finally { releaseList(); }
       const reply = await response;
       assert.equal(reply.status(), 200);
       const upload = reply.request().postDataJSON();
-      assert.ok(Buffer.from(upload.fileBase64, 'base64').equals(fixture), 'WEB4 must receive the existing SQLite test archive');
+      assert.ok(Buffer.from(upload.connection.fileBase64, 'base64').equals(fixture), 'WEB4 must receive the existing SQLite test archive');
       const body = await reply.json();
-      assert.equal(body.result?.isError, false);
-      assert.deepEqual(body.result.result, []);
+      assert.equal(body.isError, false);
+      assert.deepEqual(body.result, []);
       await page.locator('#im-preview-note').filter({ hasText: 'Connected, but no sources were found.' }).waitFor();
       for (const id of ['im-preview', 'im-import', 'im-save-mapping']) {
         assert.ok(await page.locator('#' + id).isDisabled(), 'An empty SQLite archive cannot enable ' + id);
