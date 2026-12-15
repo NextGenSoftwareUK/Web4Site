@@ -2838,29 +2838,34 @@ $('im-save-virtual').addEventListener('click', async () => {
   });
   syncVirtualControls();
 });
-$('im-import').addEventListener('click', () => busy($('im-import'), $('im-import-note'), 'Importing and replicating…', async () => {
+$('im-import').addEventListener('click', () => {
   const source = $('im-source').value;
   const identity = session.identity();
   const provider = native();
   const route = `native-data/${provider}/sources/${encodeURIComponent(source)}`;
   const selection = {mapping: typedMapping(), ...connRef()};
+  let receipt;
   const t0 = performance.now();
-  const r = await call('POST', route + '/import', {...selection, pageSize: 50, maximumRecords: 500});
-  if (session.identity() !== identity) return;
-  clearImportedCopy();
-  const rep = r.result, ms = Math.round(performance.now() - t0);
-  setNote($('im-import-note'), `${r.message} (${ms} ms)` + (rep.holonsCreated === 0 && rep.holonsUpdated + rep.holonsUnchanged > 0 ? ' Same holons, no duplicates.' : ''), rep.recordsFailed ? 'err' : 'ok');
-  $('im-report').innerHTML = '<table><thead><tr><th>Source</th><th class="num">Read</th><th class="num">Created</th><th class="num">Updated</th><th class="num">Unchanged</th><th class="num">Failed</th></tr></thead><tbody>' +
-    `<tr><td>${esc(rep.sourceName)}</td><td class="num">${rep.recordsRead}</td><td class="num">${rep.holonsCreated}</td><td class="num">${rep.holonsUpdated}</td><td class="num">${rep.holonsUnchanged}</td><td class="num">${rep.recordsFailed}</td></tr></tbody></table>` +
-    (rep.failures?.length ? `<pre>${esc(rep.failures.join('\n'))}</pre>` : '');
-  const preview = await call('POST', route + '/preview?count=1', selection);
-  if (session.identity() !== identity) return;
-  const id = preview.result?.[0]?.holonId;
-  if (id) {
-    importedCopy = {id, provider, source, identity};
-    $('im-verify').disabled = false;
-  }
-}));
+  void busy($('im-import'), $('im-import-note'), 'Importing and replicating…', async () => {
+    if (session.identity() !== identity) return;
+    receipt ??= await call('POST', route + '/import', {...selection, pageSize: 50, maximumRecords: 500});
+    if (session.identity() !== identity) return;
+    const r = receipt;
+    clearImportedCopy();
+    const rep = r.result, ms = Math.round(performance.now() - t0);
+    setNote($('im-import-note'), `${r.message} (${ms} ms)` + (rep.holonsCreated === 0 && rep.holonsUpdated + rep.holonsUnchanged > 0 ? ' Same holons, no duplicates.' : ''), rep.recordsFailed ? 'err' : 'ok');
+    $('im-report').innerHTML = '<table><thead><tr><th>Source</th><th class="num">Read</th><th class="num">Created</th><th class="num">Updated</th><th class="num">Unchanged</th><th class="num">Failed</th></tr></thead><tbody>' +
+      `<tr><td>${esc(rep.sourceName)}</td><td class="num">${rep.recordsRead}</td><td class="num">${rep.holonsCreated}</td><td class="num">${rep.holonsUpdated}</td><td class="num">${rep.holonsUnchanged}</td><td class="num">${rep.recordsFailed}</td></tr></tbody></table>` +
+      (rep.failures?.length ? `<pre>${esc(rep.failures.join('\n'))}</pre>` : '');
+    const preview = await call('POST', route + '/preview?count=1', selection);
+    if (session.identity() !== identity) return;
+    const id = preview.result?.[0]?.holonId;
+    if (id) {
+      importedCopy = {id, provider, source, identity};
+      $('im-verify').disabled = false;
+    }
+  });
+});
 $('im-verify').addEventListener('click', () => busy($('im-verify'), $('im-import-note'), 'Reading the holon from each provider…', async () => {
   const copy = importedCopy;
   const current = () => importedCopy === copy && session.identity() === copy?.identity;
