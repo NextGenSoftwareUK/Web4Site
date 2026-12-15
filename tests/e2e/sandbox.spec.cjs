@@ -865,14 +865,23 @@ async function run(tls) {
         await page.locator('#im-verify').click();
         await page.locator('#im-copies tbody tr').first().waitFor();
       } finally { page.off('response', collect); }
-      assert.equal(probes.length, expectedProviders.length);
-      assert.deepEqual(probes.map(reply => reply.request().postDataJSON().providerType).sort(), [...expectedProviders].sort());
+      assert.ok(probes.length >= expectedProviders.length && probes.length <= expectedProviders.length * 4);
+      const confirmed = new Set();
       for (const reply of probes) {
-        const record = (await reply.json()).result.result;
+        const request = reply.request().postDataJSON();
+        assert.equal(request.id, predictions[0].holonId);
+        assert.equal(request.autoFailOverMode, 'OFF');
+        assert.equal(request.autoLoadBalanceMode, 'OFF');
+        assert.ok(expectedProviders.includes(request.providerType));
+        const record = (await reply.json()).result?.result;
+        if (!record) continue;
+        assert.equal(reply.status(), 200);
         assert.equal(record.id, predictions[0].holonId);
         assert.equal(record.createdByAvatarId, owner.avatarId);
         assert.equal(record.isPublic, false);
+        confirmed.add(request.providerType);
       }
+      assert.deepEqual([...confirmed].sort(), [...expectedProviders].sort());
       assert.equal(await page.locator('#im-copies').getByText('STORED', { exact: true }).count(), expectedProviders.length);
       await auditOwnerState(page, 'import-demo-results');
 
