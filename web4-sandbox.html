@@ -2078,7 +2078,11 @@ function onSignedIn(name){
   $('fo-provider').replaceChildren(...stores.map(provider => new Option(provider, provider)));
   window.cqlAsk?.resetSession();
   window.cqlPlayground?.syncAuth();
-  setNote($('auth-note'), `Signed in as ${name}.`, 'ok');
+  const avatarLabel = document.createElement('bdi');
+  avatarLabel.textContent = name;
+  if (demoSessionIdentity === session.identity()) avatarLabel.id = 'sandbox-demo-avatar-label';
+  setNote($('auth-note'), 'Signed in as ', 'ok');
+  $('auth-note').append(avatarLabel, '.');
   $('signout-btn').hidden = false; $('refresh-btn').disabled = false;
   ['fo-save','fo-private-load','fo-offline','fo-online'].forEach(id => $(id).disabled = stores.length === 0);
   void refreshSaved();
@@ -3251,7 +3255,13 @@ function refresh(){
       const [status, metrics, connections, best] = results;
       if (status.status === 'fulfilled') {
         renderStatus(status.value);
-        setNote($('hd-note'), 'Live · updated ' + new Date().toLocaleTimeString(), 'ok');
+        const stamp = document.createElement('time');
+        const updated = new Date();
+        stamp.id = 'hyperdrive-refresh-time';
+        stamp.dateTime = updated.toISOString();
+        stamp.textContent = updated.toLocaleTimeString();
+        setNote($('hd-note'), 'Live · updated ', 'ok');
+        $('hd-note').append(stamp);
       } else {
         setNote($('hd-note'), 'Could not load status: ' + status.reason.message, 'err');
       }
