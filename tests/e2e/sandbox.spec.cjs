@@ -761,7 +761,22 @@ async function run(tls) {
       for (const provider of routingProviders) {
         await page.locator('#fo-provider').selectOption(provider);
         try {
-          await page.locator('#fo-offline').click();
+          const offline = page.locator('#fo-offline');
+          let releaseOffline;
+          if (matrix) {
+            const url = origin + '/api/sandbox/providers/' + provider + '/offline?seconds=60';
+            const pending = new Promise(resolve => { releaseOffline = resolve; });
+            await page.route(url, async route => { await pending; await route.continue(); }, { times: 1 });
+          }
+          try {
+            await offline.click();
+            if (releaseOffline) {
+              await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+              assert.equal(await page.locator('#sandbox-wait-message').innerText(), 'Taking ' + provider + ' offline…');
+              assert.ok(await offline.isDisabled() && await page.locator('#fo-online').isDisabled(),
+                'Both fault controls must be disabled while an outage request is pending');
+            }
+          } finally { releaseOffline?.(); }
           await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
           const visitorFaults = await visitor.page.waitForResponse(reply =>
             new URL(reply.url()).pathname === '/api/sandbox/faults' && reply.request().method() === 'GET');
