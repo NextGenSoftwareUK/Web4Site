@@ -399,6 +399,17 @@ async function run(tls) {
         assert.match(m.EthereumBlockHash, /^0x[a-f0-9]{64}$/);
         return { key: height, hash: m.EthereumBlockHash };
       }
+      if (provider === 'ConnextOASIS') {
+        assert.match(m?.ConnextTransferId, /^0x[a-f0-9]{64}$/);
+        assert.equal(Number(m.ConnextOriginChainId), 1);
+        assert.match(m.ConnextOriginTransactionHash, /^0x[a-f0-9]{64}$/);
+        assert.match(m.ConnextOriginBlockHash, /^0x[a-f0-9]{64}$/);
+        const height = Number(m.ConnextOriginBlockNumber), index = Number(m.ConnextOriginLogIndex);
+        assert.ok(Number.isSafeInteger(height) && height > 0);
+        assert.ok(Number.isSafeInteger(index) && index >= 0);
+        return { key: m.ConnextTransferId, transaction: m.ConnextOriginTransactionHash,
+          block: m.ConnextOriginBlockHash, height, index };
+      }
       if (provider === 'OrionProtocolOASIS') {
         assert.match(m?.OrionTransactionHash, /^0x[a-f0-9]{64}$/);
         assert.match(m.OrionBlockHash, /^0x[a-f0-9]{64}$/);
@@ -425,12 +436,18 @@ async function run(tls) {
       return null;
     }
 
+    const connextNative = new Map();
     function assertPublicKeys(rows, profile, count) {
       const keys = rows.map(row => profile.metadataKey === null ? row.id : row.metadata?.[profile.metadataKey]).sort();
       assert.deepEqual(keys, profile.keys.slice(0, count).sort());
       for (const row of rows) {
         if (profile.provider === 'MapboxOASIS') mapboxLayerFacts(row, true);
-        reviewedNativeFacts(row, profile.provider, true);
+        const facts = reviewedNativeFacts(row, profile.provider, true);
+        if (profile.provider === 'ConnextOASIS') {
+          const first = connextNative.get(facts.key);
+          if (first) assert.deepEqual(facts, first);
+          else connextNative.set(facts.key, facts);
+        }
       }
     }
     async function publicRows({ page }, profile, suffix, paired) {
@@ -1140,8 +1157,8 @@ async function run(tls) {
       await page.locator('#ask-use-example').click();
       const question = await page.locator('#ask-question').inputValue();
       const keys = profile.keys.filter(key => question.includes("'" + key.replace(/'/g, "''") + "'"));
-      if (profile.provider === 'MapboxOASIS')
-        assert.deepEqual(keys, profile.keys, 'The reviewed Mapbox example must name every fixture layer');
+      if (['MapboxOASIS', 'ConnextOASIS'].includes(profile.provider))
+        assert.deepEqual(keys, profile.keys, 'The reviewed example must name every fixture key');
       else
         assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
       const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
