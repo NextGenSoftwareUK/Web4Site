@@ -203,6 +203,29 @@ async function run(tls) {
         } finally { finishStatus(); }
         assert.ok((await statusReply).ok(), 'WEB4 HyperDrive status request failed');
         await page.locator('#hd-note.ok').waitFor({ state: 'visible' });
+        const autoRefresh = page.locator('#auto');
+        let releaseAutomatic;
+        const heldAutomatic = new Promise(resolve => { releaseAutomatic = resolve; });
+        let automaticRequests = 0;
+        await page.route(statusUrl, async route => {
+          automaticRequests++;
+          await heldAutomatic;
+          await route.continue();
+        });
+        const automaticReply = page.waitForResponse(response => response.url() === statusUrl, { timeout: 135000 });
+        try {
+          try {
+            await autoRefresh.check();
+            await page.locator('#sandbox-wait progress').waitFor({ state: 'visible', timeout: 15000 });
+            assert.match(await page.locator('#sandbox-wait-message').innerText(), /HyperDrive status/);
+            assert.ok(await refresh.isDisabled(), 'Auto-refresh must disable the manual action while loading');
+            await autoRefresh.uncheck();
+          } finally { releaseAutomatic(); }
+          assert.ok((await automaticReply).ok(), 'Automatic HyperDrive status request failed');
+          await page.locator('#hd-note.ok').waitFor({ state: 'visible' });
+          await delay(10500);
+          assert.equal(automaticRequests, 1, 'Unchecking auto-refresh must stop further status requests');
+        } finally { await page.unroute(statusUrl); }
         const screens = ['hyperdrive', 'cql', 'failover', 'import', 'cosmic', 'ask'];
         assert.deepEqual((await page.getByRole('tab').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab))).sort(), [...screens].sort());
         for (const name of screens) {
