@@ -1172,14 +1172,16 @@ async function run(tls) {
         await auditOwnerState(page, 'failover-balanced-reads');
       }
       let routedLookup;
-      if (matrix && visibleRouting) {
-        assert.equal(process.env.OASIS_SANDBOX_BROWSER_ASK, 'true', 'Core UI matrix must exercise real WEB6 Ask');
+      if (matrix && (visibleRouting || (prepared && process.env.OASIS_SANDBOX_BROWSER_ASK === 'true'))) {
+        assert.equal(process.env.OASIS_SANDBOX_BROWSER_ASK, 'true', 'The owned routing matrix must exercise real WEB6 Ask');
         const endpoint = '/api/data/query-cql/federation';
         const verifyCopies = copies => {
           assert.deepEqual(copies.map(copy => copy.provider).sort(), [...routingProviders].sort());
           for (const copy of copies) {
             assert.equal(copy.row.id, routedRecordId);
             assert.equal(copy.row.name, demoName);
+            assert.equal(copy.row.isPublic, false);
+            assert.equal(copy.row.createdByAvatarId, owner.avatarId);
           }
         };
         await page.locator('#fo-query-copy').click();
