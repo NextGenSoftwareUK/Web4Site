@@ -802,6 +802,90 @@ async function run(tls) {
       await auditOwnerState(page, 'import-empty-sqlite');
     }
 
+    async function assertDemoShopImport(owner, visitor) {
+      const { page } = owner;
+      const sourcesUrl = origin + '/api/native-data/MongoDBOASIS/sources';
+      const source = sourcesUrl + '/products';
+      async function openDemo(target) {
+        await target.locator('[data-tab=import]').click();
+        await target.getByLabel('Try the demo shop').check();
+        if (await target.locator('#im-provider').inputValue() !== 'MongoDBOASIS')
+          await target.locator('#im-provider').selectOption('MongoDBOASIS');
+        await target.waitForFunction(() => !document.querySelector('#im-sources').disabled);
+      }
+      async function action(buttonId, method, url, stage) {
+        let release;
+        const pending = new Promise(resolve => { release = resolve; });
+        await page.route(url, async route => { await pending; await route.continue(); }, { times: 1 });
+        const response = page.waitForResponse(reply => reply.url() === url && reply.request().method() === method);
+        const button = page.locator('#' + buttonId);
+        try {
+          await button.click();
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), stage);
+          assert.ok(await button.isDisabled(), buttonId + ' must be disabled while WEB4 responds');
+        } finally { release(); }
+        const reply = await response;
+        assert.equal(reply.status(), 200, buttonId + ' must succeed in real WEB4');
+        const body = await reply.json();
+        assert.equal(body.isError, false);
+        return body.result;
+      }
+
+      await openDemo(page);
+      const seeded = await action('im-seed', 'POST', origin + '/api/sandbox/native-demo', /Writing the demo shop/);
+      assert.equal(seeded.products, 4);
+      await page.locator('#im-source option[value=products]').waitFor({ state: 'attached' });
+      await page.locator('#im-source').selectOption('products');
+      await page.locator('#im-namefield').fill('title');
+      await action('im-save-mapping', 'PUT', source + '/mapping', /Saving mapping/);
+      await page.locator('#im-preview-note.ok').filter({ hasText: 'Mapping saved for products' }).waitFor();
+      await page.locator('#im-namefield').clear();
+      const predictions = await action('im-preview', 'POST', source + '/preview?count=3', /Reading native records/);
+      assert.equal(predictions.length, 3);
+      assert.equal(predictions[0].native.nativeKey, 'SKU-ENGINE');
+      assert.equal(predictions[0].holonName, 'Analytical Engine kit');
+      assert.match(predictions[0].holonId, /^[a-f0-9-]{36}$/i);
+      await page.locator('#im-previews').getByText(/Analytical Engine kit/).first().waitFor();
+
+      const report = await action('im-import', 'POST', source + '/import', /Importing and replicating/);
+      assert.equal(report.recordsRead, 4);
+      assert.equal(report.holonsCreated, 4);
+      assert.equal(report.recordsFailed, 0);
+      await page.waitForFunction(() => !document.querySelector('#im-verify').disabled);
+      const expectedProviders = await page.locator('#fo-provider option').allTextContents();
+      assert.ok(expectedProviders.length >= 3);
+      const probes = [];
+      const collect = reply => {
+        if (reply.url() === origin + '/api/data/load-holon' && reply.request().method() === 'POST')
+          probes.push(reply);
+      };
+      page.on('response', collect);
+      try {
+        await page.locator('#im-verify').click();
+        await page.locator('#im-copies tbody tr').first().waitFor();
+      } finally { page.off('response', collect); }
+      assert.equal(probes.length, expectedProviders.length);
+      assert.deepEqual(probes.map(reply => reply.request().postDataJSON().providerType).sort(), [...expectedProviders].sort());
+      for (const reply of probes) {
+        const record = (await reply.json()).result.result;
+        assert.equal(record.id, predictions[0].holonId);
+        assert.equal(record.createdByAvatarId, owner.avatarId);
+        assert.equal(record.isPublic, false);
+      }
+      assert.equal(await page.locator('#im-copies').getByText('STORED', { exact: true }).count(), expectedProviders.length);
+      await auditOwnerState(page, 'import-demo-results');
+
+      await openDemo(visitor.page);
+      const listing = visitor.page.waitForResponse(reply => reply.url() === sourcesUrl && reply.request().method() === 'GET');
+      await visitor.page.locator('#im-sources').click();
+      const foreign = await listing;
+      assert.equal(foreign.status(), 200);
+      assert.deepEqual((await foreign.json()).result, [], 'The visitor must not see the owner’s demo sources');
+      for (const provider of expectedProviders)
+        assert.deepEqual(await readReplicas(visitor, predictions[0].holonId, 0, provider), []);
+    }
+
     async function assertOrmJourney({ page }) {
       await page.locator('[data-tab=cosmic]').click();
       const endpoints = ['save-holon', 'load-holon', 'load-holons-for-parent', 'load-holon-by-metadata'];
@@ -1414,6 +1498,7 @@ async function run(tls) {
         if (matrix) {
           await assertSavedConnectionIsolation(owner, visitor);
           await assertEmptySqliteImport(owner);
+          await assertDemoShopImport(owner, visitor);
         }
         assert.notEqual(visitor.avatarId, owner.avatarId);
         assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
