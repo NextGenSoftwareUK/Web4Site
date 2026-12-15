@@ -504,9 +504,22 @@ async function run(tls) {
 
     async function finish({ context, page }) {
       try {
-        const revoked = page.waitForResponse(response => response.url() === origin + '/api/avatar/revoke-token'
-          && response.request().method() === 'POST');
-        await page.locator('#signout-btn').click();
+        const url = origin + '/api/avatar/revoke-token';
+        let releaseRevocation;
+        if (matrix) {
+          const held = new Promise(resolve => { releaseRevocation = resolve; });
+          await page.route(url, async route => { await held; await route.continue(); }, { times: 1 });
+        }
+        const revoked = page.waitForResponse(response => response.url() === url && response.request().method() === 'POST');
+        const button = page.locator('#signout-btn');
+        try {
+          await button.click();
+          if (releaseRevocation) {
+            await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+            assert.match(await page.locator('#sandbox-wait-message').innerText(), /Signing out/);
+            assert.ok(await button.isDisabled(), 'Sign-out must stay disabled while WEB4 revokes the session');
+          }
+        } finally { releaseRevocation?.(); }
         const reply = await revoked;
         assert.equal(reply.status(), 200, 'Owned session revocation failed');
         const payload = await reply.json();
