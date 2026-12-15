@@ -245,6 +245,15 @@ async function run(tls) {
           await delay(10500);
           assert.equal(automaticRequests, 1, 'Unchecking auto-refresh must stop further status requests');
         } finally { await page.unroute(statusUrl); }
+        await page.route(statusUrl, route => route.abort('failed'), { times: 1 });
+        await autoRefresh.check();
+        await retry.waitFor({ state: 'visible', timeout: 135000 });
+        assert.equal(await autoRefresh.isChecked(), false, 'A failed automatic refresh must pause the timer');
+        await page.locator('#hd-note.err').filter({ hasText: 'Could not load status' }).waitFor();
+        const retryStatus = page.waitForResponse(response => response.url() === statusUrl, { timeout: 125000 });
+        await retry.click();
+        assert.ok((await retryStatus).ok(), 'HyperDrive Retry must reach WEB4');
+        await page.locator('#hd-note.ok').waitFor({ state: 'visible' });
         const first = page.getByRole('tab', { name: 'HyperDrive Live' });
         await first.focus();
         for (const [key, target] of [['ArrowLeft', 'ask'], ['Home', 'hyperdrive'], ['ArrowRight', 'cql'], ['End', 'ask']]) {
