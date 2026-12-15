@@ -42,6 +42,17 @@ async function run(tls) {
     await fs.mkdir(screenshots, { recursive: true });
   }
   const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
+  if (matrix) {
+    const spacing = [...html.matchAll(/--space-(\d+)\s*:\s*([^;]+);/g)]
+      .map(([, token, length]) => [Number(token), length.trim()])
+      .sort(([left], [right]) => left - right);
+    assert.deepEqual(spacing, [4, 8, 12, 16, 24, 32, 48].map(size => [size, size + 'px']),
+      'Define the WEB4 spacing scale exactly once');
+    const declarations = html.match(/\b(?:(?:margin|padding)(?:-[a-z-]+)?|(?:row-|column-)?gap)\s*:[^;}"'\n]*/gi) || [];
+    const rawLengths = declarations.filter(declaration =>
+      /(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|ch|ex|vw|vh|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cm|mm|in|pt|pc|%)(?![\w-])/i.test(declaration));
+    assert.deepEqual(rawLengths, [], 'Use shared tokens for sandbox padding, margins and gaps');
+  }
   assert.ok(html.includes("const SANDBOX = '" + developmentOrigin + "';"));
   const publicProfiles = JSON.parse(process.env.OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES || '[]');
   assert.ok(Array.isArray(publicProfiles));
