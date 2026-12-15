@@ -390,10 +390,48 @@ async function run(tls) {
       return { style: metadata.MapboxStyleId, layer, values };
     }
 
+    function reviewedNativeFacts(row, provider, nativeRecord) {
+      const m = row.metadata;
+      if (provider === 'InfuraOASIS') {
+        const height = Number(m?.EthereumBlockNumber ?? row.name?.match(/^Ethereum block ([0-9]+)$/)?.[1]);
+        assert.ok([19694600, 24031164, 24031165].includes(height));
+        assert.equal(row.name, 'Ethereum block ' + height);
+        assert.match(m.EthereumBlockHash, /^0x[a-f0-9]{64}$/);
+        return { key: height, hash: m.EthereumBlockHash };
+      }
+      if (provider === 'OrionProtocolOASIS') {
+        assert.match(m?.OrionTransactionHash, /^0x[a-f0-9]{64}$/);
+        assert.match(m.OrionBlockHash, /^0x[a-f0-9]{64}$/);
+        const height = Number(m.OrionBlockNumber), index = Number(m.OrionLogIndex);
+        assert.ok([15500684, 15503530, 19178692].includes(height));
+        assert.ok([65, 690, 157].includes(index));
+        const key = m.OrionTransactionHash + ':' + index;
+        if (nativeRecord) {
+          const id = createHash('sha256').update('orion-ethereum-trades:' + key).digest('hex').slice(0, 32)
+            .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+          assert.equal(row.id, id);
+        }
+        return { key, hash: m.OrionBlockHash, height };
+      }
+      if (provider === 'ZkSyncSSOOASIS' && process.env.UI_SCENARIO === 'zksync-os') {
+        assert.match(m?.ZkSyncSsoContractAddress, /^0x[a-f0-9]{40}$/);
+        assert.match(m.ZkSyncSsoBytecodeSha256, /^[a-f0-9]{64}$/);
+        assert.match(m.ZkSyncSsoFinalizedBlockHash, /^0x[a-f0-9]{64}$/);
+        assert.equal(String(m.ZkSyncSsoChainId), '6565');
+        assert.equal(m.ZkSyncSsoModuleType, 'validator');
+        return { key: m.ZkSyncSsoContractAddress, code: m.ZkSyncSsoBytecodeSha256,
+          finalizedHash: m.ZkSyncSsoFinalizedBlockHash };
+      }
+      return null;
+    }
+
     function assertPublicKeys(rows, profile, count) {
       const keys = rows.map(row => profile.metadataKey === null ? row.id : row.metadata?.[profile.metadataKey]).sort();
       assert.deepEqual(keys, profile.keys.slice(0, count).sort());
-      if (profile.provider === 'MapboxOASIS') for (const row of rows) mapboxLayerFacts(row, true);
+      for (const row of rows) {
+        if (profile.provider === 'MapboxOASIS') mapboxLayerFacts(row, true);
+        reviewedNativeFacts(row, profile.provider, true);
+      }
     }
     async function publicRows({ page }, profile, suffix, paired) {
       // Space complete catalogue reads on the anonymous Web3.bio profile tier.
@@ -477,16 +515,21 @@ async function run(tls) {
       const nativeNotes = new Map(checkOwnedNostr ? native.map(row => [row.metadata.NostrEventId, signedNote(row)]) : []);
       const mapboxNative = new Map(profile.provider === 'MapboxOASIS'
         ? native.map(row => { const facts = mapboxLayerFacts(row, true); return [facts.layer, facts]; }) : []);
+      const reviewed = new Map(native.map(row => reviewedNativeFacts(row, profile.provider, true))
+        .filter(Boolean).map(facts => [facts.key, facts]));
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
         ...(checkOwnedNostr ? { nostr: signedNote(row) } : {}),
         ...(mapboxNative.size ? { mapbox: mapboxLayerFacts(row) } : {}),
+        ...(reviewed.size ? { reviewed: reviewedNativeFacts(row, profile.provider, false) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (reviewed.size) for (const copy of copies)
+        assert.deepEqual(copy.reviewed, reviewed.get(copy.reviewed.key));
       if (mapboxNative.size) for (const copy of copies)
         assert.deepEqual(copy.mapbox, mapboxNative.get(copy.mapbox.layer));
       if (checkOwnedNostr) for (const copy of copies) {
