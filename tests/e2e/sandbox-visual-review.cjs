@@ -22,8 +22,14 @@ async function captureAndAudit(page, screen, directory, failures) {
       issues.push('Horizontal page overflow');
 
     const label = el => el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '');
-    const visible = el => el.getClientRects().length && el.getBoundingClientRect().width > 0 &&
-      el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility === 'visible';
+    const visible = el => {
+      for (let ancestor = el; ancestor; ancestor = ancestor.parentElement) {
+        if (ancestor.matches('details:not([open])') && !ancestor.querySelector(':scope > summary')?.contains(el))
+          return false;
+      }
+      const box = el.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility === 'visible';
+    };
     const controls = [...document.querySelectorAll('button, input:not([type=hidden]), textarea, select, a[href], summary, [role=button], [role=tab]')].filter(visible);
     const boxes = controls.map(el => ({ el, box: el.getBoundingClientRect() }));
     for (const { el, box } of boxes) {
