@@ -2000,6 +2000,7 @@ async function signOut(){
   stopAuto(); $('auto').checked = false;
   resetOrm();
   clearImportedCopy();
+  invalidateImportSources();
   clearRoutingDemo();
   window.cqlAsk?.resetSession();
   window.cqlPlayground?.syncAuth();
@@ -2016,6 +2017,7 @@ function isSandbox(){ return base() === SANDBOX; }
 function onSignedIn(name){
   resetOrm();
   clearImportedCopy();
+  invalidateImportSources();
   clearRoutingDemo();
   const stores = isSandbox() ? routingStores() : [];
   $('fo-provider').replaceChildren(...stores.map(provider => new Option(provider, provider)));
@@ -2352,6 +2354,16 @@ function clearImportedCopy(){
   setNote($('im-import-note'), '');
 }
 let virtualListedContext = null;
+let sourceListingRevision = 0;
+function invalidateImportSources(){
+  sourceListingRevision++;
+  virtualListedContext = null;
+  $('im-source').replaceChildren(new Option('Load sources first', ''));
+  for (const id of ['im-source', 'im-preview', 'im-import', 'im-save-mapping']) $(id).disabled = true;
+  $('im-previews').replaceChildren();
+  setNote($('im-preview-note'), '');
+  syncVirtualControls();
+}
 let fileUpload = null; // {fileName, fileBase64} once a database file is chosen
 
 const importMode = () => document.querySelector('input[name="im-mode"]:checked').value;
@@ -2673,7 +2685,8 @@ async function refreshSaved(){
   } catch (e) { setNote($('im-saved-note'), e.message, 'err'); }
   syncImportControls();
 }
-$('im-saved').addEventListener('change', syncImportControls);
+$('im-saved').addEventListener('change', () => { invalidateImportSources(); syncImportControls(); });
+$('im-own-fields').addEventListener('input', invalidateImportSources);
 $('im-save-conn').addEventListener('click', () => busy($('im-save-conn'), $('im-saved-note'), 'Saving…', async () => {
   const name = $('im-save-name').value.trim();
   if (!name) throw new Error('Name the connection first.');
@@ -2732,14 +2745,17 @@ function syncImportControls(){
   $('im-seed').disabled = !(jwt && isSandbox());
   $('im-sources').disabled = !(jwt && (own || isSandbox()));
 }
-document.querySelectorAll('input[name="im-mode"]').forEach(r => r.addEventListener('change', refreshSaved));
+document.querySelectorAll('input[name="im-mode"]').forEach(r => r.addEventListener('change', () => { invalidateImportSources(); void refreshSaved(); }));
 syncImportControls();
 $('im-c-file').addEventListener('change', () => {
+  invalidateImportSources();
   const file = $('im-c-file').files[0]; fileUpload = null;
+  const revision = sourceListingRevision;
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) { setNote($('im-own-note'), 'That file is over the 8 MB limit.', 'err'); return; }
   const reader = new FileReader();
   reader.onload = () => {
+    if (revision !== sourceListingRevision || $('im-c-file').files[0] !== file) return;
     const bytes = new Uint8Array(reader.result); let binary = '';
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     fileUpload = {fileName: file.name.replace(/[\\/]/g, '_').slice(0, 128), fileBase64: btoa(binary)};
@@ -2771,11 +2787,13 @@ $('im-seed').addEventListener('click', () => busy($('im-seed'), $('im-seed-note'
   await loadSources();
 }));
 async function loadSources(){
+  invalidateImportSources();
+  const revision = sourceListingRevision;
   const virtualContext = virtualSourceContext();
-  virtualListedContext = null;
-  syncVirtualControls();
   const conn = importMode() === 'own';
-  const r = conn ? await call('POST', `native-data/${native()}/sources`, connRef()) : await call('GET', `native-data/${native()}/sources`);
+  const route = `native-data/${native()}/sources`;
+  const r = conn ? await call('POST', route, connRef()) : await call('GET', route);
+  if (revision !== sourceListingRevision) return;
   const sources = r.result || [];
   $('im-source').innerHTML = sources.length ? sources.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.estimatedRecordCount ?? '?')} records)</option>`).join('') : '<option>No sources yet</option>';
   const ok = sources.length > 0;
@@ -2785,7 +2803,7 @@ async function loadSources(){
   setNote($('im-preview-note'), ok ? `${sources.length} sources found${conn ? ' in your database' : ' in the shop database'}.` : (conn ? 'Connected, but no sources were found.' : 'Create the demo shop data first.'), ok ? 'ok' : '');
 }
 $('im-sources').addEventListener('click', () => busy($('im-sources'), $('im-preview-note'), 'Listing sources…', loadSources));
-$('im-provider').addEventListener('change', () => { importMode() === 'own' ? refreshSaved() : syncImportControls(); if (jwt && isSandbox() && importMode() === 'demo') busy($('im-sources'), $('im-preview-note'), 'Listing sources…', loadSources); });
+$('im-provider').addEventListener('change', () => { invalidateImportSources(); importMode() === 'own' ? refreshSaved() : syncImportControls(); if (jwt && isSandbox() && importMode() === 'demo') busy($('im-sources'), $('im-preview-note'), 'Listing sources…', loadSources); });
 $('im-save-mapping').addEventListener('click', () => busy($('im-save-mapping'), $('im-preview-note'), 'Saving mapping…', async () => {
   await call('PUT', `native-data/${native()}/sources/${encodeURIComponent($('im-source').value)}/mapping`, mapping());
   setNote($('im-preview-note'), `Mapping saved for ${$('im-source').value}. Later previews and imports of it use it without you typing it again.`, 'ok');
