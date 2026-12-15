@@ -173,11 +173,20 @@ async function run(tls) {
       } finally { release?.(); }
       const reply = await issued;
       assert.equal(reply.status(), 200, 'Owned demo session was not issued');
-      const { isError, result } = await reply.json();
+      const { isError, result, metaData } = await reply.json();
       assert.equal(isError, false, 'Owned demo session reported an error');
       assert.match(result.id, /^[0-9a-f-]{36}$/i);
       assert.ok((await context.cookies()).some(cookie => cookie.name === 'refreshToken' && cookie.secure && cookie.httpOnly));
       await page.locator('#signout-btn').waitFor({ state: 'visible' });
+      if (matrix) {
+        const issued = metaData?.sandboxRoutingProviders;
+        assert.equal(typeof issued, 'string', 'WEB4 did not issue an explicit routing roster');
+        const providers = issued ? issued.split(',').map(name => name.trim()) : [];
+        assert.ok(providers.every(name => /^[A-Za-z][A-Za-z0-9]*$/.test(name)));
+        assert.equal(new Set(providers).size, providers.length, 'WEB4 issued duplicate routing targets');
+        assert.deepEqual(await page.locator('#fo-provider option').allTextContents(), providers,
+          'The browser must display exactly the routing targets issued to this session');
+      }
       if (matrix && review) {
         const refresh = page.locator('#refresh-btn');
         await page.waitForFunction(() => !document.querySelector('#refresh-btn').disabled);
