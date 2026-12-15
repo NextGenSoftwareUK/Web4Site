@@ -1877,7 +1877,12 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     <div class="card">
       <h2>4 · Watch balanced reads</h2>
       <p class="note">Bring the demo providers online, then watch round-robin reads of the same saved holon.</p>
-      <button id="fo-balance" disabled>RUN BALANCED READS</button>
+      <div class="row">
+        <button id="fo-balance" disabled>RUN BALANCED READS</button>
+        <button id="fo-query-copy" disabled>OPEN SQL AND TYPED CQL</button>
+        <button id="fo-ask-copy" disabled>ASK FOR THIS COPY</button>
+      </div>
+      <p class="note" id="fo-query-note" role="status"></p>
       <p class="note" id="fo-balance-note" role="status"></p>
       <div class="table-wrap" id="fo-balance-results"></div>
     </div>
@@ -2112,12 +2117,22 @@ async function call(method, path, body, options = {}){
 // 1 · Save once, read back from every provider
 let holonId = null;
 let preparedRoutingCopy = null;
+let routedQueryCopy = null;
+let replicaCheck = null;
+function clearRoutedLookup(){
+  replicaCheck = null;
+  routedQueryCopy = null;
+  $('fo-query-copy').disabled = true;
+  $('fo-ask-copy').disabled = true;
+  setNote($('fo-query-note'), '');
+}
 let activeFaultChange = null;
 let faultReadRevision = 0;
 function routingStores() {
   return session.sandboxProviders() ?? PROVIDERS;
 }
 function clearRoutingDemo() {
+  clearRoutedLookup();
   activeFaultChange = null;
   faultReadRevision++;
   holonId = null;
@@ -2131,9 +2146,12 @@ function clearRoutingDemo() {
 }
 async function selectRoutingHolon(id, provider, privateOwner = null) {
   if (!isSandbox() || !jwt || !id) return;
+  clearRoutedLookup();
+  const check = { id };
+  replicaCheck = check;
   const demoIdentity = session.identity();
   holonId = id;
-  const current = () => holonId === id && session.identity() === demoIdentity && isSandbox();
+  const current = () => replicaCheck === check && session.identity() === demoIdentity && isSandbox();
   const stores = routingStores();
   $('fo-load').disabled = true;
   $('fo-balance').disabled = true;
@@ -2175,6 +2193,11 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
     (complete ? ' is present on every demo store.' : ' is missing from one or more demo stores.'), complete ? 'ok' : 'err');
   $('fo-load').disabled = !complete;
   $('fo-balance').disabled = !complete || stores.length < 2;
+  if (complete && privateOwner && stores.length >= 2) {
+    routedQueryCopy = {id, stores, session: demoIdentity};
+    $('fo-query-copy').disabled = false;
+    $('fo-ask-copy').disabled = false;
+  }
   $('fo-copies').innerHTML = '<table><thead><tr><th>Provider</th><th>Copy</th><th>Details</th><th class="num">ms</th></tr></thead><tbody>' +
       rows.map(([p, ok, d, ms]) => `<tr><td>${esc(p)}</td><td class="${ok ? 'on' : 'off'}">${ok ? 'STORED' : 'MISSING'}</td><td>${esc(d)}</td><td class="num">${ms}</td></tr>`).join('') + '</tbody></table>';
   return complete;
@@ -2192,13 +2215,13 @@ $('fo-save').addEventListener('click', () => {
       if (!savedId) {
         setNote($('fo-save-note'), 'Saving and replicating…');
         const result = await call('POST', 'data/save-holon', { operationId,
-          holon: { name, description: 'Saved from the WEB4 sandbox' },
+          holon: { name, description: 'Saved from the WEB4 sandbox', isPublic: false },
           autoReplicationMode: 'ON', waitForAutoReplicationResult: true, saveChildren: false });
         if (session.identity() !== demoIdentity) return;
         savedId = result.result?.id;
         if (!savedId) throw new Error('The API did not return a saved holon ID.');
       }
-      if (await selectRoutingHolon(savedId) === false)
+      if (await selectRoutingHolon(savedId, null, session.avatarId()?.toLowerCase()) === false)
         throw new Error('Some replicas are still missing. Retry to check the saved holon again.');
     } catch (error) {
       if (session.identity() === demoIdentity) {
@@ -2233,9 +2256,47 @@ $('cql-route-copy').addEventListener('click', () => sandboxWait.run('Checking th
   const copy = preparedRoutingCopy;
   if (!copy || session.identity() !== copy.session || !isSandbox()) return;
   document.querySelector('[data-tab="failover"]').click();
-  if (await selectRoutingHolon(copy.id, copy.provider) === false)
+  if (await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase()) === false)
     throw new Error('Some stores are missing the prepared copy. Try again.');
 }));
+
+for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) {
+  const button = $(control);
+  button.addEventListener('click', () => {
+    const copy = routedQueryCopy;
+    const current = () => copy && routedQueryCopy === copy && isSandbox() && session.identity() === copy.session;
+    if (!current()) return;
+    void sandboxWait.run('Preparing the exact routed-copy lookup…', button, async () => {
+      if (!current()) return;
+      button.disabled = true;
+      try {
+        await window.cqlPlayground.ready();
+        if (!current()) return;
+        const providers = window.cqlPlayground.availablePointLookupProviders(copy.stores);
+        if (providers.length !== copy.stores.length || providers.length > 8 ||
+            !providers.every(provider => /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(provider) && copy.stores.includes(provider)) ||
+            !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(copy.id))
+          throw new Error('Every routed store must support the exact ID lookup. Check the replica list and try again.');
+        if (ask) {
+          window.cqlAsk.loadPrivateCopyLookup(copy.id, providers);
+          document.querySelector('[data-tab=ask]').click();
+          $('ask-question').focus();
+        } else {
+          const text = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + copy.id + "' LIMIT " + providers.length;
+          window.cqlPlayground.clearVirtualMapping();
+          await window.cqlPlayground.loadText(text, {}, current);
+          if (!current()) return;
+          $('cql-text').value = text;
+          $('cql-text-editor').open = true;
+          document.querySelector('[data-tab=cql]').click();
+          $('cql-text').focus();
+        }
+      } finally {
+        if (current()) button.disabled = false;
+      }
+    });
+  });
+}
 
 async function refreshFaults(afterChange = false) {
   if (!isSandbox() || !jwt || (activeFaultChange && !afterChange)) return;
@@ -3117,9 +3178,9 @@ function renderMetrics(metrics, connections, best){
 </script>
 <script src="cql-demo-preparation.js?v=reviewed-polygon-id-snapshot-v1"></script>
 <script src="lossless-metadata.js?v=exact-native-scalars-v1"></script>
-<script src="cql-playground.js?v=wait-feedback-v1"></script>
+<script src="cql-playground.js?v=owned-route-query-v2"></script>
 <script src="local-demo-links.js?v=20261125-public-hide-v1"></script>
-<script src="cql-ask.js?v=wait-feedback-v1"></script>
+<script src="cql-ask.js?v=owned-route-query-v2"></script>
 <script>
 window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => base(), getIdentity: session.identity, ensureAccessToken: session.ensureAccessToken, request: call, wait: sandboxWait, canPrepare: isSandbox,
   onPreparedCopy: (provider, copy) => {
