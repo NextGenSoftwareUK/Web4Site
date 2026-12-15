@@ -130,7 +130,7 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;font-size
       active.add(task);
       render();
       timer ??= setInterval(render, 1000);
-      return (error) => {
+      const finish = (error) => {
         if (!active.delete(task)) return;
         if (error) failure = { ...task, label: error.message || String(error), end: performance.now() };
         if (!active.size) {
@@ -139,6 +139,12 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;font-size
         }
         render();
       };
+      finish.update = (nextLabel) => {
+        if (!active.has(task)) return;
+        task.label = nextLabel;
+        render();
+      };
+      return finish;
     }
 
     async function run(label, button, work, confirmRetry = false) {
@@ -2910,9 +2916,9 @@ function renderMetrics(metrics, connections, best){
     '</tbody></table>';
 }
 </script>
-<script src="cql-demo-preparation.js?v=reviewed-polygon-id-snapshot-v1"></script>
+<script src="cql-demo-preparation.js?v=wait-feedback-preparation-steps-v1"></script>
 <script src="lossless-metadata.js?v=exact-native-scalars-v1"></script>
-<script src="cql-playground.js?v=wait-feedback-v1"></script>
+<script src="cql-playground.js?v=wait-feedback-preparation-steps-v1"></script>
 <script src="local-demo-links.js?v=20261125-public-hide-v1"></script>
 <script src="cql-ask.js?v=wait-feedback-v1"></script>
 <script>
