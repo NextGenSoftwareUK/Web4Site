@@ -105,7 +105,31 @@ button, input:not([type=hidden]), select, textarea, summary, a[href] {
 }
 button, input:not([type=hidden]), select, textarea, .card { padding: var(--space-12); }
 button, input, select, textarea { max-inline-size: 100%; }
-.tab, nav a { display: inline-flex; align-items: center; }
+.tab, a[href] { display: inline-flex; align-items: center; }
+main a[href], footer a[href] { margin-block: var(--space-4); margin-inline-end: var(--space-8); }
+details > summary { padding: var(--space-12); margin-block-end: var(--space-8); }
+#cql-text, .cql-text-actions { margin-block-end: var(--space-8); }
+input[type=checkbox], input[type=radio] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  inline-size: 44px;
+  flex: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+input[type=radio] { border-radius: 50%; }
+input[type=checkbox]:checked::before, input[type=radio]:checked::before {
+  content: '';
+  inline-size: var(--space-12);
+  block-size: var(--space-12);
+  border-radius: inherit;
+  background: var(--cyan);
+}
+input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2px solid var(--cyan); }
+@media (forced-colors: active) {
+  input[type=checkbox]:checked::before, input[type=radio]:checked::before { background: Highlight; forced-color-adjust: none; }
+}
 .tab, button, input, select, textarea, .card { box-sizing: border-box; }
 .tab-bar, .tabs, .demo-tabs, .row { gap: var(--space-8); }
 @media (max-width: 600px) {
@@ -256,7 +280,7 @@ button, input, select, textarea { max-inline-size: 100%; }
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">HyperDrive status</h2>
         <div class="row">
-          <label class="mono" style="font-size:max(12px,var(--body-text-minimum,0px));color:#a8bfd8"><input type="checkbox" id="auto" style="min-width:0;margin-right:6px">Auto-refresh (10 s)</label>
+          <label class="mono" style="font-size:max(12px,var(--body-text-minimum,0px));color:#a8bfd8"><input type="checkbox" id="auto" style="margin-inline-end:var(--space-8)">Auto-refresh (10 s)</label>
           <button id="refresh-btn" disabled>REFRESH</button>
         </div>
       </div>
@@ -522,9 +546,11 @@ ORDER BY Version DESC, Id ASC</code></pre>
 WHERE metadata.occurredAt AS DATETIME &gt;= TIMESTAMP &#x27;2026-11-01T00:00:00-05:00&#x27;
 ORDER BY Id LIMIT 10</code></pre>
 <button type="button" id="cql-load-timestamp-example">Load timezone timestamp on metadata.occurredat example</button></details>
-<button type="button" id="cql-load-text-example" disabled>Load public example</button>
-        <button type="button" id="cql-run-text">Run CQL</button>
+        <div class="row cql-text-actions">
+          <button type="button" id="cql-load-text-example" disabled>Load public example</button>
+          <button type="button" id="cql-run-text">Run CQL</button>
           <button type="button" id="cql-compile">Preview request</button>
+        </div>
       </details>
       <details>
         <summary>Include a Virtual Holon mapping</summary>
