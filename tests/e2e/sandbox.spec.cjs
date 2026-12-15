@@ -1,4 +1,4 @@
-const { captureAndAudit } = require('./sandbox-visual-review.cjs');
+const { captureAndAudit, auditResult } = require('./sandbox-visual-review.cjs');
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -326,6 +326,7 @@ async function run(tls) {
       const renderedIds = await page.locator('#cql-results tbody tr td:nth-child(5)').allTextContents();
       assert.deepEqual(renderedIds, rows.map(row => (row.selected?.row ?? row).id),
         'The browser did not render the exact CQL row identities');
+      await auditOwnerState(page, 'cql-results');
       return rows;
     }
     async function read({ page }, id, provider = 'MongoDBOASIS', paired = false) {
@@ -671,6 +672,7 @@ async function run(tls) {
       assert.equal(await option.count(), 1);
       assert.ok(!(await open(visitorPage)).includes(name), 'The visitor API response exposed the owner’s connection');
       assert.equal(await visitorPage.locator('#im-saved option').filter({ hasText: name }).count(), 0);
+      await auditOwnerState(ownerPage, 'import-saved-connection');
       const deletion = await changeConnection('DELETE', '#im-delete-conn', /Deleting/);
       assert.ok(deletion.ok(), 'WEB4 could not delete the owned connection');
       assert.equal((await deletion.json()).isError, false);
@@ -732,11 +734,15 @@ async function run(tls) {
         }
         await page.locator('#orm-out-' + index + ' .ok').waitFor({ state: 'visible' });
       }
+      await auditOwnerState(page, 'cosmic-results');
       await page.locator('[data-tab=hyperdrive]').click();
       return shelfId;
     }
 
     const owner = await session(true);
+    const auditOwnerState = async (page, state) => {
+      if (matrix && page === owner.page) await auditResult(page, state, screenshots, visualFailures);
+    };
     let urbitIds;
     let privateUrbit;
     let coreStorage, nativeGuidFederation;
@@ -899,6 +905,7 @@ async function run(tls) {
         throw error;
       }
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
+      await auditOwnerState(page, 'ask-draft');
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
@@ -1081,12 +1088,14 @@ async function run(tls) {
           await page.locator('#fo-faults').getByText('All providers online', { exact: true }).waitFor();
         }
       }
+      await auditOwnerState(page, 'failover-trace');
       let balancedReads;
       if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
         await page.locator('#fo-balance').click();
         await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
+        await auditOwnerState(page, 'failover-balanced-reads');
       }
       let routedLookup;
       if (matrix && visibleRouting) {
