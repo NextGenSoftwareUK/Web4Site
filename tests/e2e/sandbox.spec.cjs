@@ -631,18 +631,32 @@ async function run(tls) {
       await ownerPage.locator('#im-c-uri').fill('mongodb://track9-fixture.invalid:27017');
       await ownerPage.locator('#im-c-database').fill('never-opened');
       await ownerPage.locator('#im-save-name').fill(name);
-      const added = ownerPage.waitForResponse(response => response.url() === path && response.request().method() === 'PUT');
-      await ownerPage.locator('#im-save-conn').click();
-      const save = await added;
+      async function changeConnection(method, buttonId, stage) {
+        let release;
+        const pending = new Promise(resolve => { release = resolve; });
+        await ownerPage.route(path, async route => {
+          assert.equal(route.request().method(), method);
+          await pending;
+          await route.continue();
+        }, { times: 1 });
+        const response = ownerPage.waitForResponse(reply => reply.url() === path && reply.request().method() === method);
+        const control = ownerPage.locator(buttonId);
+        try {
+          await control.click();
+          await ownerPage.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await ownerPage.locator('#sandbox-wait-message').innerText(), stage);
+          assert.ok(await control.isDisabled(), 'Connection write control must be disabled while waiting');
+        } finally { release(); }
+        return response;
+      }
+      const save = await changeConnection('PUT', '#im-save-conn', /Saving/);
       assert.ok(save.ok(), 'WEB4 could not save the owned connection');
       assert.equal((await save.json()).isError, false);
       await ownerPage.waitForFunction(value => document.querySelector('#im-saved').value === value, name);
       assert.equal(await option.count(), 1);
       assert.ok(!(await open(visitorPage)).includes(name), 'The visitor API response exposed the owner’s connection');
       assert.equal(await visitorPage.locator('#im-saved option').filter({ hasText: name }).count(), 0);
-      const removed = ownerPage.waitForResponse(response => response.url() === path && response.request().method() === 'DELETE');
-      await ownerPage.locator('#im-delete-conn').click();
-      const deletion = await removed;
+      const deletion = await changeConnection('DELETE', '#im-delete-conn', /Deleting/);
       assert.ok(deletion.ok(), 'WEB4 could not delete the owned connection');
       assert.equal((await deletion.json()).isError, false);
       await option.waitFor({ state: 'detached' });
