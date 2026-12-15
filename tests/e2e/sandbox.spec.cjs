@@ -564,7 +564,7 @@ async function run(tls) {
       assertPublicKeys(rows, profile, 1);
       return { source: profile.provider, field: key, rows: rows.length };
     }
-    async function readSqlFederation({ page }, record, providers = allProviders) {
+    async function readSqlFederation({ page }, record, providers = allProviders, prefilled = false) {
       const endpoint = '/api/data/query-cql/sql';
       const sql = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + record + "'"
         + (providers === allProviders ? ' ORDER BY Id' : '') + ' LIMIT ' + providers.length;
@@ -630,11 +630,17 @@ async function run(tls) {
       const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
-      assert.equal((await selected.selectOption(providers)).length, providers.length);
-      await page.locator('#ask-question').fill(
-        'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
-        '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      if (prefilled) {
+        assert.ok((await page.locator('#ask-question').inputValue()).includes(record));
+        assert.deepEqual((await selected.evaluate(el => Array.from(el.selectedOptions, option => option.value))).sort(), [...providers].sort());
+      } else {
+        const disclosure = selected.locator('..');
+        if (!(await disclosure.evaluate(element => element.open))) await disclosure.locator('summary').click();
+        assert.equal((await selected.selectOption(providers)).length, providers.length);
+        await page.locator('#ask-question').fill(
+          'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
+          '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      }
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
@@ -719,6 +725,7 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let routedRecordId;
       if (prepared) {
         if (prepared.privateRecord) {
           await page.getByRole('tab', { name: 'Failover & Replication' }).click();
@@ -742,13 +749,18 @@ async function run(tls) {
         assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
         assert.equal(receipt.result.result.isPublic, false);
         demoName = exact.name;
+        routedRecordId = exact.id;
       } else {
         await page.getByRole('tab', { name: 'Failover & Replication' }).click();
         await page.locator('#fo-name').fill(demoName);
         const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
           && reply.request().method() === 'POST');
         await page.locator('#fo-save').click();
-        assert.equal((await write).status(), 200, 'The visible replication save failed');
+        const saved = await write;
+        assert.equal(saved.status(), 200, 'The visible replication save failed');
+        const envelope = await saved.json();
+        routedRecordId = envelope.result?.result?.id;
+        assert.match(routedRecordId ?? '', /^[a-f0-9-]{36}$/i);
       }
       assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
       for (const provider of routingProviders) {
@@ -820,7 +832,32 @@ async function run(tls) {
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
+      let routedLookup;
+      if (matrix && visibleRouting) {
+        assert.equal(process.env.OASIS_SANDBOX_BROWSER_ASK, 'true', 'Core UI matrix must exercise real WEB6 Ask');
+        const endpoint = '/api/data/query-cql/federation';
+        const verifyCopies = copies => {
+          assert.deepEqual(copies.map(copy => copy.provider).sort(), [...routingProviders].sort());
+          for (const copy of copies) {
+            assert.equal(copy.row.id, routedRecordId);
+            assert.equal(copy.row.name, demoName);
+          }
+        };
+        await page.locator('#fo-query-copy').click();
+        await page.locator('#panel-cql').waitFor({ state: 'visible' });
+        assert.ok((await page.locator('#cql-text').inputValue()).includes(routedRecordId));
+        verifyCopies((await queryRows(page, endpoint, '#cql-run-text')).map(row => row.selected));
+        verifyCopies((await queryRows(page, endpoint)).map(row => row.selected));
+        await page.locator('[data-tab=failover]').click();
+        await page.locator('#fo-ask-copy').click();
+        await page.locator('#panel-ask').waitFor({ state: 'visible' });
+        const asked = await readAskFederation(owner, routedRecordId, routingProviders, true);
+        verifyCopies(asked.copies);
+        routedLookup = {typedCopies: routingProviders.length, sqlCopies: routingProviders.length,
+          askCopies: asked.copies.length, warmPromptTokens: asked.warmPromptTokens};
+      }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
+        ...(routedLookup ? { routedLookup } : {}),
         ...(balancedReads ? { balancedReads } : {}) };
     }
 
