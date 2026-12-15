@@ -502,7 +502,7 @@
       $('cql-operation').textContent = '';
       const recipe = preparation;
       const samples = recipe.kind === 'samples';
-      const done = wait?.start(samples ? 'Saving your private sample records…' : 'Preparing your private snapshots…', () => {
+      const done = wait?.start('Checking your WEB4 session…', () => {
         if (isCurrent() && preparation === recipe) void prepareRecords();
       });
       let failedRequest;
@@ -516,6 +516,7 @@
             catch (error) { failedRequest = { path, error }; throw error; }
           }, storage: root.localStorage, base,
           isCurrent, randomUUID: () => crypto.randomUUID(),
+          onStep: (label) => done?.update(label),
           preserveScalars: root.CqlLosslessMetadata?.supported === true });
         if (isCurrent()) {
           if (!samples && result.copies.length) onPreparedCopy(recipe.provider, result.copies[0]);

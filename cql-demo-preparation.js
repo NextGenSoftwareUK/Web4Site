@@ -106,13 +106,14 @@
     return paired;
   }
 
-  async function prepare({ recipe: supplied, request, storage, base, isCurrent, randomUUID, preserveScalars = false }) {
+  async function prepare({ recipe: supplied, request, storage, base, isCurrent, randomUUID, onStep, preserveScalars = false }) {
     const plan = clone(supplied);
     if (!plan || !Array.isArray(plan.keys) || plan.keys.length < 1 || plan.keys.length > 2 ||
         !storage || typeof storage.key !== 'function' || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function' ||
         typeof storage.removeItem !== 'function') throw new Error('Safe preparation storage is unavailable. No save was sent.');
     const current = () => { if (!isCurrent()) throw new Error('Session changed. No further preparation requests were sent.'); };
     const call = async (path, body, options) => { current(); const result = await request(path, body, options); current(); return result; };
+    onStep?.('Reading the public provider records…');
     const native = await call('data/query-cql', plan.read, { preserveMetadata: preserveScalars });
     const rows = native?.result?.rows;
     if (!Array.isArray(rows) || rows.length !== plan.keys.length)
@@ -124,6 +125,7 @@
         throw new Error('Source identity did not match the configured example. No save was sent.');
       sourceRows.set(key, row);
     }
+    onStep?.('Looking up your private demo record IDs…');
     const mapped = await call('data/query-cql/demo-identities', { provider: plan.provider, keys: plan.keys });
     const identity = mapped?.result;
     if (!nonemptyGuid(identity?.ownerId) || identity.provider !== plan.provider || identity.records?.length !== plan.keys.length ||
@@ -155,6 +157,7 @@
         'COSMIC.Demo.Dataset': dataset, 'COSMIC.Demo.SourceHolonId': source.id };
       const metadata = { ...domainPayload(source.metadata, preserveScalars, plan.provider), ...identityMetadata,
         'COSMIC.Demo.PayloadSchema': payloadSchema, 'COSMIC.Demo.ObservedUtc': new Date().toISOString() };
+      onStep?.('Checking whether your private record already exists…');
       const loaded = await call('data/query-cql', { provider: 'MongoDBOASIS', orderBy: 'Id', take: 1, includeMetadata: true,
         filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record.id }] });
       const existing = loaded?.result?.rows;
@@ -180,6 +183,7 @@
       if (storage.getItem(journal) !== null) throw new Error('Save intent already exists. Reconcile it before continuing.');
       storage.setItem(journal, JSON.stringify({ ownerId: identity.ownerId, id: record.id, provider: 'MongoDBOASIS',
         operationId: operation, createdUtc: new Date().toISOString() })); // No token or private payload.
+      onStep?.('Saving your private demo record…');
       const saved = await call('data/save-holon', { operationId: operation, providerType: 'MongoDBOASIS',
         expectedRevisions: { [record.id]: null }, saveChildren: false, autoFailOverMode: 'OFF', autoReplicationMode: 'ON',
         waitForAutoReplicationResult: false,
@@ -212,7 +216,7 @@
     return sampleStores.includes(provider) ? { kind: 'samples', providers: [provider] } : null;
   }
 
-  async function prepareSamples({ recipe: supplied, request, storage, base, isCurrent, randomUUID }) {
+  async function prepareSamples({ recipe: supplied, request, storage, base, isCurrent, randomUUID, onStep }) {
     const plan = clone(supplied);
     if (plan?.kind !== 'samples' || !Array.isArray(plan.providers) || !plan.providers.length ||
         plan.providers.some(provider => !sampleStores.includes(provider)) ||
@@ -223,6 +227,7 @@
     const call = async (path, body) => { current(); const result = await request(path, body); current(); return result; };
     const result = { saved: 0, existing: 0, keys: [] };
     for (const provider of plan.providers) {
+      onStep?.('Looking up your private demo record IDs…');
       const mapped = await call('data/query-cql/demo-identities', { provider, keys: samples.map(sample => sample.key) });
       const identity = mapped?.result;
       if (!nonemptyGuid(identity?.ownerId) || identity.provider !== provider || identity.records?.length !== samples.length ||
@@ -235,6 +240,7 @@
             record.metadata?.['oasis.native.source'] !== 'cosmic-cql-demo' || record.metadata?.['oasis.native.key'] !== sample.key)
           throw new Error('WEB4 returned an invalid sample identity. No further saves were sent.');
         const metadata = { ...record.metadata, category: sample.category, 'COSMIC.Demo.Dataset': dataset };
+        onStep?.('Checking whether your private record already exists…');
         const loaded = await call('data/query-cql', { provider, orderBy: 'Id', take: 1, includeMetadata: true,
           filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record.id }] });
         const existing = loaded?.result?.rows;
@@ -256,6 +262,7 @@
         storage.setItem(journal, JSON.stringify({ ownerId: identity.ownerId, id: record.id, provider,
           operationId: operation, createdUtc: new Date().toISOString() })); // No token or private payload.
         // Replication stays off so each store holds exactly its own two samples.
+        onStep?.('Saving your private demo record…');
         const saved = await call('data/save-holon', { operationId: operation, providerType: provider,
           expectedRevisions: { [record.id]: null }, saveChildren: false, autoFailOverMode: 'OFF', autoReplicationMode: 'OFF',
           waitForAutoReplicationResult: false,
