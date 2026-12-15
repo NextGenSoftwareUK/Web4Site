@@ -43,7 +43,7 @@
       clearDraft();
       status.textContent = '';
     });
-    function refreshExampleProviders(storedProviders = databaseProviders) {
+    function refreshExampleProviders(routedProviders = null) {
       const selected = exampleProvider.value;
       const options = [['', 'Any ready provider'], ...playground.availableQuestionProviders().map(provider => [provider, provider])];
       exampleProvider.replaceChildren(...options.map(([value, label]) => {
@@ -54,7 +54,9 @@
       }));
       if (options.some(([value]) => value === selected)) exampleProvider.value = selected;
       const selectedPoints = new Set(pointProviders());
-      const pointOptions = playground.availablePointLookupProviders(storedProviders);
+      const pointOptions = routedProviders === null
+        ? playground.availablePointLookupProviders(databaseProviders)
+        : playground.availableRoutedLookupProviders(routedProviders);
       pointLookup.replaceChildren(...pointOptions.map(provider =>
         new Option(provider, provider, false, selectedPoints.has(provider))));
       if (pointProviders().length !== selectedPoints.size) clearDraft();
