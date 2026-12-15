@@ -942,8 +942,28 @@ async function run(tls) {
         await page.locator('#fo-name').fill(demoName);
         const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
           && reply.request().method() === 'POST');
-        await page.locator('#fo-save').click();
-        const saved = await write;
+        const save = page.locator('#fo-save');
+        let releaseReplica;
+        if (matrix) {
+          const pending = new Promise(resolve => { releaseReplica = resolve; });
+          await page.route(origin + '/api/data/load-holon', async route => {
+            await pending;
+            await route.continue();
+          }, { times: 1 });
+        }
+        let saved;
+        try {
+          await save.click();
+          saved = await write;
+          if (releaseReplica) {
+            const stage = page.locator('#fo-save-note').filter({ hasText: /Checking the copy on .+\(1 of .+, attempt 1 of 4\)/ });
+            await stage.waitFor({ state: 'visible' });
+            const stageText = await stage.innerText();
+            assert.ok(routingProviders.some(provider => stageText.includes('on ' + provider + ' (')));
+            assert.ok(await save.isDisabled(), 'Save must remain disabled during replica checks');
+            await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          }
+        } finally { releaseReplica?.(); }
         assert.equal(saved.status(), 200, 'The visible replication save failed');
         const envelope = await saved.json();
         routedRecordId = envelope.result?.result?.id;
