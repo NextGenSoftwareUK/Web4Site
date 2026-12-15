@@ -2002,6 +2002,7 @@ const $ = id => document.getElementById(id);
 let jwt = null;
 let demoSessionIdentity = null;
 let timer = null;
+let activeHyperDriveRefresh = null;
 
 function esc(s){return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function base(){return $('env').value}
@@ -2035,7 +2036,7 @@ async function signOut(){
   let confirmed = true;
   try { await session.signOut(); }
   catch { confirmed = false; }
-  stopAuto(); $('auto').checked = false;
+  resetHyperDrive();
   resetOrm();
   clearImportSession();
   clearRoutingDemo();
@@ -2052,6 +2053,7 @@ const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
 const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 function isSandbox(){ return base() === SANDBOX; }
 function onSignedIn(name){
+  resetHyperDrive();
   resetOrm();
   clearImportSession();
   clearRoutingDemo();
@@ -3145,10 +3147,10 @@ $('env').addEventListener('change', () => {
   if (jwt) { signOut(); setNote($('auth-note'), 'Environment changed: sign in again.'); }
 });
 
-async function api(path){
+async function api(path, signal){
   const context = await session.accessContext();
   const { base: origin, token } = context;
-  const response = await sandboxWait.request(`${origin}/api/hyperdrive/${path}`, {headers:{'Accept':'application/json','Authorization':'Bearer ' + token}});
+  const response = await sandboxWait.request(`${origin}/api/hyperdrive/${path}`, {signal, headers:{'Accept':'application/json','Authorization':'Bearer ' + token}});
   const data = await response.json().catch(() => null);
   session.assertContext(context);
   if (!response.ok || !data || data.isError)
@@ -3156,24 +3158,52 @@ async function api(path){
   return data.result;
 }
 
-// Load all panels; each panel reports its own failure rather than hiding it.
-async function refresh(reportFailure = false){
-  if (!jwt) return;
-  $('refresh-btn').disabled = true;
-  setNote($('hd-note'), 'Loading…');
-  const [status, metrics, connections, best] = await Promise.allSettled([api('status'), api('metrics'), api('connections'), api('best-provider')]);
-  if (status.status === 'fulfilled') { renderStatus(status.value); setNote($('hd-note'), 'Live · updated ' + new Date().toLocaleTimeString(), 'ok'); }
-  else setNote($('hd-note'), 'Could not load status: ' + status.reason.message, 'err');
-  renderMetrics(metrics, connections, best);
-  $('refresh-btn').disabled = false;
-  if (reportFailure) {
-    const failed = [status, metrics, connections, best].find(result => result.status === 'rejected');
-    if (failed) throw failed.reason;
-  }
+function resetHyperDrive(){
+  stopAuto();
+  $('auto').checked = false;
+  activeHyperDriveRefresh?.abort();
+  activeHyperDriveRefresh = null;
+  for (const id of ['hd-stats', 'hd-lists', 'hd-metrics', 'hd-diag']) $(id).replaceChildren();
 }
-$('refresh-btn').addEventListener('click', () => sandboxWait.run('Loading HyperDrive status, metrics and connections…', $('refresh-btn'), () => refresh(true)));
+
+function refresh(){
+  if (!jwt || activeHyperDriveRefresh) return;
+  const button = $('refresh-btn');
+  const identity = session.identity();
+  void sandboxWait.run('Loading HyperDrive status, metrics and connections…', button, async () => {
+    if (!jwt || session.identity() !== identity || activeHyperDriveRefresh) return;
+    const pending = new AbortController();
+    activeHyperDriveRefresh = pending;
+    button.disabled = true;
+    setNote($('hd-note'), 'Loading HyperDrive status…');
+    try {
+      const results = await Promise.allSettled(['status', 'metrics', 'connections', 'best-provider']
+        .map(path => api(path, pending.signal)));
+      if (activeHyperDriveRefresh !== pending || session.identity() !== identity) return;
+      const [status, metrics, connections, best] = results;
+      if (status.status === 'fulfilled') {
+        renderStatus(status.value);
+        setNote($('hd-note'), 'Live · updated ' + new Date().toLocaleTimeString(), 'ok');
+      } else {
+        setNote($('hd-note'), 'Could not load status: ' + status.reason.message, 'err');
+      }
+      renderMetrics(metrics, connections, best);
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed) throw failed.reason;
+    } finally {
+      if (activeHyperDriveRefresh === pending) {
+        activeHyperDriveRefresh = null;
+        button.disabled = !jwt || session.identity() !== identity;
+      }
+    }
+  });
+}
+$('refresh-btn').addEventListener('click', refresh);
 function stopAuto(){ if (timer) { clearInterval(timer); timer = null; } }
-$('auto').addEventListener('change', e => { stopAuto(); if (e.target.checked) timer = setInterval(refresh, 10000); });
+$('auto').addEventListener('change', event => {
+  stopAuto();
+  if (event.target.checked) timer = setInterval(refresh, 10000);
+});
 
 function flag(v){ return `<span class="${v ? 'on' : 'off'}">${v ? 'ON' : 'OFF'}</span>`; }
 function stat(k, v){ return `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`; }
