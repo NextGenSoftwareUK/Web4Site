@@ -2077,10 +2077,14 @@ async function call(method, path, body, options = {}){
 // 1 · Save once, read back from every provider
 let holonId = null;
 let preparedRoutingCopy = null;
+let activeFaultChange = null;
+let faultReadRevision = 0;
 function routingStores() {
   return session.sandboxProviders() ?? PROVIDERS;
 }
 function clearRoutingDemo() {
+  activeFaultChange = null;
+  faultReadRevision++;
   holonId = null;
   preparedRoutingCopy = null;
   $('cql-route-copy').hidden = true;
@@ -2198,26 +2202,68 @@ $('cql-route-copy').addEventListener('click', () => sandboxWait.run('Checking th
     throw new Error('Some stores are missing the prepared copy. Try again.');
 }));
 
-async function refreshFaults(){
-  if (!isSandbox() || !jwt) return;
+async function refreshFaults(afterChange = false) {
+  if (!isSandbox() || !jwt || (activeFaultChange && !afterChange)) return;
+  const identity = session.identity();
+  const revision = ++faultReadRevision;
+  const current = () => isSandbox() && session.identity() === identity && revision === faultReadRevision;
   try {
-    const r = await call('GET', 'sandbox/faults');
-    const items = Object.entries(r.result || {});
+    const response = await call('GET', 'sandbox/faults');
+    if (!current()) return;
+    const items = Object.entries(response.result || {});
     $('fo-faults').innerHTML = items.length
-      ? items.map(([p, until]) => `<span class="chip" style="border-color:var(--rose);color:var(--rose)">${esc(p)} OFFLINE until ${new Date(until).toLocaleTimeString()}</span>`).join('')
+      ? items.map(([provider, until]) => '<span class="chip" style="border-color:var(--rose);color:var(--rose)">' +
+          esc(provider) + ' OFFLINE until ' + new Date(until).toLocaleTimeString() + '</span>').join('')
       : '<span class="chip" style="border-color:var(--green);color:var(--green)">All providers online</span>';
-  } catch (e) { setNote($('fo-fault-note'), 'Could not read provider faults: ' + e.message, 'err'); }
+  } catch (error) {
+    if (!current()) return;
+    setNote($('fo-fault-note'), 'Could not read provider faults: ' + error.message, 'err');
+    if (afterChange) throw error;
+  }
 }
-async function setProvider(action){
-  const p = $('fo-provider').value;
-  try {
-    const r = await call('POST', action === 'offline' ? `sandbox/providers/${p}/offline?seconds=60` : `sandbox/providers/${p}/online`);
-    setNote($('fo-fault-note'), r.message, 'ok');
-  } catch (e) { setNote($('fo-fault-note'), e.message, 'err'); throw e; }
-  await refreshFaults();
+
+for (const action of ['offline', 'online']) {
+  const button = $('fo-' + action);
+  button.addEventListener('click', () => {
+    const provider = $('fo-provider').value;
+    const identity = session.identity();
+    const isCurrent = () => isSandbox() && session.identity() === identity;
+    if (!jwt || !isCurrent() || !routingStores().includes(provider) || activeFaultChange) return;
+    let acknowledged = false;
+    const label = action === 'offline' ? 'Taking ' + provider + ' offline…' : 'Bringing ' + provider + ' online…';
+    sandboxWait.run(label, button, async () => {
+      if (!isCurrent() || activeFaultChange || $('fo-provider').value !== provider) return;
+      const operation = {};
+      activeFaultChange = operation;
+      faultReadRevision++;
+      $('fo-offline').disabled = true;
+      $('fo-online').disabled = true;
+      try {
+        if (!acknowledged) {
+          const response = await call('POST', 'sandbox/providers/' + provider + '/' + action + (action === 'offline' ? '?seconds=60' : ''));
+          acknowledged = true;
+          if (!isCurrent() || activeFaultChange !== operation) return;
+          setNote($('fo-fault-note'), response.message, 'ok');
+        }
+        await refreshFaults(true);
+      } catch (error) {
+        if (isCurrent() && activeFaultChange === operation) {
+          setNote($('fo-fault-note'), error.message, 'err');
+          throw error;
+        }
+      } finally {
+        if (activeFaultChange === operation) {
+          activeFaultChange = null;
+          if (isCurrent()) {
+            const disabled = routingStores().length === 0;
+            $('fo-offline').disabled = disabled;
+            $('fo-online').disabled = disabled;
+          }
+        }
+      }
+    }, true);
+  });
 }
-$('fo-offline').addEventListener('click', () => sandboxWait.run('Taking the selected provider offline…', $('fo-offline'), () => setProvider('offline'), true));
-$('fo-online').addEventListener('click', () => sandboxWait.run('Bringing the selected provider online…', $('fo-online'), () => setProvider('online'), true));
 setInterval(refreshFaults, 5000);
 
 // 3 · Normal load with auto-failover, then show HyperDrive's own failover record
