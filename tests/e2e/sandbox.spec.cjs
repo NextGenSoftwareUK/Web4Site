@@ -63,7 +63,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -480,6 +480,41 @@ async function run(tls) {
       }
     }
 
+    async function assertOrmJourney({ page }) {
+      await page.locator('[data-tab=cosmic]').click();
+      const endpoints = ['save-holon', 'load-holon', 'load-holons-for-parent', 'load-holon-by-metadata'];
+      let shelfId;
+      for (const [index, endpoint] of endpoints.entries()) {
+        const url = origin + '/api/data/' + endpoint;
+        let release;
+        const waiting = new Promise(resolve => { release = resolve; });
+        await page.route(url, async route => { await waiting; await route.continue(); }, { times: 1 });
+        const reply = page.waitForResponse(response => response.url() === url && response.request().method() === 'POST');
+        const control = page.locator('#orm-run-' + index);
+        try {
+          await control.click();
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), index ? /Loading holons/ : /Saving the bookshelf/);
+          assert.ok(await control.isDisabled(), 'ORM action must be disabled while waiting');
+        } finally { release(); }
+        const response = await reply;
+        assert.ok(response.ok(), 'ORM ' + endpoint + ' HTTP ' + response.status());
+        const payload = await response.json();
+        assert.equal(payload.isError, false, 'ORM ' + endpoint + ' failed');
+        if (index === 0) {
+          assert.match(payload.result.id, /^[0-9a-f-]{36}$/i);
+          shelfId = payload.result.id;
+        } else if (index === 2) {
+          assert.deepEqual(payload.result.map(book => book.name).sort(), ['Dune', 'Neuromancer']);
+        } else {
+          assert.equal(payload.result.id, shelfId);
+          if (index === 1) assert.deepEqual(payload.result.children.map(book => book.name).sort(), ['Dune', 'Neuromancer']);
+        }
+        await page.locator('#orm-out-' + index + ' .ok').waitFor({ state: 'visible' });
+      }
+      await page.locator('[data-tab=hyperdrive]').click();
+    }
+
     const owner = await session(true);
     let urbitIds;
     let privateUrbit;
@@ -710,6 +745,7 @@ async function run(tls) {
       for (const provider of routingProviders) {
         await page.locator('#fo-provider').selectOption(provider);
         try {
+      if (matrix) await assertOrmJourney(owner);
           await page.locator('#fo-offline').click();
           await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
           const visitorFaults = await visitor.page.waitForResponse(reply =>
