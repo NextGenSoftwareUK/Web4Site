@@ -5,7 +5,9 @@ const path = require('node:path');
 
 async function captureAndAudit(page, screen, directory, failures) {
   const { expect } = require("@playwright/test");
-  const options = { fullPage: true, animations: 'disabled', caret: 'hide' };
+  const options = { fullPage: true, animations: 'disabled', caret: 'hide',
+    mask: [page.locator('#sandbox-demo-avatar-label'), page.locator('#hyperdrive-refresh-time')],
+    maskColor: '#6f84a8' };
   await page.screenshot({ ...options, path: path.join(directory, screen + '.png') });
   try {
     await expect(page).toHaveScreenshot(screen + '.png', options);
