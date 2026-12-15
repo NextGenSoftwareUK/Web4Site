@@ -178,6 +178,21 @@ async function run(tls) {
       assert.ok((await context.cookies()).some(cookie => cookie.name === 'refreshToken' && cookie.secure && cookie.httpOnly));
       await page.locator('#signout-btn').waitFor({ state: 'visible' });
       if (matrix && review) {
+        const refresh = page.locator('#refresh-btn');
+        await page.waitForFunction(() => !document.querySelector('#refresh-btn').disabled);
+        const statusUrl = origin + '/api/hyperdrive/status';
+        let finishStatus;
+        const heldStatus = new Promise(resolve => { finishStatus = resolve; });
+        await page.route(statusUrl, async route => { await heldStatus; await route.continue(); }, { times: 1 });
+        const statusReply = page.waitForResponse(response => response.url() === statusUrl, { timeout: 125000 });
+        try {
+          await refresh.click();
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), /HyperDrive status/);
+          assert.ok(await refresh.isDisabled(), 'HyperDrive Refresh must be disabled while loading');
+        } finally { finishStatus(); }
+        assert.ok((await statusReply).ok(), 'WEB4 HyperDrive status request failed');
+        await page.locator('#hd-note.ok').waitFor({ state: 'visible' });
         const screens = ['hyperdrive', 'cql', 'failover', 'import', 'cosmic', 'ask'];
         assert.deepEqual((await page.getByRole('tab').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab))).sort(), [...screens].sort());
         for (const name of screens) {
@@ -498,6 +513,8 @@ async function run(tls) {
         assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
         if (matrix) {
           await page.locator('#signout-btn').waitFor({ state: 'hidden' });
+          assert.ok(await page.locator('#refresh-btn').isDisabled(), 'Sign-out must disable HyperDrive Refresh');
+          assert.equal(await page.locator('#hd-stats .stat').count(), 0, 'Sign-out must clear HyperDrive statistics');
           await page.locator('[data-tab=cosmic]').click();
           assert.equal(await page.locator('#orm-steps button:disabled').count(), 4);
           assert.equal(await page.locator('#orm-steps details').count(), 0, 'Signed-out view must clear ORM responses');
