@@ -661,7 +661,7 @@ async function run(tls) {
       return result;
     }
 
-    async function finish({ context, page }) {
+    async function finish({ context, page }, switchEnvironment = false) {
       try {
         const url = origin + '/api/avatar/revoke-token';
         let releaseRevocation;
@@ -672,7 +672,8 @@ async function run(tls) {
         const revoked = page.waitForResponse(response => response.url() === url && response.request().method() === 'POST');
         const button = page.locator('#signout-btn');
         try {
-          await button.click();
+          if (switchEnvironment) await page.locator('#env').selectOption({ label: 'Production API (view only)' });
+          else await button.click();
           if (releaseRevocation) {
             await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
             assert.match(await page.locator('#sandbox-wait-message').innerText(), /Signing out/);
@@ -685,6 +686,17 @@ async function run(tls) {
         assert.equal(payload.result?.isError, false, 'Owned revocation reported an error');
         assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
         if (matrix) {
+          const sentCookies = await reply.request().headerValue('cookie');
+          const revokedToken = sentCookies?.match(/(?:^|;\s*)refreshToken=([^;]+)/)?.[1];
+          assert.ok(Boolean(revokedToken), 'The revoke request did not carry the issued session cookie');
+          const renewal = await context.request.post(origin + '/api/avatar/refresh-token', {
+            data: { refreshToken: revokedToken }, timeout: 30000, maxRedirects: 0
+          });
+          const rejected = await renewal.json();
+          assert.ok(rejected?.result?.isError === true || rejected?.isError === true,
+            'WEB4 accepted a revoked test session');
+          assert.ok(!renewal.headersArray().some(header => header.name.toLowerCase() === 'set-cookie' &&
+            /^refreshToken=[^;]/i.test(header.value)), 'WEB4 issued a replacement session for a revoked token');
           await page.locator('#signout-btn').waitFor({ state: 'hidden' });
           assert.ok(await page.locator('#refresh-btn').isDisabled(), 'Sign-out must disable HyperDrive Refresh');
           assert.equal(await page.locator('#hd-stats .stat').count(), 0, 'Sign-out must clear HyperDrive statistics');
@@ -1427,7 +1439,7 @@ async function run(tls) {
           }
         }
       } finally {
-        await finish(visitor);
+        await finish(visitor, matrix);
       }
     } finally {
       await finish(owner);
