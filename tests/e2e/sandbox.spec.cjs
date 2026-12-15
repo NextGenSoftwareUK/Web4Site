@@ -283,11 +283,26 @@ async function run(tls) {
       error.cqlFailure = { status, code: safeCode };
       return error;
     }
-    async function queryRows(page, endpoint, trigger = "#cql-run") {
+    async function queryRows(page, endpoint, trigger = '#cql-run', retryTransport = false) {
+      let originalRequest;
+      if (retryTransport) {
+        await page.route(origin + endpoint, route => {
+          originalRequest = route.request();
+          return route.abort('failed');
+        }, { times: 1 });
+        await page.locator(trigger).click();
+        await page.locator('#sandbox-retry').waitFor({ state: 'visible' });
+        assert.ok(originalRequest, 'The query did not attempt to reach WEB4');
+      }
       const query = page.waitForResponse(response => response.url() === origin + endpoint
         && response.request().method() === 'POST', { timeout: 125000 });
-      await page.locator(trigger).click();
+      await page.locator(retryTransport ? '#sandbox-retry' : trigger).click();
       const reply = await query;
+      if (originalRequest) {
+        assert.deepEqual(reply.request().postDataJSON(), originalRequest.postDataJSON());
+        assert.equal(await reply.request().headerValue('idempotency-key'),
+          await originalRequest.headerValue('idempotency-key'), 'Query Retry must retain its usage identity');
+      }
       if (reply.status() !== 200) {
         const body = await reply.json().catch(() => null);
         throw cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -1094,7 +1109,7 @@ async function run(tls) {
           assert.deepEqual(unexpectedReads, [], 'SQL Preview must only compile, without executing the query');
         } finally { page.off('request', observe); }
         verifyCopies((await queryRows(page, endpoint, '#cql-run-text')).map(row => row.selected));
-        verifyCopies((await queryRows(page, endpoint)).map(row => row.selected));
+        verifyCopies((await queryRows(page, endpoint, '#cql-run', matrix)).map(row => row.selected));
         await page.locator('[data-tab=failover]').click();
         await page.locator('#fo-ask-copy').click();
         await page.locator('#panel-ask').waitFor({ state: 'visible' });
