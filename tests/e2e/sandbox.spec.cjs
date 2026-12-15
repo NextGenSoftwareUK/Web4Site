@@ -1205,6 +1205,10 @@ async function run(tls) {
             errorCode: result?.errorCode,
           };
           assert.equal(loaded.request().postDataJSON().providerType, provider);
+          assert.equal(loaded.request().postDataJSON().id, routedRecordId);
+          assert.equal(result?.result?.id, routedRecordId);
+          assert.equal(result?.result?.createdByAvatarId, owner.avatarId);
+          assert.equal(result?.result?.isPublic, false);
           assert.equal(loaded.status(), 200, JSON.stringify(observed));
           assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
           assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
@@ -1220,8 +1224,31 @@ async function run(tls) {
       await auditOwnerState(page, 'failover-trace');
       let balancedReads;
       if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
-        await page.locator('#fo-balance').click();
-        await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        const replies = [];
+        const collect = reply => {
+          if (reply.url() === origin + '/api/data/load-holon' && reply.request().method() === 'POST' &&
+              reply.request().postDataJSON()?.loadBalancingStrategy === 'RoundRobin') replies.push(reply);
+        };
+        page.on('response', collect);
+        try {
+          await page.locator('#fo-balance').click();
+          await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        } finally { page.off('response', collect); }
+        assert.equal(replies.length, routingProviders.length);
+        const serving = [];
+        for (const reply of replies) {
+          assert.equal(reply.status(), 200);
+          assert.equal(reply.request().postDataJSON().id, routedRecordId);
+          const result = (await reply.json()).result;
+          assert.equal(result.result.id, routedRecordId);
+          assert.equal(result.result.createdByAvatarId, owner.avatarId);
+          assert.equal(result.result.isPublic, false);
+          const route = JSON.parse(result.metaData.hyperDriveRoute);
+          assert.equal(route.RequestedStrategy, 'RoundRobin');
+          assert.equal(route.Succeeded, true);
+          serving.push(route.ServingProvider);
+        }
+        assert.deepEqual([...serving].sort(), [...routingProviders].sort());
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
         await auditOwnerState(page, 'failover-balanced-reads');
