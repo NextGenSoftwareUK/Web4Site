@@ -63,7 +63,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 2 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -475,6 +475,11 @@ async function run(tls) {
         const payload = await reply.json();
         assert.equal(payload.result?.isError, false, 'Owned revocation reported an error');
         assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
+        if (matrix) {
+          await page.locator('[data-tab=cosmic]').click();
+          assert.equal(await page.locator('#orm-steps button:disabled').count(), 4);
+          assert.equal(await page.locator('#orm-steps details').count(), 0, 'Signed-out view must clear ORM responses');
+        }
       } finally {
         await context.close();
       }
@@ -513,6 +518,7 @@ async function run(tls) {
         await page.locator('#orm-out-' + index + ' .ok').waitFor({ state: 'visible' });
       }
       await page.locator('[data-tab=hyperdrive]').click();
+      return shelfId;
     }
 
     const owner = await session(true);
@@ -745,7 +751,11 @@ async function run(tls) {
       for (const provider of routingProviders) {
         await page.locator('#fo-provider').selectOption(provider);
         try {
-      if (matrix) await assertOrmJourney(owner);
+      if (matrix) {
+        const firstShelf = await assertOrmJourney(owner);
+        assert.match(firstShelf, /^[0-9a-f-]{36}$/i);
+        assert.notEqual(await assertOrmJourney(owner), firstShelf, 'A second bookshelf must resolve to its own record');
+      }
           await page.locator('#fo-offline').click();
           await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
           const visitorFaults = await visitor.page.waitForResponse(reply =>
