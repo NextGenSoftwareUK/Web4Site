@@ -3192,27 +3192,36 @@ function renderOrm(){
 }
 async function runOrm(i){
   const button = $(`orm-run-${i}`);
-  await sandboxWait.run(i === 0 ? 'Saving the bookshelf and its children…' : 'Loading holons…', button, async () => {
+  const identity = session.identity();
+  const parent = orm.parentId;
+  const current = () => !signingOut && jwt && session.identity() === identity && orm.parentId === parent;
+  const stages = ['Saving the bookshelf and its children…', 'Loading the bookshelf and its children…',
+    'Loading books by parent ID…', 'Finding the bookshelf by metadata…'];
+  let request;
+  await sandboxWait.run(stages[i], button, async () => {
+    if (!current()) return;
+    request ??= ORM_STEPS[i].body();
     const steps = [...$('orm-steps').querySelectorAll('button:not([disabled])')];
     for (const control of steps) control.disabled = true;
     try {
-      await executeOrmStep(i);
+      await executeOrmStep(i, request, current);
     } finally {
       for (const control of steps) control.disabled = false;
     }
   }, i === 0);
 }
 
-async function executeOrmStep(i){
+async function executeOrmStep(i, request, current){
   const step = ORM_STEPS[i], out = $(`orm-out-${i}`), t0 = performance.now();
   out.innerHTML = '<p class="note">Running…</p>';
   try {
-    const request = step.body();
     const r = await call('POST', step.path, request);
+    if (!current()) return;
     step.after?.(r, request);
     out.innerHTML = `<p class="note ok">${esc(r.message || 'OK')} · ${Math.round(performance.now() - t0)} ms</p><details open><summary>Response</summary><pre>${esc(JSON.stringify(r.result, null, 2).slice(0, 4000))}</pre></details>`;
     if (step.after) { const keep = out.innerHTML; renderOrm(); $(`orm-out-${i}`).innerHTML = keep; }
   } catch (e) {
+    if (!current()) return;
     out.innerHTML = `<p class="note err">${esc(e.message)}</p>`;
     throw e;
   }
