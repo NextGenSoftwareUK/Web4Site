@@ -2272,7 +2272,7 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
       try {
         await window.cqlPlayground.ready();
         if (!current()) return;
-        const providers = window.cqlPlayground.availablePointLookupProviders(copy.stores);
+        const providers = window.cqlPlayground.availableRoutedLookupProviders(copy.stores);
         if (providers.length !== copy.stores.length || providers.length > 8 ||
             !providers.every(provider => /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(provider) && copy.stores.includes(provider)) ||
             !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(copy.id))
@@ -3178,9 +3178,9 @@ function renderMetrics(metrics, connections, best){
 </script>
 <script src="cql-demo-preparation.js?v=reviewed-polygon-id-snapshot-v1"></script>
 <script src="lossless-metadata.js?v=exact-native-scalars-v1"></script>
-<script src="cql-playground.js?v=owned-route-query-v2"></script>
+<script src="cql-playground.js?v=owned-route-query-v3"></script>
 <script src="local-demo-links.js?v=20261125-public-hide-v1"></script>
-<script src="cql-ask.js?v=owned-route-query-v2"></script>
+<script src="cql-ask.js?v=owned-route-query-v3"></script>
 <script>
 window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => base(), getIdentity: session.identity, ensureAccessToken: session.ensureAccessToken, request: call, wait: sandboxWait, canPrepare: isSandbox,
   onPreparedCopy: (provider, copy) => {
