@@ -211,6 +211,7 @@
     let discovery = null;
     let preparation = null;
     let preparing = false;
+    let compiling = null;
 
     function note(message, error = false) {
       $('cql-note').textContent = message;
@@ -218,7 +219,8 @@
     }
 
     function controls() {
-      const busy = controller !== null || preparing;
+      const busy = controller !== null || preparing || compiling !== null;
+      for (const id of ['cql-compile', 'cql-run-text']) $(id).disabled = busy || discovery !== null || !getToken();
       const ready = sources !== null && endpoint !== '';
       $('cql-load-text-example').disabled = busy || discovery !== null || !getToken() || !ready;
       $('cql-run').disabled = busy || discovery !== null || !getToken() || !ready;
@@ -336,7 +338,7 @@
     }
 
     async function run() {
-      if (controller || preparing || discovery || !getToken() || !endpoint) return;
+      if (controller || preparing || compiling || discovery || !getToken() || !endpoint) return;
       let body;
       let requestPath;
       let timeoutMilliseconds;
@@ -430,6 +432,8 @@
       generation++;
       controller?.abort();
       controller = null;
+      compiling?.abort();
+      compiling = null;
       discovery?.abort(); discovery = null;
       if (force || sessionIdentity !== identity || sessionBase !== base) {
         clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note'));
@@ -495,7 +499,7 @@
     }
 
     async function prepareRecords() {
-      if (preparing || controller || discovery || !preparation || !request || !getToken() || !canPrepare()) return;
+      if (preparing || compiling || controller || discovery || !preparation || !request || !getToken() || !canPrepare()) return;
       const identity = getIdentity(); const base = getBase(); const current = ++generation;
       const isCurrent = () => current === generation && identity === getIdentity() && base === getBase();
       preparing = true; controls();
@@ -600,12 +604,12 @@
     });
 
     // The server owns the SQL-like language: it compiles the text and the page only shows and runs the result.
-    async function compileText(text, parameters = {}) {
-      if (controller || preparing || discovery || !getToken()) throw new Error('Wait for provider discovery before loading a query.');
+    async function compileText(text, parameters, signal) {
       const identity = getIdentity(); const base = getBase();
       const access = await ensureAccessToken();
+      signal.throwIfAborted();
       const response = await fetch(`${base}/api/data/query-cql/sql`, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
+        method: 'POST', redirect: 'error', signal,
         headers: { Accept: 'application/json', 'Content-Type': 'application/json',
           Authorization: 'Bearer ' + access, 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({ query: text, parameters, execute: false })
@@ -631,8 +635,49 @@
     }
 
     async function loadText(text, parameters = {}, isCurrent = () => true) {
-      const compiled = await compileText(text, parameters);
-      if (isCurrent()) showCompiled(compiled);
+      if (compiling || controller || preparing || discovery || !getToken())
+        throw new Error('Wait for the current WEB4 query action to finish before compiling.');
+      const editor = $('cql-text'), parameterInput = $('cql-text-parameters'), mapping = $('cql-virtual-mapping');
+      const initial = [editor.value, parameterInput.value, mapping.value];
+      const pending = new AbortController();
+      compiling = pending;
+      controls();
+      try {
+        const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(120000)]);
+        const compiled = await compileText(text, parameters, signal);
+        if (pending.signal.aborted || !isCurrent()) return false;
+        if ([editor.value, parameterInput.value, mapping.value].some((value, index) => value !== initial[index]))
+          throw new Error('The query, parameters or mapping changed. Preview the current query again.');
+        showCompiled(compiled);
+        return true;
+      } catch (error) {
+        if (pending.signal.aborted || !isCurrent()) return false;
+        throw error;
+      } finally {
+        if (compiling === pending) {
+          compiling = null;
+          controls();
+        }
+      }
+    }
+    for (const [id, execute] of [['cql-compile', false], ['cql-run-text', true]]) {
+      const button = $(id);
+      const activate = async () => {
+        if (button.disabled) return;
+        const done = wait?.start('Compiling the SQL query on WEB4…', activate);
+        try {
+          const parameters = JSON.parse($('cql-text-parameters').value || '{}');
+          if (!parameters || Array.isArray(parameters) || typeof parameters !== 'object')
+            throw new Error('Query parameters must be a JSON object.');
+          const compiled = await loadText($('cql-text').value, parameters);
+          done?.();
+          if (compiled && execute) await run();
+        } catch (error) {
+          note(error.message, true);
+          done?.(error);
+        }
+      };
+      button.addEventListener('click', activate);
     }
     return { syncAuth, ready, loadText, selectedPublicExample, publicQuestionExample,
       clearVirtualMapping: () => clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note')),
