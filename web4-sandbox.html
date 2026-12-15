@@ -2094,7 +2094,7 @@ async function call(method, path, body, options = {}){
     'Authorization':'Bearer ' + token, 'Idempotency-Key':key};
   let response;
   try {
-    response = await sandboxWait.request(`${origin}/api/${path}`, {method, headers, redirect:'error', cache:'no-store',
+    response = await sandboxWait.request(`${origin}/api/${path}`, {method, headers, redirect:'error', cache:'no-store', signal: options.signal,
       body: body ? JSON.stringify(body) : undefined});
   } catch (error) {
     throw new Error(`${error.message}. Request key: ${key}. Outcome unknown; do not repeat a write.`);
@@ -2120,6 +2120,7 @@ let preparedRoutingCopy = null;
 let routedQueryCopy = null;
 let replicaCheck = null;
 function clearRoutedLookup(){
+  replicaCheck?.abort();
   replicaCheck = null;
   routedQueryCopy = null;
   $('fo-query-copy').disabled = true;
@@ -2147,7 +2148,7 @@ function clearRoutingDemo() {
 async function selectRoutingHolon(id, provider, privateOwner = null) {
   if (!isSandbox() || !jwt || !id) return;
   clearRoutedLookup();
-  const check = { id };
+  const check = new AbortController();
   replicaCheck = check;
   const demoIdentity = session.identity();
   holonId = id;
@@ -2173,7 +2174,7 @@ async function selectRoutingHolon(id, provider, privateOwner = null) {
       const start = performance.now();
       try {
         const response = await call('POST', 'data/load-holon', { id, providerType: store,
-          autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false });
+          autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false }, { signal: check.signal });
         const holon = response.result;
         const found = holon?.id === id && (!privateOwner || (holon.isPublic === false &&
           holon.createdByAvatarId?.toLowerCase() === privateOwner));
@@ -2363,77 +2364,115 @@ for (const action of ['offline', 'online']) {
 setInterval(refreshFaults, 5000);
 
 // 3 · Normal load with auto-failover, then show HyperDrive's own failover record
-$('fo-load').addEventListener('click', () => sandboxWait.run('Loading the holon and checking the failover trace…', $('fo-load'), async () => {
-  if (!holonId) return;
-  $('fo-load').disabled = true; setNote($('fo-load-note'), 'Loading…'); $('fo-trace').innerHTML = '';
-  try {
-    // The sandbox counts the requests each offline provider refuses; the change across this load is the evidence.
-    const before = (await call('GET', 'sandbox/refusals')).result || {};
-    const t0 = performance.now();
-    // Start at the provider chosen in step 2, so taking it offline really forces HyperDrive to fail over.
-    const r = await call('POST', 'data/load-holon', {id:holonId, providerType:$('fo-provider').value, autoFailOverMode:'ON', autoLoadBalanceMode:'OFF', setGlobally:false, loadChildren:false});
-    const ms = Math.round(performance.now() - t0);
-    const after = (await call('GET', 'sandbox/refusals')).result || {};
-    setNote($('fo-load-note'), r.result ? `Loaded "${r.result.name}" in ${ms} ms.` : `No copy was found on the provider HyperDrive failed over to (${ms} ms): ${r.message || 'not found'}.`, r.result ? 'ok' : 'err');
-    // These facts belong to this response. Shared "last" diagnostics can describe
-    // another visitor or a request that completed while this load was in flight.
-    const f = r.metaData?.hyperDriveFailoverDiagnostic ? JSON.parse(r.metaData.hyperDriveFailoverDiagnostic) : null;
-    const sel = r.metaData?.hyperDriveRoute ? JSON.parse(r.metaData.hyperDriveRoute) : null;
-    const msgs = r.innerMessages || [];
-    const refused = Object.entries(after).map(([p, n]) => [p, n - (before[p] || 0)]).filter(([, n]) => n > 0);
-    $('fo-trace').innerHTML =
-      (refused.length
-        ? `<p class="note ok" style="font-size:16px">Failover happened: ${refused.map(([p, n]) => `${esc(p)} refused ${n} request(s) because it is offline`).join('; ')}. HyperDrive moved on and still served your holon from another provider.</p>`
-        : '<p class="empty">No offline provider was asked, so no failover was needed. Take a provider offline (step 2) and load again.</p>') +
-      (f ? `<details open><summary>This request's failover</summary><pre>${esc(JSON.stringify(f, null, 2))}</pre></details>` : '') +
-      (sel ? `<details><summary>This request's provider route</summary><pre>${esc(JSON.stringify(sel, null, 2))}</pre></details>` : '') +
-      (msgs.length ? `<details><summary>Messages from the providers tried</summary><pre>${esc(msgs.join('\n'))}</pre></details>` : '');
-    if (!r.result) throw new Error($('fo-load-note').textContent);
-  } catch (e) { setNote($('fo-load-note'), e.message, 'err'); throw e; }
-  finally { $('fo-load').disabled = false; }
-}));
-$('fo-balance').addEventListener('click', () => sandboxWait.run('Reading the holon through HyperDrive round-robin…', $('fo-balance'), async () => {
-  if (!isSandbox() || !holonId || !jwt) return;
+function captureRoutingSelection() {
   const id = holonId;
-  const demoIdentity = session.identity();
+  const checkedReplicas = replicaCheck;
+  const identity = session.identity();
+  if (!id || !checkedReplicas || !isSandbox() || !jwt) return null;
+  return {
+    id, signal: checkedReplicas.signal,
+    current: () => replicaCheck === checkedReplicas && holonId === id && isSandbox() && session.identity() === identity
+  };
+}
+
+$('fo-load').addEventListener('click', () => {
+  const selection = captureRoutingSelection();
+  if (!selection) return;
+  const button = $('fo-load');
+  const note = $('fo-load-note');
+  const trace = $('fo-trace');
+  const provider = $('fo-provider').value;
+  const current = () => selection.current() && $('fo-provider').value === provider;
+  sandboxWait.run('Loading the holon and checking the failover trace…', button, async () => {
+    if (!current()) return;
+    button.disabled = true;
+    setNote(note, 'Loading…');
+    trace.replaceChildren();
+    try {
+      const before = (await call('GET', 'sandbox/refusals', null, { signal: selection.signal })).result || {};
+      if (!current()) return;
+      const started = performance.now();
+      const response = await call('POST', 'data/load-holon', {
+        id: selection.id, providerType: provider, autoFailOverMode: 'ON', autoLoadBalanceMode: 'OFF',
+        setGlobally: false, loadChildren: false
+      }, { signal: selection.signal });
+      if (!current()) return;
+      if (response.result?.id !== selection.id)
+        throw new Error('The load did not return the selected holon. ' + (response.message || ''));
+      const elapsed = Math.round(performance.now() - started);
+      const after = (await call('GET', 'sandbox/refusals', null, { signal: selection.signal })).result || {};
+      if (!current()) return;
+      const failover = JSON.parse(response.metaData?.hyperDriveFailoverDiagnostic || 'null');
+      const route = JSON.parse(response.metaData?.hyperDriveRoute || 'null');
+      const messages = response.innerMessages || [];
+      const moved = route?.Succeeded === true && route.InitialProvider === provider &&
+        routingStores().includes(route.ServingProvider) && route.ServingProvider !== provider;
+      const offline = moved && (failover?.Attempts?.[0]?.ErrorCode === 'HYPERDRIVE_PROVIDER_OFFLINE' ||
+        (after[provider] || 0) > (before[provider] || 0));
+      const summary = moved
+        ? 'Failover happened: ' + provider + (offline ? ' refused the request while offline.' : ' did not serve the request.') +
+          ' ' + route.ServingProvider + ' served your holon.'
+        : 'This response did not report failover. Take a provider offline and load again.';
+      trace.innerHTML = '<p class="' + (moved ? 'note ok' : 'empty') + '">' + esc(summary) + '</p>' +
+        (failover ? '<details open><summary>This request’s failover</summary><pre>' + esc(JSON.stringify(failover, null, 2)) + '</pre></details>' : '') +
+        (route ? '<details><summary>This request’s provider route</summary><pre>' + esc(JSON.stringify(route, null, 2)) + '</pre></details>' : '') +
+        (messages.length ? '<details><summary>Messages from the providers tried</summary><pre>' + esc(messages.join('\n')) + '</pre></details>' : '');
+      setNote(note, 'Loaded "' + response.result.name + '" in ' + elapsed + ' ms.', 'ok');
+    } catch (error) {
+      if (current()) {
+        setNote(note, error.message, 'err');
+        throw error;
+      }
+    } finally {
+      if (selection.current()) button.disabled = false;
+    }
+  });
+});
+
+$('fo-balance').addEventListener('click', () => {
+  const selection = captureRoutingSelection();
   const stores = routingStores();
-  const current = () => holonId === id && isSandbox() && session.identity() === demoIdentity;
+  if (!selection || stores.length < 2) return;
   const button = $('fo-balance');
   const output = $('fo-balance-results');
   const note = $('fo-balance-note');
-  button.disabled = true;
-  output.replaceChildren();
-  setNote(note, 'Reading from the sandbox providers…');
-  try {
-    const routes = [];
-    for (let i = 0; i < stores.length; i++) {
-      if (!current()) return;
-      const result = await call('POST', 'data/load-holon', {
-        id, providerType: 'Default', autoLoadBalanceMode: 'ON', loadBalancingStrategy: 'RoundRobin',
-        autoFailOverMode: 'OFF', autoReplicationMode: 'OFF', setGlobally: false, loadChildren: false
-      });
-      const route = JSON.parse(result.metaData?.hyperDriveRoute || 'null');
-      if (result.result?.id !== id || !route?.Succeeded || route.RequestedStrategy !== 'RoundRobin'
-          || !stores.includes(route.ServingProvider)) {
-        throw new Error('The API did not report a matching round-robin provider decision.');
+  sandboxWait.run('Reading the holon through HyperDrive round-robin…', button, async () => {
+    if (!selection.current()) return;
+    button.disabled = true;
+    output.replaceChildren();
+    setNote(note, 'Reading from the sandbox providers…');
+    try {
+      const routes = [];
+      for (let i = 0; i < stores.length; i++) {
+        const result = await call('POST', 'data/load-holon', {
+          id: selection.id, providerType: 'Default', autoLoadBalanceMode: 'ON', loadBalancingStrategy: 'RoundRobin',
+          autoFailOverMode: 'OFF', autoReplicationMode: 'OFF', setGlobally: false, loadChildren: false
+        }, { signal: selection.signal });
+        if (!selection.current()) return;
+        const route = JSON.parse(result.metaData?.hyperDriveRoute || 'null');
+        if (result.result?.id !== selection.id || !route?.Succeeded || route.RequestedStrategy !== 'RoundRobin'
+            || !stores.includes(route.ServingProvider)) {
+          throw new Error('The API did not report a matching round-robin provider decision.');
+        }
+        routes.push(route.ServingProvider);
       }
-      routes.push(route.ServingProvider);
+      output.innerHTML = '<table><thead><tr><th>Read</th><th>Serving provider</th></tr></thead><tbody>'
+        + routes.map((provider, index) => '<tr><td>' + (index + 1) + '</td><td>' + esc(provider) + '</td></tr>').join('')
+        + '</tbody></table>';
+      const total = new Set(routes).size;
+      const summary = total + ' of ' + stores.length + ' sandbox providers served these reads.';
+      if (total !== stores.length) throw new Error(summary);
+      setNote(note, summary, 'ok');
+    } catch (error) {
+      if (selection.current()) {
+        setNote(note, 'Could not verify balanced reads: ' + error.message, 'err');
+        throw error;
+      }
+    } finally {
+      if (selection.current()) button.disabled = false;
     }
-    if (!current()) return;
-    output.innerHTML = '<table><thead><tr><th>Read</th><th>Serving provider</th></tr></thead><tbody>'
-      + routes.map((provider, index) => '<tr><td>' + (index + 1) + '</td><td>' + esc(provider) + '</td></tr>').join('')
-      + '</tbody></table>';
-    const total = new Set(routes).size;
-    setNote(note, total + ' of ' + stores.length + ' sandbox providers served these reads.', total === stores.length ? 'ok' : 'err');
-  } catch (error) {
-    if (current()) {
-      setNote(note, 'Could not verify balanced reads: ' + error.message, 'err');
-      throw error;
-    }
-  } finally {
-    if (current()) button.disabled = false;
-  }
-}));
+  });
+});
 
 // Import Your Data · native records → holons (MongoDB reader, shared OASIS mapping)
 const native = () => $('im-provider').value;
