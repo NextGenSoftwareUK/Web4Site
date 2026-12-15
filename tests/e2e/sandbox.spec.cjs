@@ -582,6 +582,11 @@ async function run(tls) {
         await page.getByLabel('Import my own database').check();
         const reply = await listed;
         assert.ok(reply.ok(), 'WEB4 could not list saved import connections');
+        const list = await reply.json();
+        assert.equal(list.isError, false);
+        assert.ok(Array.isArray(list.result));
+        await page.waitForFunction(() => !document.querySelector('#im-saved').disabled);
+        return list.result;
       }
       const option = ownerPage.locator('#im-saved option').filter({ hasText: name });
       await open(ownerPage);
@@ -595,7 +600,7 @@ async function run(tls) {
       assert.equal((await save.json()).isError, false);
       await ownerPage.waitForFunction(value => document.querySelector('#im-saved').value === value, name);
       assert.equal(await option.count(), 1);
-      await open(visitorPage);
+      assert.ok(!(await open(visitorPage)).includes(name), 'The visitor API response exposed the owner’s connection');
       assert.equal(await visitorPage.locator('#im-saved option').filter({ hasText: name }).count(), 0);
       const removed = ownerPage.waitForResponse(response => response.url() === path && response.request().method() === 'DELETE');
       await ownerPage.locator('#im-delete-conn').click();
@@ -603,7 +608,7 @@ async function run(tls) {
       assert.ok(deletion.ok(), 'WEB4 could not delete the owned connection');
       assert.equal((await deletion.json()).isError, false);
       await option.waitFor({ state: 'detached' });
-      await ownerPage.locator('#im-saved-note.ok').getByText("Deleted '" + name + "'.", { exact: true }).waitFor();
+      await ownerPage.locator('#im-saved-note.ok').filter({ hasText: "Deleted '" + name + "'." }).waitFor();
     }
 
     async function assertOrmJourney({ page }) {
