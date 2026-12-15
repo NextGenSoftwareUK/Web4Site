@@ -1,55 +1,49 @@
-"""Build one self-contained review page from the matrix screenshot artifacts."""
-import base64
-from collections import defaultdict
+"""Build the WEB4 review gallery from the approved Playwright baselines."""
+import argparse
 from html import escape
 from pathlib import Path
-import sys
+import re
 
 
-if len(sys.argv) != 3 or sys.argv[1] != "--approved-matrix":
-    raise SystemExit("Usage: build_review_gallery.py --approved-matrix CAPTURE_ROOT")
-root = Path(sys.argv[2])
-target = Path(__file__).resolve().parent / "gallery" / "index.html"
-expected = {engine + "-" + size for engine in ("chromium", "firefox", "webkit")
-            for size in ("desktop", "ipad", "pixel7")}
-directories = {p.name for p in root.iterdir() if p.is_dir()}
-if directories != expected:
-    raise SystemExit("An approved gallery requires the nine exact browser and viewport folders")
-expected_screens = {"hyperdrive", "cql", "failover", "import", "cosmic", "ask"}
-for directory in root.iterdir():
-    if not directory.is_dir():
-        continue
-    if {p.stem for p in directory.glob("*.png")} != expected_screens:
-        raise SystemExit(f"Incomplete screenshot set for {directory.name}")
-    findings = directory / "visual-findings.txt"
-    if findings.is_file() and findings.read_text(encoding="utf-8").strip():
-        raise SystemExit(f"Unresolved visual findings for {directory.name}")
-screens = defaultdict(list)
-findings = []
-for artifact in sorted(root.iterdir()):
-    if not artifact.is_dir():
-        continue
-    for png in sorted(artifact.glob("*.png")):
-        screens[png.stem].append((artifact.name, base64.b64encode(png.read_bytes()).decode("ascii")))
-    report = artifact / "visual-findings.txt"
-    if report.is_file() and report.stat().st_size:
-        findings.append((artifact.name, report.read_text(encoding="utf-8")))
-parts = ['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-         '<title>Sandbox screenshot review</title><style>body{font:16px/1.5 system-ui;margin:24px} section{display:grid;'
-         'grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px} figure{margin:0;padding:12px;'
-         'border:1px solid #bbb} img{max-width:100%;height:auto} pre{white-space:pre-wrap}</style>',
-         '<h1>Sandbox screenshot review</h1>']
-if not screens:
-    parts.append('<p>No screenshots were collected. Inspect the matrix jobs for setup or backend failures.</p>')
-for screen, images in sorted(screens.items()):
-    parts.append(f'<h2>{escape(screen)}</h2><section aria-label="{escape(screen)} screenshots">')
-    for label, image in images:
-        parts.append(f'<figure><figcaption>{escape(label)}</figcaption><img alt="{escape(screen)} on {escape(label)}" '
-                     f'src="data:image/png;base64,{image}"></figure>')
-    parts.append('</section>')
-if findings:
-    parts.append('<h2>Layout, accessibility and baseline findings</h2>')
-    for label, report in findings:
-        parts.append(f'<h3>{escape(label)}</h3><pre>{escape(report)}</pre>')
-parts.append('</html>')
-target.write_text('\n'.join(parts), encoding='utf-8')
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("scenario", help="Playwright scenario used in the approved run")
+    parser.add_argument("run_id", help="Approved OASIS Actions run ID")
+    args = parser.parse_args()
+    if not re.fullmatch(r"[a-z0-9-]+", args.scenario) or not re.fullmatch(r"[1-9][0-9]*", args.run_id):
+        parser.error("Provide the exact scenario and a numeric Actions run ID")
+
+    root = Path(__file__).resolve().parent
+    scopes = [f"{engine}-{size}" for engine in ("chromium", "firefox", "webkit")
+              for size in ("desktop", "ipad", "pixel7")]
+    screens = {"hyperdrive": "HyperDrive Live", "cql": "CQL Playground",
+               "failover": "Failover & Replication", "import": "Import Your Data",
+               "cosmic": "COSMIC ORM", "ask": "Ask Your Data"}
+    for scope in scopes:
+        directory = root / "__screenshots__" / f"{args.scenario}-{scope}"
+        if {image.stem for image in directory.glob("*.png")} != set(screens):
+            parser.error(f"Incomplete approved baseline set in {directory.name}")
+
+    run_url = f"https://github.com/NextGenSoftwareUK/OASIS/actions/runs/{args.run_id}"
+    parts = ["<!doctype html>", '<html lang="en">', '<meta charset="utf-8">',
+             '<meta name="viewport" content="width=device-width,initial-scale=1">',
+             "<title>WEB4 sandbox screenshot review</title>",
+             "<style>body{font:16px/1.5 system-ui;margin:24px} section{display:grid;"
+             "grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px} "
+             "figure{margin:0;padding:12px;border:1px solid #bbb} img{max-width:100%;height:auto}</style>",
+             "<h1>WEB4 sandbox screenshot review</h1>",
+             f'<p><a href="{run_url}">Approved CI run {args.run_id}</a></p>']
+    for key, screen in screens.items():
+        label = escape(screen)
+        parts.append(f'<h2>{label}</h2><section aria-label="{label} screenshots">')
+        for scope in scopes:
+            image = f"../__screenshots__/{args.scenario}-{scope}/{key}.png"
+            parts.append(f'<figure><figcaption>{scope}</figcaption><img loading="lazy" '
+                         f'alt="{label} on {scope}" src="{image}"></figure>')
+        parts.append("</section>")
+    parts.append("</html>")
+    (root / "gallery" / "index.html").write_text("\n".join(parts) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
