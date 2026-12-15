@@ -337,22 +337,30 @@
         'Copies and selection details are available in the full response below.');
     }
 
-    async function run() {
+    async function run(retry) {
       if (controller || preparing || compiling || discovery || !getToken() || !endpoint) return;
+      const identity = getIdentity();
+      const base = getBase();
+      const requestText = $('cql-request').value;
+      const mapping = $('cql-virtual-mapping')?.value;
+      if (retry && (retry.identity !== identity || retry.base !== base || retry.endpoint !== endpoint ||
+          retry.requestText !== requestText || retry.mapping !== mapping)) {
+        note('The query or session changed. Select Run to start a new request.', true);
+        return;
+      }
       let body;
       let requestPath;
       let timeoutMilliseconds;
       try {
-        ({path: requestPath, body} = withVirtualMapping(parse($('cql-request').value), endpoint, $('cql-virtual-mapping')?.value));
+        ({path: requestPath, body} = withVirtualMapping(parse(requestText), endpoint, mapping));
         timeoutMilliseconds = requestTimeout(body);
       }
       catch (error) { note(error.message, true); return; }
 
       const scalarAlias = namedScalar?.request === $('cql-request').value ? namedScalar.alias : undefined;
-      const identity = getIdentity();
-      const base = getBase();
       const current = ++generation;
-      const requestKey = crypto.randomUUID();
+      const requestKey = retry?.requestKey ?? crypto.randomUUID();
+      const retryRequest = { identity, base, endpoint, requestText, mapping, requestKey };
       $('cql-operation').textContent = `Idempotency-Key: ${requestKey}\nOperation ID: awaiting API response`;
       const pending = new AbortController();
       controller = pending;
@@ -361,7 +369,7 @@
       controls();
       $('cql-results').replaceChildren();
       $('cql-response').textContent = '';
-      const done = wait?.start('Executing the CQL query on WEB4…', run);
+      const done = wait?.start('Executing the CQL query on WEB4…', () => run(retryRequest));
       note('Executing on WEB4…');
       try {
         const token = await ensureAccessToken();
@@ -530,7 +538,7 @@
     $('cql-provider').addEventListener('change', chooseProvider);
     $('cql-preset').addEventListener('change', loadPreset);
     $('cql-reset').addEventListener('click', loadPreset);
-    $('cql-run').addEventListener('click', run);
+    $('cql-run').addEventListener('click', () => run());
     $('cql-cancel').addEventListener('click', () => controller?.abort());
     $('cql-refresh').addEventListener('click', () => syncAuth(true));
     for (const [key, example] of Object.entries(localOraclePresets))
