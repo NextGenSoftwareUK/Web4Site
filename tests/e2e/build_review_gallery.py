@@ -6,8 +6,24 @@ from pathlib import Path
 import sys
 
 
-root = Path(sys.argv[1])
-target = Path(sys.argv[2])
+if len(sys.argv) != 3 or sys.argv[1] != "--approved-matrix":
+    raise SystemExit("Usage: build_review_gallery.py --approved-matrix CAPTURE_ROOT")
+root = Path(sys.argv[2])
+target = Path(__file__).resolve().parent / "gallery" / "index.html"
+expected = {engine + "-" + size for engine in ("chromium", "firefox", "webkit")
+            for size in ("desktop", "ipad", "pixel7")}
+directories = {p.name for p in root.iterdir() if p.is_dir()}
+if directories != expected:
+    raise SystemExit("An approved gallery requires the nine exact browser and viewport folders")
+expected_screens = {"hyperdrive", "cql", "failover", "import", "cosmic", "ask"}
+for directory in root.iterdir():
+    if not directory.is_dir():
+        continue
+    if {p.stem for p in directory.glob("*.png")} != expected_screens:
+        raise SystemExit(f"Incomplete screenshot set for {directory.name}")
+    findings = directory / "visual-findings.txt"
+    if findings.is_file() and findings.read_text(encoding="utf-8").strip():
+        raise SystemExit(f"Unresolved visual findings for {directory.name}")
 screens = defaultdict(list)
 findings = []
 for artifact in sorted(root.iterdir()):
