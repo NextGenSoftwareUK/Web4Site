@@ -588,7 +588,9 @@ async function run(tls) {
       assert.equal(bridge.hostname, '127.0.0.1');
       const catalogue = await page.evaluate(() => call('GET', 'data/query-cql/providers'));
       assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
-      const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
+      const sourceRoot = process.env.OASIS_SANDBOX_API_SOURCE_ROOT;
+      assert.ok(sourceRoot && path.isAbsolute(sourceRoot), 'Use the pinned WEB4 API source checkout');
+      const webApi = path.join(sourceRoot, 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
       const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
       const compiled = compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
       assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
