@@ -266,17 +266,17 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
     <p class="note" id="auth-note">On the sandbox, a demo session creates a throwaway avatar for you: no account needed. On production or dev, sign in with your own avatar. Your password goes only to the WEB4 API and is never stored. The session token lives only in this page's memory. No avatar yet? <a href="https://oportal.oasisomniverse.one" target="_blank" rel="noopener">Create one in the OPORTAL</a>.</p>
   </section>
 
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="hyperdrive" role="tab">HyperDrive Live</button>
-    <button class="tab" data-tab="cql" role="tab">CQL Playground</button>
-    <button class="tab" data-tab="failover" role="tab">Failover &amp; Replication</button>
-    <button class="tab" data-tab="import" role="tab">Import Your Data</button>
-    <button class="tab" data-tab="cosmic" role="tab">COSMIC ORM</button>
-    <button class="tab" data-tab="ask" role="tab">Ask Your Data</button>
+  <div class="tabs" role="tablist" aria-label="WEB4 sandbox screens">
+    <button class="tab active" data-tab="hyperdrive" id="tab-hyperdrive" role="tab" aria-controls="panel-hyperdrive" aria-selected="true" tabindex="0">HyperDrive Live</button>
+    <button class="tab" data-tab="cql" id="tab-cql" role="tab" aria-controls="panel-cql" aria-selected="false" tabindex="-1">CQL Playground</button>
+    <button class="tab" data-tab="failover" id="tab-failover" role="tab" aria-controls="panel-failover" aria-selected="false" tabindex="-1">Failover &amp; Replication</button>
+    <button class="tab" data-tab="import" id="tab-import" role="tab" aria-controls="panel-import" aria-selected="false" tabindex="-1">Import Your Data</button>
+    <button class="tab" data-tab="cosmic" id="tab-cosmic" role="tab" aria-controls="panel-cosmic" aria-selected="false" tabindex="-1">COSMIC ORM</button>
+    <button class="tab" data-tab="ask" id="tab-ask" role="tab" aria-controls="panel-ask" aria-selected="false" tabindex="-1">Ask Your Data</button>
   </div>
 
   <!-- HyperDrive Live -->
-  <section class="panel active" id="panel-hyperdrive">
+  <section class="panel active" id="panel-hyperdrive" role="tabpanel" aria-labelledby="tab-hyperdrive">
     <div class="card">
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">HyperDrive status</h2>
@@ -307,7 +307,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
     </div>
   </section>
 
-  <section class="panel" id="panel-cql">
+  <section class="panel" id="panel-cql" role="tabpanel" aria-labelledby="tab-cql" hidden>
     <div class="card">
       <h2>1 · Choose a CQL query</h2>
       <p>Query your visible holons and configured public records through the same WEB4 API: MongoDB, SQLite, Neo4j, ActivityPub, IPFS, SOLID, AWS S3 metadata, Azure Blob properties and Solana account metadata. The provider list shows what is ready on this host.</p>
@@ -1836,7 +1836,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/afc28859741df37772fb1a83083f76479eb9e91f/Docs/WIP/COSMIC%20ORM/OPENVINO_CQL_MVP.md" target="_blank" rel="noopener noreferrer">Query scope and setup</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9c20d06ad6326d31e564c3c150b72a68e25da070/Providers/Other/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS/OpenVinoVersionQuerySource.cs" target="_blank" rel="noopener noreferrer">C# query source</a></p>
     </div>
   </section>
-  <section class="panel" id="panel-failover">
+  <section class="panel" id="panel-failover" role="tabpanel" aria-labelledby="tab-failover" hidden>
     <div class="card">
       <h2>1 · Save once, stored everywhere</h2>
       <p class="note" style="margin:0 0 12px">Save a holon with auto-replication on. WEB4 writes it to every provider in the replication list, then reads it back from each one separately.</p>
@@ -1887,7 +1887,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <div class="table-wrap" id="fo-balance-results"></div>
     </div>
   </section>
-  <section class="panel" id="panel-import">
+  <section class="panel" id="panel-import" role="tabpanel" aria-labelledby="tab-import" hidden>
     <div class="card">
       <h2>1 · Data from an app that has never heard of OASIS</h2>
       <div class="row" role="group" aria-label="Where the data lives">
@@ -1958,14 +1958,14 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <div class="table-wrap" id="im-copies"></div>
     </div>
   </section>
-  <section class="panel" id="panel-cosmic">
+  <section class="panel" id="panel-cosmic" role="tabpanel" aria-labelledby="tab-cosmic" hidden>
     <div class="card">
       <h2>One object model, any database</h2>
       <p class="note" style="margin:0 0 12px">COSMIC ORM works with holons: objects with children, metadata and identity that HyperDrive stores on any provider. Each step shows the C# SDK call and the equivalent WEB4 HTTP request. <b>Run</b> sends the HTTP request live, as your demo avatar, and shows the real response.</p>
       <div id="orm-steps"></div>
     </div>
   </section>
-  <section class="panel" id="panel-ask">
+  <section class="panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
     <div class="card">
       <h2>Ask Your Data</h2>
       <p>WEB6 drafts a read-only query from your question. Review it before running it on WEB4 Development.</p>
@@ -1996,7 +1996,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
 </footer>
 
 <script src="web4-session.js?v=sandbox-routing-cohort-v1"></script>
-<script src="web4-tabs.js?v=provider-card-links-v1"></script>
+<script src="web4-tabs.js?v=keyboard-tabs-v2"></script>
 <script>
 const $ = id => document.getElementById(id);
 let jwt = null;
