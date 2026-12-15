@@ -878,7 +878,33 @@ async function run(tls) {
         };
         await page.locator('#fo-query-copy').click();
         await page.locator('#panel-cql').waitFor({ state: 'visible' });
-        assert.ok((await page.locator('#cql-text').inputValue()).includes(routedRecordId));
+        const selectedSql = await page.locator('#cql-text').inputValue();
+        assert.ok(selectedSql.includes(routedRecordId));
+        const previewUrl = origin + '/api/data/query-cql/sql';
+        let releasePreview;
+        const pendingPreview = new Promise(resolve => { releasePreview = resolve; });
+        await page.route(previewUrl, async route => { await pendingPreview; await route.continue(); }, { times: 1 });
+        const previewReply = page.waitForResponse(response => response.url() === previewUrl &&
+          response.request().method() === 'POST', { timeout: 125000 });
+        const previewButton = page.locator('#cql-compile');
+        const runButton = page.locator('#cql-run-text');
+        const unexpectedReads = [];
+        const observe = request => { if (request.url() === origin + endpoint) unexpectedReads.push(request.method()); };
+        page.on('request', observe);
+        try {
+          try {
+            await previewButton.click();
+            await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+            assert.match(await page.locator('#sandbox-wait-message').innerText(), /Compiling the SQL/);
+            assert.ok(await previewButton.isDisabled() && await runButton.isDisabled(),
+              'Both SQL actions must be disabled while the real compiler is pending');
+          } finally { releasePreview(); }
+          const preview = await previewReply;
+          assert.ok(preview.ok(), 'WEB4 SQL Preview failed');
+          assert.deepEqual(preview.request().postDataJSON(), { query: selectedSql, parameters: {}, execute: false });
+          await page.waitForFunction(() => !document.querySelector('#cql-compile').disabled);
+          assert.deepEqual(unexpectedReads, [], 'SQL Preview must only compile, without executing the query');
+        } finally { page.off('request', observe); }
         verifyCopies((await queryRows(page, endpoint, '#cql-run-text')).map(row => row.selected));
         verifyCopies((await queryRows(page, endpoint)).map(row => row.selected));
         await page.locator('[data-tab=failover]').click();
