@@ -226,6 +226,16 @@ async function run(tls) {
           await delay(10500);
           assert.equal(automaticRequests, 1, 'Unchecking auto-refresh must stop further status requests');
         } finally { await page.unroute(statusUrl); }
+        const first = page.getByRole('tab', { name: 'HyperDrive Live' });
+        await first.focus();
+        for (const [key, target] of [['ArrowLeft', 'ask'], ['Home', 'hyperdrive'], ['ArrowRight', 'cql'], ['End', 'ask']]) {
+          await page.keyboard.press(key);
+          const selected = page.locator('#tab-' + target);
+          assert.equal(await selected.getAttribute('aria-selected'), 'true');
+          assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-' + target);
+          await page.locator('#panel-' + target).waitFor({ state: 'visible' });
+        }
+        await page.keyboard.press('Home');
         const screens = ['hyperdrive', 'cql', 'failover', 'import', 'cosmic', 'ask'];
         assert.deepEqual((await page.getByRole('tab').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab))).sort(), [...screens].sort());
         for (const name of screens) {
