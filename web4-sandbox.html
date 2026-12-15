@@ -287,7 +287,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
         </div>
       </div>
       <p class="note" id="hd-note">Sign in to load live HyperDrive state.</p>
-      <div class="grid" id="hd-stats" style="margin-top:14px"></div>
+      <div class="grid" id="hd-stats" style="margin-top:var(--space-16)"></div>
     </div>
 
     <div class="card">
@@ -297,13 +297,13 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
 
     <div class="card">
       <h2>Load balancing: provider performance</h2>
-      <p class="note" style="margin:0 0 10px">Live metrics HyperDrive uses to pick providers. <span id="best-note"></span></p>
+      <p class="note" style="margin:0 0 var(--space-12)">Live metrics HyperDrive uses to pick providers. <span id="best-note"></span></p>
       <div class="table-wrap" id="hd-metrics"><p class="empty">No data yet.</p></div>
     </div>
 
     <div class="card">
       <h2>Latest HyperDrive decisions</h2>
-      <p class="note" style="margin:0 0 10px">The most recent provider selection, failover and replication, as reported by the API.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">The most recent provider selection, failover and replication, as reported by the API.</p>
       <div id="hd-diag"><p class="empty">No data yet.</p></div>
     </div>
   </section>
@@ -314,12 +314,12 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
       <p>Query your visible holons and configured public records through the same WEB4 API: MongoDB, SQLite, Neo4j, ActivityPub, IPFS, SOLID, AWS S3 metadata, Azure Blob properties and Solana account metadata. The provider list shows what is ready on this host.</p>
       <p class="note">Jump to a walkthrough: <a href="#cql-eosio-catalogue">EOSIO / Vaulta</a> · <a href="#cql-solid-catalogue">SOLID</a> · <a href="#cql-ton-catalogue">TON</a> · <a href="#cql-hedera-catalogue">Hedera</a>.</p>
       <p class="note">Start a demo session above, choose an available provider and example, then run it. Public-source examples read existing records. For your own holons, save records in the COSMIC ORM or Failover tabs first. Empty results are shown honestly; no sample rows are substituted.</p>
-      <div class="row" style="margin-top:16px">
+      <div class="row" style="margin-top:var(--space-16)">
         <label>Example <select id="cql-preset"></select></label>
         <label>Provider <select id="cql-provider"></select></label>
         <button id="cql-reset" class="ghost">RESET EXAMPLE</button>
       </div>
-      <div class="row" style="margin-top:16px"><button id="cql-refresh" class="ghost" disabled>REFRESH PROVIDERS</button></div>
+      <div class="row" style="margin-top:var(--space-16)"><button id="cql-refresh" class="ghost" disabled>REFRESH PROVIDERS</button></div>
       <p class="note" id="cql-sources" role="status" aria-live="polite">Sign in to load the providers available on this WEB4 node. Local developer demos are linked separately below.</p>
       <div id="cql-prepare-panel" hidden>
         <button id="cql-prepare" disabled>PREPARE MY MONGO RECORDS</button>
@@ -330,7 +330,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
 
     <div class="card">
       <h2>2 · Read and edit the request</h2>
-      <p class="mono" id="cql-endpoint" style="margin-bottom:12px"></p>
+      <p class="mono" id="cql-endpoint" style="margin-bottom:var(--space-12)"></p>
       <details id="cql-text-editor" open>
         <summary>Write a SQL-like CQL query</summary>
         <p>On MongoDB, SQLite and Neo4j, select computed text lengths with <code>SELECT Name, LENGTH(Name) AS Units FROM MongoDBOASIS ORDER BY Units DESC LIMIT 10</code>. Count different lengths with <code>SELECT COUNT(DISTINCT LENGTH(Name)) FROM MongoDBOASIS</code>, or use <code>SUM(LENGTH(Name))</code>, <code>AVG(LENGTH(Name))</code>, <code>MIN(LENGTH(Name))</code> and <code>MAX(LENGTH(Name))</code> as the single selected aggregate. For string metadata, use <code>LENGTH(CAST(metadata.label AS STRING))</code> on stored Holons or a saved mapping. LENGTH counts UTF-16 units; missing or null text remains null.</p>
@@ -582,9 +582,9 @@ WHERE LENGTH(metadata.name) &gt; 0
 ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
         </details>
       <label for="cql-request">JSON query description</label>
-      <textarea id="cql-request" spellcheck="false" rows="20" style="display:block;width:100%;margin:10px 0 16px;padding:16px;background:var(--bg-card2);color:var(--text);border:1px solid var(--line);border-radius:10px;font:13px/1.8 'Share Tech Mono',monospace;tab-size:2" aria-describedby="cql-help"></textarea>
+      <textarea id="cql-request" spellcheck="false" rows="20" style="display:block;width:100%;margin:var(--space-12) 0 var(--space-16);padding:var(--space-16);background:var(--bg-card2);color:var(--text);border:1px solid var(--line);border-radius:10px;font:13px/1.8 'Share Tech Mono',monospace;tab-size:2" aria-describedby="cql-help"></textarea>
       <p class="note" id="cql-help">filters are combined with AND. anyOf adds an OR group. In selects an array of exact values. metadataPath selects a metadata key. skip and take page the results. This editor accepts JSON, not executable C#, SQL or Cypher. The server checks permissions, bounds and provider capabilities.</p>
-      <div class="row" style="margin-top:16px">
+      <div class="row" style="margin-top:var(--space-16)">
         <button id="cql-run" disabled>RUN QUERY</button>
         <button id="cql-cancel" class="ghost" disabled>CANCEL</button>
       </div>
@@ -596,9 +596,9 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
     <div class="card">
       <h2>3 · Inspect the real result</h2>
       <div id="cql-results" class="table-wrap"></div>
-      <details style="margin-top:16px" open>
+      <details style="margin-top:var(--space-16)" open>
         <summary>Full API response · includes federation provenance and errors</summary>
-        <pre id="cql-response" style="margin-top:12px;line-height:1.8;max-height:480px"></pre>
+        <pre id="cql-response" style="margin-top:var(--space-12);line-height:1.8;max-height:480px"></pre>
       </details>
       <p class="note">Federation preserves provider copies. Seeing the same ID on several providers does not prove a globally atomic snapshot or causal agreement.</p>
     </div>
@@ -606,7 +606,7 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <h2>4 · Oracle + Mongo local demo</h2>
       <p>Run the same content filter on both native databases and inspect each provider's copies.</p>
       <p class="note">This opens your local demo in a separate tab. It uses synthetic demo records and does not receive your sandbox sign-in. Oracle is not connected to the hosted sandbox.</p>
-      <div class="row" style="margin-top:16px">
+      <div class="row" style="margin-top:var(--space-16)">
         <label>Local example <select id="cql-oracle-preset"></select></label>
         <a id="cql-oracle-open" href="http://127.0.0.1:5090/?preset=name" target="_blank" rel="noopener noreferrer">OPEN LOCAL QUERY ↗</a>
       </div>
@@ -617,20 +617,20 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <p>Select several native records with a CQL metadata membership filter, then inspect copies from both providers.</p>
       <p>Use CQL Playground above for providers marked ready on this host. Optional <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Examples/CosmicCqlDemo/README.md" target="_blank" rel="noopener noreferrer">C# and HTTP examples ↗</a> are available alongside the local launchers below.</p>
       <p class="note">These local demos support bounded native-key queries. General content searches and full query parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>IPFS + MongoDB · encrypted records selected by CID</summary>
         <p>Three selected IPFS records plus two MongoDB records: five physical copies.</p>
       </details>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary id="cql-solid-catalogue">SOLID + MongoDB · encrypted Pod records selected by resource key</summary>
         <p>Three selected Pod records plus two MongoDB records: five physical copies.</p>
         <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Examples/CosmicCqlDemo/SolidPointWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# resource-selection example ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/SOLID_CQL_HOST_CONFIGURATION.md" target="_blank" rel="noopener noreferrer">HTTP example and host guide ↗</a></p>
       </details>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>ActivityPub + MongoDB · existing public Mastodon statuses</summary>
         <p>Three public statuses selected by status ID plus two MongoDB records: five physical copies. No posts or accounts are created.</p>
       </details>
-      <p style="margin-top:24px">These local launcher commands use the <a href="https://github.com/NextGenSoftwareUK/OASIS/tree/237403a75b6983e013141cf7ba44bf66858abafd/Examples/CosmicCqlDemo" target="_blank" rel="noopener noreferrer">preserved local-demo source revision ↗</a> and require its configured native services. Run from the matching checkout. They share port5088, so start only one at a time. The hosted playground needs no local services.</p>
+      <p style="margin-top:var(--space-24)">These local launcher commands use the <a href="https://github.com/NextGenSoftwareUK/OASIS/tree/237403a75b6983e013141cf7ba44bf66858abafd/Examples/CosmicCqlDemo" target="_blank" rel="noopener noreferrer">preserved local-demo source revision ↗</a> and require its configured native services. Run from the matching checkout. They share port5088, so start only one at a time. The hosted playground needs no local services.</p>
       <p><a href="http://127.0.0.1:5088/" target="_blank" rel="noopener noreferrer">OPEN LOCAL PROTOCOL DEMO ↗</a></p>
       <p>Keep all three records selected and click <strong>Run Mongo + protocol query</strong>. Uncheck one record to demonstrate a smaller filtered set.</p>
       <p class="note">Finish with POST /demo/shutdown on the local host and let the runner exit for owned fixture cleanup. Closing the tab does not stop it. IPFS immutable blocks remain retained; existing public statuses stay unchanged.</p>
@@ -641,7 +641,7 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <p>Choose the Solana + Mongo federation example, prepare your two private Mongo records, then run it. The full query returns five physical rows (three Solana and two Mongo); the subset returns four. Other visitors can read the public accounts but cannot read your private copies.</p>
       <p class="note">The source is a bounded account catalogue, not arbitrary chain search or transaction history. The public browser presets, hosted HTTP query, isolation and replica checks have passed.</p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/SOLANA_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Solana CQL guide and HTTP requests ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/d4cde8226/Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# example ↗</a></p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Historical local indexed-holon demo — unavailable</summary>
         <p>The older MongoDB + Solana coffee-record demo requires its original local validator history and SQLite index. Part of that ledger history is missing and no backup is known. It is not a ready launcher. Use the hosted public-account examples above.</p>
       </details>
@@ -650,7 +650,7 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <h2>7 · AWS DynamoDB Local + MongoDB</h2>
       <p>Select records by ID through one CQL query and inspect copies from both providers. All returns five physical copies: three AWS records and two MongoDB records. The subset returns four: two from each provider.</p>
       <p class="note">This uses the AWSOASIS adapter against DynamoDB Local. Hosted AWS, general metadata/text filters and full query parity remain separate work. Reads do not claim a distributed snapshot. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5096/" target="_blank" rel="noopener noreferrer">OPEN AWS + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5096/" target="_blank" rel="noopener noreferrer">OPEN AWS + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Inspect the provider beside each returned copy.</p>
       <p class="note">Finish with the local page's stop button and wait for the runner to exit. The owned Mongo fixture is cleaned up; the reusable AWS seed and data remain.</p>
     </div>
@@ -659,12 +659,12 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <h3>Public mainnet balances · no wallet needed</h3>
       <p>The read-only C# demo queries three configured Ethereum addresses, then a two-address subset, through HolonManager and LINQ. It shows exact balances in wei and the selected finalized block hash. It creates no transaction or local database.</p>
       <p class="note">Native C# and local HTTP/Mongo pairing checks pass. Hosted HTTP/Mongo, isolation and replica checks pass; the public browser presets pass. This command runs the local console walkthrough.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --ethereum-public LocalState/COSMIC/HostedEthereumPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --ethereum-public LocalState/COSMIC/HostedEthereumPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/ETHEREUM_PUBLIC_METADATA_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Ethereum setup, build and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e9283978b39936d705debc2a7668a9115ec622f7/Examples/CosmicCqlDemo/EthereumPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Owned-record demo · local chain + MongoDB</h3>
       <p>Query encrypted Ethereum records and MongoDB copies with one CQL ID filter. All returns five physical copies: Ethereum three and MongoDB two. The subset returns four: two from each provider.</p>
       <p class="note">This uses the retained local EVM chain31338 and original storage contract. Hosted Ethereum, mainnet, finality guarantees and general metadata/text queries remain separate work. Reads preserve provider copies without claiming a distributed snapshot.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5097/" target="_blank" rel="noopener noreferrer">OPEN ETHEREUM + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5097/" target="_blank" rel="noopener noreferrer">OPEN ETHEREUM + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Your hosted sign-in is never forwarded.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It cleans the owned Mongo fixture and stops both services, preserving the reusable chain records.</p>
     </div>
@@ -673,106 +673,106 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <h3>Public Polygon balances · no wallet needed</h3>
       <p>The read-only C# example queries three configured Polygon mainnet addresses, then a two-address subset, through HolonManager and LINQ. It prints exact native balances and the selected finalized block hash without creating transactions or a database.</p>
       <p class="note">Native C# and local HTTP/Mongo pairing pass. Hosted HTTP/Mongo, isolation and replica checks pass; the public browser presets pass. This command runs the local console walkthrough.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --polygon-public LocalState/COSMIC/HostedPolygonPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --polygon-public LocalState/COSMIC/HostedPolygonPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/POLYGON_PUBLIC_METADATA_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Polygon setup, build and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/8c1473758e0f86e9d9204513d406c0f9af77a51e/Examples/CosmicCqlDemo/PolygonPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Arbitrum balances · official free RPC</h3>
       <p>The read-only C# example queries three configured Arbitrum One addresses, then a two-address subset. It uses the official RPC with the selected finalized block hash, prints exact native balances and creates no transaction or database.</p>
       <p class="note">Native C# and local HTTP/Mongo pairing pass. Hosted HTTP/Mongo checks pass; the public browser presets pass. RPC-reported finality is not independent rollup-settlement verification.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --arbitrum-public LocalState/COSMIC/HostedArbitrumPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --arbitrum-public LocalState/COSMIC/HostedArbitrumPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/ARBITRUM_PUBLIC_METADATA_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Arbitrum setup, build and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/2c06411c062c284fb61918be1e3534273c925382/Examples/CosmicCqlDemo/ArbitrumPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Cosmos Hub validators · no wallet needed</h3>
       <p>The C# demo reads three configured validators, then a two-validator subset through HolonManager and LINQ. It prints exact token counts and the pinned application state height without transactions or database setup.</p>
       <p class="note">Native C#, local HTTP/Mongo pairing and private snapshot isolation pass. Hosted HTTP/Mongo, isolation and replica checks pass; the public browser presets pass. State is reported by the REST server, not independently verified consensus.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --cosmos-public LocalState/COSMIC/HostedCosmosPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --cosmos-public LocalState/COSMIC/HostedCosmosPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/COSMOS_PUBLIC_METADATA_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Cosmos setup, query and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e5bc96173/Examples/CosmicCqlDemo/CosmosPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Polkadot block headers · no wallet needed</h3>
       <p>The C# walkthrough reads three configured block headers, then a two-hash subset through HolonManager and LINQ. Each header content hash is checked locally; no transaction, block body or database setup is needed.</p>
       <p class="note">Native C#, local HTTP/Mongo pairing and private snapshot isolation pass. Hosted HTTP/Mongo, isolation and replica checks pass; the public browser presets pass. Canonical history and finality are RPC-reported, not independently verified GRANDPA proofs.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --polkadot-public LocalState/COSMIC/HostedPolkadotPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --polkadot-public LocalState/COSMIC/HostedPolkadotPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/POLKADOT_PUBLIC_METADATA_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Polkadot setup, query and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/03db9a052/Examples/CosmicCqlDemo/PolkadotPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public NEAR account data · no wallet needed</h3>
       <p>The C# walkthrough reads three configured public accounts, then a two-account subset through HolonManager and LINQ. Balances stay exact strings in yoctoNEAR and each selection is pinned to one reported final block.</p>
       <p class="note">Native C#, local HTTP/Mongo pairing and private snapshot isolation pass with the explicitly selected free FastNear endpoint. Hosted HTTP/Mongo, isolation and replica checks pass; the public browser presets pass. No transaction, contract execution or database setup is needed for the console demo.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --near-public LocalState/COSMIC/HostedNearPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --near-public LocalState/COSMIC/HostedNearPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/NEAR_PUBLIC_METADATA_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">NEAR setup, query and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/0487d9656/Examples/CosmicCqlDemo/NearPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Base balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --base-public LocalState/COSMIC/HostedBasePublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --base-public LocalState/COSMIC/HostedBasePublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3abb1ca54/Examples/CosmicCqlDemo/BasePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Avalanche balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --avalanche-public LocalState/COSMIC/HostedAvalanchePublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --avalanche-public LocalState/COSMIC/HostedAvalanchePublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3abb1ca54/Examples/CosmicCqlDemo/AvalanchePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public BNB Chain balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --bnb-public LocalState/COSMIC/HostedBnbPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --bnb-public LocalState/COSMIC/HostedBnbPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3abb1ca54/Examples/CosmicCqlDemo/BnbPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Optimism balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --optimism-public LocalState/COSMIC/HostedOptimismPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --optimism-public LocalState/COSMIC/HostedOptimismPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/30a65ff42/Examples/CosmicCqlDemo/OptimismPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Linea balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --linea-public LocalState/COSMIC/HostedLineaPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --linea-public LocalState/COSMIC/HostedLineaPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/cbf8f8035/Examples/CosmicCqlDemo/LineaPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Scroll balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --scroll-public LocalState/COSMIC/HostedScrollPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --scroll-public LocalState/COSMIC/HostedScrollPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/cbf8f8035/Examples/CosmicCqlDemo/ScrollPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public ZkSync balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --zksync-public LocalState/COSMIC/HostedZkSyncPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --zksync-public LocalState/COSMIC/HostedZkSyncPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/b8b451417/Examples/CosmicCqlDemo/ZkSyncPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Abstract balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --abstract-public LocalState/COSMIC/HostedAbstractPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --abstract-public LocalState/COSMIC/HostedAbstractPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/b8b451417/Examples/CosmicCqlDemo/AbstractPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Monad balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --monad-public LocalState/COSMIC/HostedMonadPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --monad-public LocalState/COSMIC/HostedMonadPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/21d4737b5/Examples/CosmicCqlDemo/MonadPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Sei balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with HolonManager and LINQ. Exact native balances use one reported finalized block hash per query.</p>
       <p class="note">C# and local HTTP queries paired with private Mongo records pass. Hosted HTTP/Mongo checks pass; browser verification remains open; no transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --sei-public LocalState/COSMIC/HostedSeiPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --sei-public LocalState/COSMIC/HostedSeiPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/cc0b3f32b/Examples/CosmicCqlDemo/SeiPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <h3>Public Berachain balances · no wallet needed</h3>
       <p>Read three configured addresses, then filter to two with the shared HolonManager and LINQ pipeline. Native quantities remain exact strings at one RPC-reported finalized block hash.</p>
       <p class="note">Hosted HTTP/Mongo, isolation and replica checks pass. Select BerachainOASIS in the CQL tab when discovery marks it ready. Browser verification remains open; no chain transaction is sent.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --berachain-public LocalState/COSMIC/HostedBerachainPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --berachain-public LocalState/COSMIC/HostedBerachainPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/1b2626499/Examples/CosmicCqlDemo/BerachainPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
 
       <h3>Public Bitcoin headers · no wallet needed</h3>
       <p>Query three configured mainnet block headers, then filter to two through HolonManager and LINQ. The adapter checks header hashes and declared proof of work; best-chain membership is reported by the public API.</p>
       <p class="note">C# and local HTTP/Mongo checks pass. Hosted HTTP/Mongo, isolation and SQLite/Neo4j replica checks pass. Select BitcoinOASIS in the CQL tab when discovery marks it ready. Browser verification remains open. This reads public headers and sends no Bitcoin transaction.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --bitcoin-public LocalState/COSMIC/HostedBitcoinPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --bitcoin-public LocalState/COSMIC/HostedBitcoinPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/797f58279/Docs/Devs/BITCOIN_PUBLIC_HEADER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/19ebbfe2c/Examples/CosmicCqlDemo/BitcoinPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
 
       <h3>Public XRPL ledger headers · no wallet needed</h3>
       <p>Read three configured ledger headers, then filter to two with HolonManager and LINQ. Native SHA512Half hashes are checked; Mainnet and validation are reported by the public API.</p>
       <p class="note">C# and local HTTP/Mongo checks pass. Hosted HTTP/Mongo, private isolation and SQLite/Neo4j replica checks pass. Select XRPLOASIS in the CQL tab when discovery marks it ready. Browser verification remains open. This public read profile submits no XRPL transaction.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --xrpl-public LocalState/COSMIC/HostedXrplPublicSourceCurrent/source-free-endpoint.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --xrpl-public LocalState/COSMIC/HostedXrplPublicSourceCurrent/source-free-endpoint.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/123340f6c/Docs/Devs/XRPL_PUBLIC_HEADER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/c6e7f14ba/Examples/CosmicCqlDemo/XrplPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
 
       <h3>Public Stellar ledger headers · no wallet needed</h3>
       <p>Query three configured ledgers, then filter to two with HolonManager and LINQ. Complete native XDR and hashes are checked before metadata is returned; this is not independent SCP consensus verification.</p>
       <p class="note">Live HTTP checks pass: query three public headers or a two-header subset, then pair them with your two private Mongo snapshots. Repeating setup reuses those snapshots; SQLite/Neo4j replication and visitor isolation are verified. The live browser check passed for the public and paired Stellar presets. No Stellar transaction is submitted.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --stellar-public LocalState/COSMIC/HostedStellarPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --stellar-public LocalState/COSMIC/HostedStellarPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/STELLAR_PUBLIC_HEADER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/637a6d49f/Examples/CosmicCqlDemo/StellarPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
 
       <h3>Public Algorand accounts · no wallet needed</h3>
       <p>Query three configured public accounts, then filter to two with HolonManager and LINQ. MicroAlgo amounts stay exact; each row includes its own observed round.</p>
       <p class="note">Live HTTP checks pass: three accounts or a two-account subset, plus two private Mongo snapshots in the paired query. Repeat setup reuses both snapshots; visitor isolation and SQLite/Neo4j replicas are verified. Each account has its own observed round; historical rewind and a shared multi-row snapshot are not promised. Browser verification remains open. No Algorand transaction is submitted.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run &#96;
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run &#96;
   --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj &#96;
   --no-build --no-restore &#96;
   -- --algorand-public LocalState/COSMIC/HostedAlgorandPublicSourceCurrent/source.json</pre>
@@ -781,7 +781,7 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <h3>Public Aptos accounts · no wallet needed</h3>
       <p>Query three configured accounts, then filter to two with HolonManager and LINQ. Each source query requests one ledger version for its full account selection; sequence numbers remain exact.</p>
       <p class="note">Live HTTP checks pass: three accounts or a two-account subset, paired with two private Mongo snapshots. Repeat setup reuses both snapshots; visitor isolation and SQLite/Neo4j replicas are verified. Each source query requests its own ledger version; no independent state/consensus proof or cross-provider historical snapshot is implied. Browser verification remains open. No Aptos transaction is submitted.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run &#96;
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run &#96;
   --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj &#96;
   --no-build --no-restore &#96;
   -- --aptos-public LocalState/COSMIC/HostedAptosPublicSourceCurrent/source.json</pre>
@@ -790,7 +790,7 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <h3 id="cql-hedera-catalogue">Public Hedera mirror accounts · no wallet needed</h3>
       <p>Query three configured accounts, then filter to two with HolonManager and LINQ. Tinybar balances stay exact and each row preserves the mirror's balance timestamp.</p>
       <p class="note">Live HTTP checks pass: three accounts or a two-account subset, paired with two private Mongo snapshots. Repeat setup reuses both snapshots; visitor isolation and SQLite/Neo4j replicas are verified. Select HashgraphOASIS in the CQL tab. Reads overlap up to three per native query while preserving timestamps; no freshness, shared-snapshot or consensus-proof promise. Browser verification remains open. No SDK payment or Hedera transaction is submitted.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run &#96;
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run &#96;
   --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj &#96;
   --no-build --no-restore &#96;
   -- --hedera-public LocalState/COSMIC/HostedHederaPublicSourceCurrent/source.json</pre>
@@ -799,7 +799,7 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       <h3>Public TON headers · no wallet needed</h3>
       <p>Use HolonManager and LINQ to query three configured Mainnet headers, then select two by root hash. Logical times and large counters retain their exact values.</p>
       <p class="note">Live HTTP checks pass: query three headers or a two-header subset, then pair them with your two private Mongo snapshots. Repeat setup reuses both copies; visitor privacy and matching SQLite/Neo4j replicas are verified. Select TONOASIS in the CQL tab. This is an explicit bounded header catalogue, not arbitrary chain search. Queries use a 30-second server budget. Gateway observations do not independently verify consensus. The public browser presets passed. The original owner's private paired browser presets remain open. No wallet, funding or chain transaction is needed.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap"># Follow the setup guide once to create your reusable catalogue and build.
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap"># Follow the setup guide once to create your reusable catalogue and build.
 
 dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --ton-public LocalState/COSMIC/TonDemo/source.json</pre>
@@ -808,7 +808,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h3>Public Arweave headers · no wallet needed</h3>
       <p>Use HolonManager and LINQ to select three historical block IDs, then filter to two. Block IDs, logical selection order and large difficulty values stay exact.</p>
       <p class="note">Live HTTP checks pass: query three public headers or a two-key subset, then pair them with your two private Mongo snapshots. Repeating setup reuses both snapshots; visitor isolation and SQLite/Neo4j replicas are verified. Select ArweaveOASIS in the CQL tab. This is a bounded historical-header profile, not arbitrary permanent-storage search. Gateway observations do not independently verify consensus. Browser verification remains open. No wallet, funding or Arweave transaction is needed.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap"># First follow the setup guide to create your reusable catalogue and build.
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap"># First follow the setup guide to create your reusable catalogue and build.
 
 dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --arweave-public LocalState/COSMIC/ArweaveDemo/source.json</pre>
@@ -817,7 +817,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h3>Public Cardano headers · no wallet needed</h3>
       <p>Use HolonManager and LINQ to select three historical Mainnet headers, then filter to two. Hash selections retain their requested order; lovelace quantities and integer metadata stay exact.</p>
       <p class="note">Live HTTP checks pass: query three public headers or a two-header subset, then pair them with your two private Mongo snapshots. Repeating setup reuses both snapshots; visitor isolation and SQLite/Neo4j replicas are verified. Select CardanoOASIS in the CQL tab. Confirmations are reported by Koios, not independently verified finality. Browser verification remains open. No wallet, funding or Cardano transaction is needed.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap"># First follow the setup guide to create your reusable catalogue and build.
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap"># First follow the setup guide to create your reusable catalogue and build.
 
 dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --cardano-public LocalState/COSMIC/CardanoDemo/source.json</pre>
@@ -826,7 +826,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h3>Public Starknet headers · no wallet needed</h3>
       <p>Use HolonManager and LINQ to select three historical Mainnet block headers, then filter to two. Native hashes and integer metadata retain their exact values.</p>
       <p class="note">Live HTTP checks pass: three headers or a two-header subset, paired with two private Mongo records. Repeat setup reuses both copies; visitor isolation and SQLite/Neo4j replicas are verified. Select StarknetOASIS in the CQL tab. Mongo copies contain name, description and native key. L1 acceptance is reported by the RPC, not independently verified. Browser verification remains open. No wallet, funding or chain transaction is needed.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap"># First follow the setup guide to create your reusable catalogue and build.
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap"># First follow the setup guide to create your reusable catalogue and build.
 
 dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --starknet-public LocalState/COSMIC/StarknetDemo/source.json</pre>
@@ -835,7 +835,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h3>Public Radix resources · no wallet needed</h3>
       <p>Use HolonManager and LINQ to select three Mainnet resource definitions, then filter to two. Each native query pins its selected resources to one Gateway ledger state. Supplies retain all native decimal digits.</p>
       <p class="note">Live HTTP checks pass: three resources or a two-resource subset, paired with two private Mongo records. Repeat setup reuses both copies; visitor isolation and SQLite/Neo4j replicas are verified. Select RadixOASIS in the CQL tab. Mongo copies capture name, description and native key; each native query uses its own ledger state. Browser verification remains open. No wallet, funding, chain transaction or independent consensus proof is needed or implied.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run &#96;
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run &#96;
   --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj &#96;
   --no-build --no-restore &#96;
   -- --radix-public LocalState/COSMIC/HostedRadixPublicSourceCurrent/source.json</pre>
@@ -844,7 +844,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h3>Public MultiversX accounts · no wallet needed</h3>
       <p>Use HolonManager and LINQ to select three public accounts, then filter to two. Balances stay exact decimal strings; the profile validates Mainnet identity and token denomination independently of display precision.</p>
       <p class="note">Live HTTP checks pass: three accounts or a two-account subset, paired with two private Mongo records. Repeat setup reuses both copies; visitor isolation and SQLite/Neo4j replicas are verified. Select ElrondOASIS in the CQL tab. Latest indexed observations do not promise freshness or a shared historical snapshot. Browser verification remains open. No wallet, funding or chain transaction is needed.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run &#96;
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run &#96;
   --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj &#96;
   --no-build --no-restore &#96;
   -- --elrond-public LocalState/COSMIC/HostedElrondPublicSourceCurrent/source.json</pre>
@@ -853,7 +853,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h3>Public Sui objects · no wallet needed</h3>
       <p>Use HolonManager and LINQ to select three public objects, then filter to two. Each native query selects one checkpoint; object versions and checkpoint numbers remain exact decimal strings.</p>
       <p class="note">Live HTTP checks pass: three objects or a two-object subset, paired with two private Mongo records. Repeat setup reuses both copies; visitor isolation and SQLite/Neo4j replicas are verified. Select SuiOASIS in the CQL tab. Mongo copies capture name, description and native key; each native query selects its own checkpoint. Browser verification remains open. No Sui transaction or independent consensus proof is implied.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run &#96;
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run &#96;
   --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj &#96;
   --no-build --no-restore &#96;
   -- --sui-public LocalState/COSMIC/HostedSuiPublicSourceCurrent/source.json</pre>
@@ -862,11 +862,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h3>Owned-record demos · local chain + MongoDB</h3>
       <p>Use the same CQL ID filter across native encrypted Web3Core contract records and MongoDB copies. Full selection returns five physical copies; the subset returns four, with both provider labels preserved.</p>
       <p class="note">These use retained contracts on local EVM chain31338. They demonstrate provider adapters, not hosted Polygon/Arbitrum networks, finality guarantees or general metadata/text querying. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Polygon launch command</summary>
         <p><a href="http://127.0.0.1:5098/" target="_blank" rel="noopener noreferrer">OPEN POLYGON + MONGO QUERY ↗</a></p>
       </details>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Arbitrum launch command</summary>
         <p><a href="http://127.0.0.1:5099/" target="_blank" rel="noopener noreferrer">OPEN ARBITRUM + MONGO QUERY ↗</a></p>
       </details>
@@ -876,26 +876,26 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>ThreeFold public grid nodes + MongoDB</h2>
       <p>Query three configured public grid node summaries, then filter to two by node ID. Combine them with two private Mongo snapshots in one federated query.</p>
       <p class="note" id="cql-threefold-acceptance">Hosted functional HTTP checks pass: three/two native records, five/four with Mongo, repeat setup without extra saves, visitor privacy and two matching replicas each in SQLite and Neo4j. In the CQL tab, select ThreeFoldOASIS and choose a public or Mongo paired preset. Browser interaction verification remains open.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Use the retained configuration with the explicit mainnet Grid Proxy endpoint, three node IDs and a persistent projection owner. The walkthrough uses HolonManager and deferred LINQ. It needs no wallet or account and does not provision compute.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --threefold-public LocalState/COSMIC/HostedThreeFoldPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/41ff38a23cc28e042fefee299c7ad1a9588ac3a0/Docs/Devs/THREEFOLD_PUBLIC_NODE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/41ff38a23cc28e042fefee299c7ad1a9588ac3a0/Examples/CosmicCqlDemo/ThreeFoldPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/41ff38a23cc28e042fefee299c7ad1a9588ac3a0/Docs/Devs/THREEFOLD_PUBLIC_NODE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/41ff38a23cc28e042fefee299c7ad1a9588ac3a0/Examples/CosmicCqlDemo/ThreeFoldPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Configured ThreeFoldNodeId equality, membership and paging use bounded native point reads. Node, farm, grid version and location summaries are operator-reported; chain state, capacity and uptime are not independently verified. IPs, contacts and resource inventories are excluded. Private browser copies retain identity, name, description, provenance and the query key. This read-only profile does not demonstrate compute contracts or MinIO storage writes.</p>
     </div>
     <div class="card" id="cql-clickhouse-public-catalogue">
       <h2>ClickHouse public countries + MongoDB</h2>
       <p>Query France, Germany and Italy from the public ClickHouse country table, then filter to two countries by name. Combine those results with two private Mongo snapshots in one federated query.</p>
       <p class="note" id="cql-clickhouse-acceptance">Hosted functional HTTP checks pass: three/two native records, five/four with Mongo, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. In the CQL tab, select ClickHouseOASIS and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Use the retained source configuration with the explicit public endpoint, three country names and a persistent projection owner. The walkthrough uses HolonManager and deferred LINQ; it requires no account or database installation.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --clickhouse-public LocalState/COSMIC/HostedClickHousePublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/22479f9cba9494ae4f37dae912d0e85d99d49c73/Docs/Devs/CLICKHOUSE_PUBLIC_COUNTRY_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/22479f9cba9494ae4f37dae912d0e85d99d49c73/Examples/CosmicCqlDemo/ClickHousePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/22479f9cba9494ae4f37dae912d0e85d99d49c73/Docs/Devs/CLICKHOUSE_PUBLIC_COUNTRY_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/22479f9cba9494ae4f37dae912d0e85d99d49c73/Examples/CosmicCqlDemo/ClickHousePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Configured ClickHouseCountryName equality, membership and paging are supported. Keys use printable ASCII without spaces. Summaries contain country names and polygon counts; raw geometry is excluded. Private browser copies retain identity, name, description, provenance and the query key. This read-only public profile does not demonstrate writes to an owned ClickHouse database or certify freshness and availability.</p>
     </div>
     <div class="card" id="cql-zcash-catalogue">
@@ -903,13 +903,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three configured public Zcash block summaries, then filter to two by block hash. Pair the native results with two private Mongo snapshots.</p>
       <p class="note" id="cql-zcash-acceptance">Hosted functional HTTP checks pass: three/two native records, five/four with Mongo, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. In the CQL tab, select ZcashOASIS and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Genesis, network, height and configured hash are checked before results appear. The indexer reports these summaries; independent proof of work, consensus and finality are not verified. Freshness may be unknown.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Use the explicit public endpoint, genesis pin, three height/hash mappings and a persistent projection owner. The walkthrough uses HolonManager and deferred LINQ. It needs no wallet and sends no native transactions.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --zcash-public LocalState/COSMIC/HostedZcashPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9e98a4278c91a9d01caaabdfbed447d38120a6f2/Docs/Devs/ZCASH_PUBLIC_BLOCK_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9e98a4278c91a9d01caaabdfbed447d38120a6f2/Examples/CosmicCqlDemo/ZcashPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9e98a4278c91a9d01caaabdfbed447d38120a6f2/Docs/Devs/ZCASH_PUBLIC_BLOCK_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9e98a4278c91a9d01caaabdfbed447d38120a6f2/Examples/CosmicCqlDemo/ZcashPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Configured ZcashBlockHash equality, membership and paging are supported. Private browser copies retain identity, name, description, provenance and the query key. Wallets, shielded data and native Zcash writes are outside this read-only demo.</p>
     </div>
     <div class="card" id="cql-bittensor-catalogue">
@@ -917,13 +917,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three configured Finney block headers, then filter to two by native hash. Pair those public records with two private Mongo snapshots.</p>
       <p class="note" id="cql-bittensor-acceptance">Hosted functional HTTP checks pass: three/two native records, five/four with Mongo, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select BittensorOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Each header's content hash is checked locally. Canonical history and finality are reported by the RPC node; no independent consensus proof, AI inference or subnet analytics is implied.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Reuse the configured Finney endpoint, genesis pin, three block hashes and persistent projection owner. The walkthrough uses HolonManager and deferred LINQ without a wallet or native transaction.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --bittensor-public LocalState/COSMIC/HostedBittensorPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e8d2d75df48a5caa6b6a849201c34494928b8462/Docs/Devs/BITTENSOR_PUBLIC_HEADER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e8d2d75df48a5caa6b6a849201c34494928b8462/Examples/CosmicCqlDemo/BittensorPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e8d2d75df48a5caa6b6a849201c34494928b8462/Docs/Devs/BITTENSOR_PUBLIC_HEADER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e8d2d75df48a5caa6b6a849201c34494928b8462/Examples/CosmicCqlDemo/BittensorPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Configured BittensorBlockHash equality, membership and paging are supported. Private browser copies retain identity, name, description, provenance and the query key, not full native state. Browser verification and production availability remain separate gates.</p>
     </div>
     <div class="card" id="cql-eclipse-catalogue">
@@ -931,13 +931,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Read three configured public Eclipse accounts, then filter to two by address. Pair native observations with two private Mongo snapshots.</p>
       <p class="note" id="cql-eclipse-acceptance">Hosted functional HTTP checks pass: three/two native records, five/four with Mongo, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select EclipseOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Each query shares one node-reported finalized slot; separate queries can observe different slots. Exact balance units use ETH with nine decimals. Account data is excluded; these observations do not independently prove consensus or Ethereum settlement.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Reuse the configured accounts, RPC endpoint, genesis pin and projection owner. The walkthrough uses HolonManager and deferred LINQ without creating a wallet or submitting transactions.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --eclipse-public LocalState/COSMIC/HostedEclipsePublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/8395e0a66819e0de76a3f317d8385ea82bbc11cd/Docs/Devs/ECLIPSE_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/105329a3fc84e8505a6779d3291de806858c23c2/Examples/CosmicCqlDemo/EclipsePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/8395e0a66819e0de76a3f317d8385ea82bbc11cd/Docs/Devs/ECLIPSE_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/105329a3fc84e8505a6779d3291de806858c23c2/Examples/CosmicCqlDemo/EclipsePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Configured EclipseAccountAddress equality, membership and paging are supported. Private browser copies retain identity, name, description, provenance and the query key, not full native account state. Browser verification and production availability guarantees remain separate.</p>
     </div>
     <div class="card" id="cql-akash-catalogue">
@@ -945,13 +945,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Read three sampled Akash providers, then filter to two by owner address. Pair the public records with two private Mongo snapshots.</p>
       <p class="note" id="cql-akash-acceptance">Hosted functional HTTP checks pass: three/two native records, five/four with Mongo, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select AkashOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">This reads public indexer observations, not provisioned compute. Online flags are not uptime guarantees. Provider service URLs are descriptive data and are never contacted.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Keep the configured provider sample and projection owner stable. The spaced walkthrough uses HolonManager and deferred LINQ without creating a wallet or source write.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --akash-public LocalState/COSMIC/HostedAkashPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3e3c9ff203937183443c074b429aa547f150078c/Docs/Devs/AKASH_PUBLIC_PROVIDER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/105329a3fc84e8505a6779d3291de806858c23c2/Examples/CosmicCqlDemo/AkashPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3e3c9ff203937183443c074b429aa547f150078c/Docs/Devs/AKASH_PUBLIC_PROVIDER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/105329a3fc84e8505a6779d3291de806858c23c2/Examples/CosmicCqlDemo/AkashPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Configured AkashProviderAddress equality, membership and paging are supported. Private browser copies retain identity, name, description, provenance and the query key; they do not copy the full native payload. This is a small configured sample, not a complete network listing or independent consensus proof.</p>
     </div>
     <div class="card" id="cql-ens-catalogue">
@@ -959,13 +959,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Resolve three configured ENS names through the Universal Resolver, then filter to two. See the ETH address, resolver contract and finalized block reported for each query.</p>
       <p class="note" id="cql-ens-acceptance">Hosted functional HTTP checks pass: three/two native records, five/four with Mongo, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select ENSOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Each query uses one node-reported finalized block; separate queries may observe different blocks. Resolution does not prove wallet ownership or independently verify consensus. The initial profile supports only its explicit lowercase ASCII catalogue and direct ETH-address records; CCIP/offchain resolution and general Unicode names are separate work.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Keep the same configured names, mainnet RPC and projection owner. The spaced walkthrough uses HolonManager and deferred LINQ without creating a wallet, transaction or source write.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --ens-public LocalState/COSMIC/HostedEnsPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/0fcd053fe91100251ee1625748adfdde63eba950/Docs/Devs/ENS_PUBLIC_NAME_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/a20f35f9a85af3807f42e1273d7cc6e0fabb0934/Examples/CosmicCqlDemo/EnsPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/0fcd053fe91100251ee1625748adfdde63eba950/Docs/Devs/ENS_PUBLIC_NAME_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/a20f35f9a85af3807f42e1273d7cc6e0fabb0934/Examples/CosmicCqlDemo/EnsPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Configured EnsName equality, bounded membership and paging are supported. Private Mongo browser copies retain identity, name, description, provenance and the name query key, not the full native payload. Functional acceptance is not a production availability guarantee.</p>
     </div>
 
@@ -974,13 +974,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three configured Ethereum explorer addresses, then filter to two. Read the indexed contract name, reported native-coin balance and balance update block, with unknown values kept explicit.</p>
       <p class="note" id="cql-blockscout-acceptance">Hosted functional HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select BlockscoutOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Balances retain exact native-unit precision. For these Ethereum addresses this is ETH, not DAI/USDC token holdings. Records can have different update blocks; an unknown balance is not zero or proof of an indexed account. These are explorer observations, not one shared finalized snapshot or independently verified consensus. Private tags and watchlist fields are excluded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide and retain the same explorer, addresses and projection owner. The spaced walkthrough uses HolonManager and deferred LINQ and creates no transaction, wallet, source write or Mongo copy.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --blockscout-public LocalState/COSMIC/HostedBlockscoutPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9e84e1f5a10719943c547f65d7f166e6b06e9c06/Docs/Devs/BLOCKSCOUT_PUBLIC_ADDRESS_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/21666342fb90599ad74f3d3825acf253d7e5d9d0/Examples/CosmicCqlDemo/BlockscoutPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9e84e1f5a10719943c547f65d7f166e6b06e9c06/Docs/Devs/BLOCKSCOUT_PUBLIC_ADDRESS_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and query guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/21666342fb90599ad74f3d3825acf253d7e5d9d0/Examples/CosmicCqlDemo/BlockscoutPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Exact configured address equality, bounded membership and paging are supported. Generic private Mongo browser copies retain identity, name, description, provenance and the address query key, not the full native payload. Earlier endpoint failures are retained in the proof report; functional checks do not establish an uptime guarantee.</p>
     </div>
 
@@ -989,13 +989,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three configured extended headers, then filter to two by exact height. Each returned node-reported block ID must match its retained pin. Read the reported data hash, timestamp and extended-square width without installing a node.</p>
       <p class="note" id="cql-celestia-acceptance">Hosted functional HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select CelestiaOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Heights retain their exact integer precision. These are node-reported pinned headers, not independently verified consensus, validator signatures, blob inclusion or data-availability sampling. No blob, transaction, wallet or source write is created. The public development endpoint has no production availability guarantee.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same heights, reported block IDs and projection owner. The spaced walkthrough uses HolonManager and deferred LINQ and creates no source writes or Mongo copies.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --celestia-public LocalState/COSMIC/HostedCelestiaPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/c3815d1df988694035e8619aa5c9e21af4010bb0/Docs/Devs/CELESTIA_PUBLIC_HEADER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP scope guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9c0b5c591f6ecc13032d4c2fa51d9c2fc469750b/Examples/CosmicCqlDemo/CelestiaPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/c3815d1df988694035e8619aa5c9e21af4010bb0/Docs/Devs/CELESTIA_PUBLIC_HEADER_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP scope guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9c0b5c591f6ecc13032d4c2fa51d9c2fc469750b/Examples/CosmicCqlDemo/CelestiaPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Exact configured height equality, bounded membership and paging are supported. Generic private Mongo browser copies retain identity, name, description, provenance and the height query key, not the full native header or validator payload. Native presets use an explicit 30-second query budget.</p>
     </div>
 
@@ -1004,13 +1004,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Read three configured completed swap observations, then filter to two by exact swap ID. See source and destination assets, precise amount strings, and whether an external deposit or refund was reported.</p>
       <p class="note" id="cql-chainflip-acceptance">Hosted functional HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select ChainflipOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Amounts retain their exact decimal precision. These are per-record indexer observations, not one shared snapshot or independent finality or destination-redemption proofs. A completed record can include a refund. Missing external deposits stay absent, not zero. No swap, quote, deposit address or wallet is created.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same swap catalogue and projection owner. The spaced walkthrough uses HolonManager and deferred LINQ and creates no source writes or Mongo copies.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --chainflip-public LocalState/COSMIC/HostedChainflipPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/c6b7f150bdd8beafb2c08b86ce4132ad0568159a/Docs/Devs/CHAINFLIP_PUBLIC_SWAP_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/c81937d591e91e068a7d6873c89964eca427e757/Examples/CosmicCqlDemo/ChainflipPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/c6b7f150bdd8beafb2c08b86ce4132ad0568159a/Docs/Devs/CHAINFLIP_PUBLIC_SWAP_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/c81937d591e91e068a7d6873c89964eca427e757/Examples/CosmicCqlDemo/ChainflipPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Exact configured swap ID equality, bounded membership and paging are supported. Generic private Mongo browser copies retain identity, name, description, provenance and the swap query key, not the full native payload. Native presets use an explicit 30-second query budget.</p>
     </div>
 
@@ -1019,13 +1019,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Read three configured public messages, then filter to two by their exact emitter-chain, emitter-address and sequence identity. Every returned VAA body must match its retained fingerprint.</p>
       <p class="note" id="cql-wormhole-acceptance">Hosted functional HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select WormholeOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Sequence and other native integers retain their exact precision. These are indexer-reported observations with structural VAA body checks, not authenticated guardian signatures, independent consensus, finality or destination-redemption proofs. No message is signed or dispatched across chains.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same message catalogue, body fingerprints and projection owner. The walkthrough uses HolonManager and deferred LINQ and creates no source writes or Mongo copies.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --wormhole-public LocalState/COSMIC/HostedWormholePublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/413e79ed4de0ad1375d4b4ecebd1d5f5be7169b0/Docs/Devs/WORMHOLE_PUBLIC_OPERATION_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/d1f42addf0413ddcd381238ccdf17bbfa561a3e2/Examples/CosmicCqlDemo/WormholePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/413e79ed4de0ad1375d4b4ecebd1d5f5be7169b0/Docs/Devs/WORMHOLE_PUBLIC_OPERATION_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide &#8599;</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/d1f42addf0413ddcd381238ccdf17bbfa561a3e2/Examples/CosmicCqlDemo/WormholePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough &#8599;</a></p>
       <p class="note">Exact configured operation equality, bounded membership and paging are supported. Generic private Mongo browser copies retain identity, name, description, provenance and the operation query key, not the full VAA metadata. Browser interaction verification remains separate.</p>
     </div>
 
@@ -1034,13 +1034,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Read three configured public principals, then filter to two. Each selection captures one explicit Stacks node tip and uses it for every selected principal, without creating a wallet or signing a transaction.</p>
       <p class="note" id="cql-stacks-acceptance">Hosted functional HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select BlockStackOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Spendable and locked micro-STX amounts and nonces retain their full integer precision. These are node-reported explicit-tip observations, not independent consensus or finality proofs. Separate selections can see different tips; zero state does not prove a principal exists. Gaia storage is outside this profile.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same principal catalogue and projection owner. The walkthrough uses HolonManager and deferred LINQ and creates no source writes or Mongo copies.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --stacks-public LocalState/COSMIC/HostedStacksPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/23e70d10d6d638cb7a5d79d20de509acbb573d9c/Docs/Devs/STACKS_PUBLIC_PRINCIPAL_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3768c2050ec7b0c60677ae3367bda450440b71ad/Examples/CosmicCqlDemo/StacksPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/23e70d10d6d638cb7a5d79d20de509acbb573d9c/Docs/Devs/STACKS_PUBLIC_PRINCIPAL_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3768c2050ec7b0c60677ae3367bda450440b71ad/Examples/CosmicCqlDemo/StacksPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Exact configured principal equality, bounded membership and paging are supported. Generic private Mongo browser copies retain identity, name, description, provenance and the principal query key, not all native tip/balance metadata. Existing private version1 copies preserve their initial observation when the live tip advances. Browser interaction verification remains separate.</p>
     </div>
 
@@ -1049,13 +1049,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Resolve three configured public room aliases, then filter to two. The Matrix CQL profile uses anonymous directory reads, without an account or room join.</p>
       <p class="note" id="cql-matrix-acceptance">Hosted functional HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Select MatrixOASIS in the CQL tab and choose a native or Mongo paired preset. Browser interaction verification remains open.</p>
       <p class="note">Aliases can change their room mapping. These are server-reported directory observations, not message history, membership, encrypted content or a shared snapshot. Returned routing-server addresses are never fetched.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same aliases and projection owner. The walkthrough uses HolonManager and deferred LINQ, and creates no source writes or Mongo copies.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     --matrix-public LocalState/COSMIC/HostedMatrixPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/650de5757e7cb8ce69cee912a7554240a622465b/Docs/Devs/MATRIX_PUBLIC_ROOM_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/7b45ee85628bd6d1ceeaf769d4c1bcc44ccb465b/Examples/CosmicCqlDemo/MatrixPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/650de5757e7cb8ce69cee912a7554240a622465b/Docs/Devs/MATRIX_PUBLIC_ROOM_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/7b45ee85628bd6d1ceeaf769d4c1bcc44ccb465b/Examples/CosmicCqlDemo/MatrixPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Exact configured alias equality, bounded membership and paging are supported. Generic private Mongo browser copies retain identity, name, description, provenance and the alias query key, not the full native routing metadata. Browser interaction verification remains separate.</p>
     </div>
 
@@ -1064,13 +1064,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three captured kind-1 event IDs, then filter to two. Select <strong>NostrOASIS</strong> in the CQL tab and choose a native or Mongo paired preset.</p>
       <p class="note" id="cql-nostr-acceptance">Hosted functional HTTP checks pass: native three/two events, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Earlier intermittent native-query errors remain under investigation; this is not a reliability guarantee. Browser interaction verification remains open.</p>
       <p class="note">Event hashes and BIP-340 signatures are verified before results are returned. This proves integrity for the stated public keys, not real-world identity, freshness, relay completeness or a shared snapshot. Private Mongo browser copies retain identity, name, description and provenance, not the full signed-event metadata. No Nostr login, signing key or relay publication is needed.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same relay, event IDs and projection owner. A relay may prune or refuse events; missing selections fail explicitly.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --nostr-public LocalState/COSMIC/HostedNostrPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9961fde0095ea79d85226b8770e408edfc2ebf53/Docs/Devs/NOSTR_PUBLIC_EVENT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/6ee3ebfcd95f594844f518b95451fb9807f342a5/Examples/CosmicCqlDemo/NostrPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9961fde0095ea79d85226b8770e408edfc2ebf53/Docs/Devs/NOSTR_PUBLIC_EVENT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/6ee3ebfcd95f594844f518b95451fb9807f342a5/Examples/CosmicCqlDemo/NostrPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Exact configured event-ID equality and bounded membership are supported. Relay search, publication and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-bluesky-catalogue">
@@ -1078,13 +1078,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three captured public profiles, then filter to two by DID. Select <strong>BlueSkyOASIS</strong> in the CQL tab and choose a native or Mongo paired preset.</p>
       <p class="note" id="cql-bluesky-acceptance">Hosted HTTP checks pass: native three/two profiles, Mongo pairing five/four, repeat preparation with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Browser interaction verification remains open.</p>
       <p class="note">These are cached public AppView observations, not verified DID ownership, signed repository records or a shared snapshot. Handles and display text can change. Private Mongo copies retain identity, name, description and provenance, not the full native metadata. No BlueSky login, app password or source write is needed.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same public DID catalogue between runs.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --bluesky-public LocalState/COSMIC/HostedBlueSkyPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/a10c6661c07b14352c9dc5b6b0c2c0ac1d4dd0eb/Docs/Devs/BLUESKY_PUBLIC_PROFILE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/f36dd0d56ea4b93f06631947f5c267c55e131910/Examples/CosmicCqlDemo/BlueSkyPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/a10c6661c07b14352c9dc5b6b0c2c0ac1d4dd0eb/Docs/Devs/BLUESKY_PUBLIC_PROFILE_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/f36dd0d56ea4b93f06631947f5c267c55e131910/Examples/CosmicCqlDemo/BlueSkyPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Exact configured DID equality and bounded membership are supported. Profile search, native writes and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-chainlink-catalogue">
@@ -1092,13 +1092,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query ETH/USD, BTC/USD and LINK/USD feed proxies, then filter to two. Select <strong>ChainLinkOASIS</strong> in the CQL tab and choose a native or Mongo paired preset. Raw signed answers, decimal scales, round IDs and update times remain exact strings.</p>
       <p class="note" id="cql-chainlink-acceptance">Hosted HTTP checks pass: native three/two observations, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. Browser interaction verification remains open.</p>
       <p class="note">Each query binds contract reads to one RPC-reported finalized Ethereum block. This is not independent consensus verification or a current-price guarantee. Private Mongo copies retain source identity, name and description, not the full feed payload. No wallet, funding or source transaction is needed.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once and retain the same public feed catalogue between runs.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --chainlink-public LocalState/COSMIC/HostedChainLinkPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3ec0dbac5bf3b491a4f8ef2d3b5d613af515f30a/Docs/Devs/CHAINLINK_PUBLIC_FEED_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/09c66998cb2c204f290d7a85198006e6abd3202f/Examples/CosmicCqlDemo/ChainLinkPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3ec0dbac5bf3b491a4f8ef2d3b5d613af515f30a/Docs/Devs/CHAINLINK_PUBLIC_FEED_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/09c66998cb2c204f290d7a85198006e6abd3202f/Examples/CosmicCqlDemo/ChainLinkPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Exact configured feed-address equality and bounded membership are supported. Native writes, arbitrary feed discovery and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-eosio-catalogue">
@@ -1106,13 +1106,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three public native accounts, then filter to two. Select <strong>EOSIOOASIS</strong> in the CQL tab and choose a public preset or its Mongo paired preset. Account creation times, RAM quotas and per-response head markers are exposed without a wallet or funded account.</p>
       <p class="note" id="cql-eosio-acceptance">Hosted HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. No account, wallet, funding or source transaction is needed. The public browser presets passed. The original owner's private paired browser presets remain open.</p>
       <p class="note">Each account read reports its own head; these records do not establish a common finalized snapshot. Private Mongo demo copies retain source identity, name and description, not the full native payload. This is a native EOSIO/Vaulta profile, separate from Telos EVM and signed EOSIO storage.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the first-setup guide once and retain the same public account catalogue between runs.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --eosio-public LocalState/COSMIC/HostedEosioPublicSourceCurrent/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/8a5fe7eb6735feb103943621312ee18c1d385809/Docs/Devs/EOSIO_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/4d3e0b7cd148bed7ebdf0400ca371867873932c0/Examples/CosmicCqlDemo/EosioPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/8a5fe7eb6735feb103943621312ee18c1d385809/Docs/Devs/EOSIO_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/4d3e0b7cd148bed7ebdf0400ca371867873932c0/Examples/CosmicCqlDemo/EosioPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Exact account-name equality and bounded membership are supported. Native writes, arbitrary chain scans and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-telos-catalogue">
@@ -1120,13 +1120,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three public Telos EVM addresses, then filter to two. Select <strong>TelosOASIS</strong> in the CQL tab and choose a public preset or its Mongo paired preset. Native balance quantities remain exact strings.</p>
       <p class="note">Hosted HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. No Telos account, wallet, funding, node or source transaction is needed. Browser interaction verification remains open.</p>
       <p class="note">Private Mongo demo records retain source identity, name and description. Balances and block metadata are read from Telos; this is not full native-state migration. Finality is RPC-reported, not independently verified consensus. This EVM profile is separate from native Antelope account names and EOSIO storage.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once, build, and retain the same public address catalogue between runs.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --telos-public LocalState/COSMIC/TelosDemo/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9b59ca33707377ec9bb6c1a9f9687d9a93b94511/Docs/Devs/TELOS_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/7c498e0f2e8a97207fb8d511d35cea521e7e240c/Examples/CosmicCqlDemo/TelosPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9b59ca33707377ec9bb6c1a9f9687d9a93b94511/Docs/Devs/TELOS_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/7c498e0f2e8a97207fb8d511d35cea521e7e240c/Examples/CosmicCqlDemo/TelosPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Address equality and bounded membership are supported. Native writes, arbitrary chain searches and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-filecoin-catalogue">
@@ -1134,13 +1134,13 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three public Filecoin EVM addresses, then filter to two. Select <strong>FilecoinOASIS</strong> in the CQL tab and choose a public preset or its Mongo paired preset. Balances remain exact attoFIL strings.</p>
       <p class="note">Hosted HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. No Filecoin account, wallet, gas or source transaction is needed. Browser interaction verification remains open.</p>
       <p class="note">The private Mongo demo records retain source identity, name and description. Balances and block metadata are read from Filecoin; this is not full native-state migration. Finality is reported by the RPC, not independently verified consensus.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once, build, and retain the same public address catalogue between runs.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --filecoin-public LocalState/COSMIC/FilecoinDemo/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/05469a4f612ada54dc6942a645dd397e5d5b517b/Docs/Devs/FILECOIN_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/05469a4f612ada54dc6942a645dd397e5d5b517b/Examples/CosmicCqlDemo/FilecoinPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/05469a4f612ada54dc6942a645dd397e5d5b517b/Docs/Devs/FILECOIN_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/05469a4f612ada54dc6942a645dd397e5d5b517b/Examples/CosmicCqlDemo/FilecoinPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Address equality and bounded membership are supported. Storage-deal queries, CID content retrieval, native writes and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-fantom-catalogue">
@@ -1148,38 +1148,38 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Query three public Fantom addresses, then filter to two. Select <strong>FantomOASIS</strong> in the CQL tab and choose a public preset or its Mongo paired preset.</p>
       <p class="note">Hosted HTTP checks pass: native three/two records, Mongo pairing five/four, repeat setup with no new copies, visitor privacy and two matching replicas each in SQLite and Neo4j. No wallet, account, gas or chain transaction is needed. Browser interaction verification remains open.</p>
       <p class="note">Each native query reads balances at one latest canonical block hash and rechecks that block before returning. This is canonical-at-read, not permanent finality or a shared snapshot across providers. This is Fantom Opera chain250, not Sonic.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once, build, and retain the same public address catalogue between runs.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --fantom-public LocalState/COSMIC/FantomDemo/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/15fc93ccb5ee2bd94cdd985458abe1b68bd0e1bc/Docs/Devs/FANTOM_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e13244820ddcffc27b94326e70ccfef52fb044ab/Examples/CosmicCqlDemo/FantomPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/15fc93ccb5ee2bd94cdd985458abe1b68bd0e1bc/Docs/Devs/FANTOM_PUBLIC_ACCOUNT_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e13244820ddcffc27b94326e70ccfef52fb044ab/Examples/CosmicCqlDemo/FantomPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Address equality and bounded membership are supported. Arbitrary chain searches, native writes and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-azure-blob-catalogue">
       <h2>Azure public Blob Storage + MongoDB</h2>
       <p>Query three real Azure object-property records, then filter to two by blob name. The public catalogue includes a census Parquet file and two completion markers. File sizes remain exact.</p>
       <p class="note">Select AzureStorageOASIS in the CQL tab above. Hosted HTTP checks verify native three/two records, Mongo pairing five/four, private-copy reuse, visitor privacy and matching SQLite/Neo4j replicas. The source uses anonymous Azure SDK properties reads: no Azure account, subscription or object-body download is needed. This demonstrates object metadata, not census rows or hosted Cosmos DB. Browser verification remains open.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Run the commented C# demo locally</summary>
         <p>Follow the setup guide once to create your reusable public catalogue and build. Keep that catalogue between runs.</p>
-        <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
+        <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   --azure-blob-public LocalState/COSMIC/AzureBlobDemo/source.json</pre>
       </details>
-      <p style="margin-top:24px"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/781bed1956d17b5fa100df66dae7ada05191282c/Docs/Devs/AZURE_PUBLIC_BLOB_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/bccef53d6dbe0ec75028220b34eb0d3f2b0f4db8/Examples/CosmicCqlDemo/AzureBlobPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/781bed1956d17b5fa100df66dae7ada05191282c/Docs/Devs/AZURE_PUBLIC_BLOB_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">First setup, C# and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/bccef53d6dbe0ec75028220b34eb0d3f2b0f4db8/Examples/CosmicCqlDemo/AzureBlobPublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p class="note">Key equality and bounded membership are supported. General content searches, source writes, a shared multi-object snapshot and full ORM parity remain separate work.</p>
     </div>
     <div class="card" id="cql-google-catalogue">
       <h2>10 · Google public metadata and Firestore demos</h2>
       <p><strong>Public Google Cloud metadata, no account needed:</strong> a separate read-only C# demo queries three configured public Landsat objects, then a two-object subset, through HolonManager and LINQ. It reads object metadata without downloading imagery or writing records.</p>
       <p class="note">This public Cloud Storage profile has passed native C# and local HTTP/Mongo pairing checks. Hosted HTTP/Mongo, isolation and replica checks pass; browser verification remains open. The command below runs the local console walkthrough. The Firestore emulator example remains separate.</p>
-      <pre style="margin-top:16px;line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --google-public LocalState/COSMIC/HostedGcsPublicSourceCurrent/source.json</pre>
+      <pre style="margin-top:var(--space-16);line-height:1.8;white-space:pre-wrap">dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --google-public LocalState/COSMIC/HostedGcsPublicSourceCurrent/source.json</pre>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/Devs/GOOGLE_PUBLIC_METADATA_CQL_GUIDE.md" target="_blank" rel="noopener noreferrer">Google setup, build and HTTP guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/2627bae379c12a5f9156819e99eb798bc2b32b95/Examples/CosmicCqlDemo/GooglePublicWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
 
       <p>Run one CQL ID filter over native Firestore documents and MongoDB copies. Full selection returns five physical copies: Google three and MongoDB two. The subset returns four: two from each provider.</p>
       <p class="note">This uses GoogleCloudOASIS against the retained Firestore emulator. Hosted Google Cloud, general metadata/text queries and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5100/" target="_blank" rel="noopener noreferrer">OPEN GOOGLE + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5100/" target="_blank" rel="noopener noreferrer">OPEN GOOGLE + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Inspect the provider beside each copy; reads do not claim a distributed snapshot.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. The owned Mongo fixture is removed and services stop; the original Firestore checkpoint remains reusable.</p>
     </div>
@@ -1187,15 +1187,15 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>11 · Cosmos blockchain, Polkadot and NEAR + MongoDB</h2>
       <p>Run the same CQL ID-selection pattern over encrypted native chain records and MongoDB copies. Each full preset returns five physical copies: three chain records and two MongoDB copies. Each subset returns four: two from each provider.</p>
       <p class="note">These use retained local nodes and original contract records. Cosmos blockchain is distinct from Azure Cosmos DB. Hosted networks, mainnet, finality guarantees, general metadata/text queries and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Cosmos blockchain launch command</summary>
         <p><a href="http://127.0.0.1:5101/" target="_blank" rel="noopener noreferrer">OPEN COSMOS BLOCKCHAIN + MONGO ↗</a></p>
       </details>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Polkadot launch command</summary>
         <p><a href="http://127.0.0.1:5102/" target="_blank" rel="noopener noreferrer">OPEN POLKADOT + MONGO ↗</a></p>
       </details>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>NEAR launch command</summary>
         <p><a href="http://127.0.0.1:5103/" target="_blank" rel="noopener noreferrer">OPEN NEAR + MONGO ↗</a></p>
       </details>
@@ -1205,7 +1205,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>12 · S3-compatible local storage + MongoDB</h2>
       <p>Query three encrypted objects through AWSS3OASIS and two MongoDB copies with one CQL ID filter. Full selection returns five physical copies; the subset returns four, preserving both provider labels.</p>
       <p class="note">This uses the owned local MinIO compatible service, not hosted AWS. Native reads, retained-data restart and Mongo federation are verified. General metadata/text queries, distributed snapshots and full provider parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5107/" target="_blank" rel="noopener noreferrer">OPEN S3-COMPATIBLE + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5107/" target="_blank" rel="noopener noreferrer">OPEN S3-COMPATIBLE + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. The exact owned Mongo fixture is removed and services stop; the reusable S3 source objects, store and protected key remain.</p>
     </div>
@@ -1213,7 +1213,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>13 · TRON local chain + MongoDB</h2>
       <p>Run one CQL ID filter over three encrypted TRON holons and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each source provider shown.</p>
       <p class="note">This uses the retained local TRE chain, not TRON mainnet. Native restart, read-only source preservation and Mongo federation are verified. General metadata/text queries, shared snapshots and full provider parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5108/" target="_blank" rel="noopener noreferrer">OPEN TRON + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5108/" target="_blank" rel="noopener noreferrer">OPEN TRON + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops services; the TRON source, protected key and ledger remain.</p>
     </div>
@@ -1221,7 +1221,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>14 · TON TVM local emulation + MongoDB</h2>
       <p>Run one CQL ID filter over three encrypted TON holons and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses native TON contract bytecode in local TVM emulation, not the public TON network. No real tokens are spent. General metadata/text queries, consensus/finality and full provider parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5109/" target="_blank" rel="noopener noreferrer">OPEN TON TVM + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5109/" target="_blank" rel="noopener noreferrer">OPEN TON TVM + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops services; the retained TVM source, protected key and receipts remain.</p>
     </div>
@@ -1229,7 +1229,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>15 · Azure Blob emulator + MongoDB</h2>
       <p>Run one CQL ID filter over three Azure Blob holons and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the free local Azurite emulator through the Azure SDK. Hosted Azure is pending. Blob records use canonical JSON; this demo does not claim application-level encryption, metadata/text queries or a shared snapshot. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5106/" target="_blank" rel="noopener noreferrer">OPEN AZURE BLOB + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5106/" target="_blank" rel="noopener noreferrer">OPEN AZURE BLOB + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops services; the original Blob source remains.</p>
     </div>
@@ -1238,7 +1238,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>In the <a href="#panel-cql">hosted CQL playground</a>, sign in and select <strong>LocalFileOASIS</strong>. The public presets return all three teaching records or a two-record subset.</p>
       <p>For a paired example, choose the MongoDB preset ending in <strong>mongo-public-records</strong> or <strong>mongo-public-subset</strong>, then select <strong>Prepare my Mongo records</strong> and <strong>Run query</strong>. The full query returns five rows and the subset returns four. Each row shows its provider.</p>
       <p class="note">The hosted source reads a fixed set of public JSON records from the server's filesystem. The MongoDB copies belong to the signed-in visitor.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5110/" target="_blank" rel="noopener noreferrer">OPEN LOCAL FILES + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5110/" target="_blank" rel="noopener noreferrer">OPEN LOCAL FILES + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops services; the original source files remain unchanged.</p>
     </div>
@@ -1246,7 +1246,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>17 · Aptos local chain + MongoDB</h2>
       <p>Run one CQL ID filter over three retained Aptos records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the official Aptos SDK and an existing local Move contract, not a public network. Chain records use plaintext canonical JSON. Metadata/text queries, a shared snapshot and full provider parity remain separate work. Queries submit no transactions; the current SDK configuration still requires the retained account credential. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5111/" target="_blank" rel="noopener noreferrer">OPEN APTOS + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5111/" target="_blank" rel="noopener noreferrer">OPEN APTOS + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the demo runner to exit. Then press Ctrl-C in the node terminal. The exact owned Mongo fixture is removed; the original Aptos ledger, account and records remain.</p>
     </div>
@@ -1254,7 +1254,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>18 · Sui local chain + MongoDB</h2>
       <p>Run one CQL ID filter over three encrypted Sui records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the official Mysten SDK bridge and a dedicated retained local Sui contract. It does not use mainnet. The demo encryption key is a public test fixture, not a production secret. General metadata/text queries, shared snapshots and full provider parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5112/" target="_blank" rel="noopener noreferrer">OPEN SUI + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5112/" target="_blank" rel="noopener noreferrer">OPEN SUI + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time. Queries submit no chain transactions.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops its services; the original Sui ledger, storage objects and signed source evidence remain.</p>
     </div>
@@ -1262,7 +1262,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>19 · Redis + MongoDB</h2>
       <p>Run one CQL ID filter over three encrypted Redis records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the retained local Redis service through RedisOASIS. It queries selected native keys without scanning the keyspace. Metadata/text queries, shared snapshots, cluster behavior and full provider parity remain separate work. Redis-compatible providers require their own verification. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5113/" target="_blank" rel="noopener noreferrer">OPEN REDIS + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5113/" target="_blank" rel="noopener noreferrer">OPEN REDIS + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops services; the original Redis records and shared volume remain.</p>
     </div>
@@ -1270,7 +1270,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>20 · PostgreSQL content queries + MongoDB</h2>
       <p>Run the same CQL predicate on both native databases. Try exact name, description Contains, string metadata equality and an AND / OR expression. Expected physical rows are <strong>2, 4, 4 and 2</strong>, with each provider shown.</p>
       <p class="note">PostgreSQL applies parameterized SQL predicates before paging. The retained source uses plaintext canonical JSON. This is a local teaching demo with a server-owned record catalogue; hosted PostgreSQL authorization, arbitrary-source queries and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5114/" target="_blank" rel="noopener noreferrer">OPEN POSTGRESQL + MONGO CONTENT QUERIES ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5114/" target="_blank" rel="noopener noreferrer">OPEN POSTGRESQL + MONGO CONTENT QUERIES ↗</a></p>
       <p>Choose <strong>Exact name</strong>, <strong>Description Contains</strong>, <strong>Metadata equality</strong> and <strong>AND / OR</strong>. The page also includes the full and subset ID examples. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops services; both original PostgreSQL schemas and their records remain.</p>
     </div>
@@ -1278,7 +1278,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>21 · SQL Server content queries + MongoDB</h2>
       <p>Run one CQL predicate on both native databases. Try exact name, description Contains, string metadata equality and AND / OR. Expected physical rows are <strong>2, 4, 4 and 2</strong>, with each provider shown.</p>
       <p class="note">This uses the retained Windows LocalDB instance, not Azure SQL. SQL Server applies parameterized predicates before paging and preserves exact string distinctions, including trailing spaces. Records use plaintext canonical JSON. Hosted authorization, wider queries and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5115/" target="_blank" rel="noopener noreferrer">OPEN SQL SERVER + MONGO CONTENT QUERIES ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5115/" target="_blank" rel="noopener noreferrer">OPEN SQL SERVER + MONGO CONTENT QUERIES ↗</a></p>
       <p>Choose <strong>Exact name</strong>, <strong>Description Contains</strong>, <strong>Metadata equality</strong> and <strong>AND / OR</strong>. The page also includes full and subset ID examples. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops services; the original SQL Server databases, records and source evidence remain.</p>
     </div>
@@ -1288,11 +1288,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Choose a <strong>MongoDB + DuckDBOASIS</strong> preset, select <strong>Prepare my Mongo records</strong>, then select <strong>Run query</strong>. Full and subset queries return five and four rows, with each provider shown. Repeat preparation reuses your two private snapshots.</p>
       <p class="note">Hosted HTTP queries, snapshot privacy and SQLite/Neo4j replicas are verified. The original native file remains unchanged and is opened read-only on the Development volume. Browser interaction verification remains open. General metadata/text queries, shared snapshots, conditional writes and full ORM parity remain separate work.</p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/8e7931835/Docs/WIP/COSMIC%20ORM/DUCKDB_CQL_MVP.md" target="_blank" rel="noopener noreferrer">Query scope and setup</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/8e7931835/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.IntegrationTests/DuckDbRetainedReadOnlySourceTests.cs" target="_blank" rel="noopener noreferrer">Verified C# read-only query example</a></p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained local DuckDB demo</summary>
         <p>From your OASIS repository, run the command below. It reopens the original database file and reuses the cached native driver and Mongo runtime. Your hosted sign-in is never forwarded.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5116/" target="_blank" rel="noopener noreferrer">OPEN DUCKDB + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5116/" target="_blank" rel="noopener noreferrer">OPEN DUCKDB + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture, closes database connections and stops the teaching host; the original DuckDB file and source evidence remain.</p>
     </div>
@@ -1300,7 +1300,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>23 · Temporary hosted Upstash + MongoDB</h2>
       <p>Run one CQL ID filter over three hosted Upstash records and two local MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note"><strong>The retained free scratch admission expires 31 October 2026 at 21:15 UTC.</strong> The runner refuses expired admission; permanent free hosting remains pending. This is a real hosted REST query with plaintext canonical JSON, not an emulator. General metadata/text queries, atomic multi-command writes, shared snapshots and full parity remain separate work. Your sandbox sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5117/" target="_blank" rel="noopener noreferrer">OPEN UPSTASH + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5117/" target="_blank" rel="noopener noreferrer">OPEN UPSTASH + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and stops local services; the original hosted source remains subject to its expiry.</p>
     </div>
@@ -1308,7 +1308,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>24 · Litestream on Linux + MongoDB</h2>
       <p>Run one CQL ID filter over three retained SQLite records through LitestreamOASIS and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the retained Linux source and verified replica/restore lineage. The CQL adapter reads SQLite; the separate Litestream sidecar is not simulated by the query. Windows replication remains unverified after its recorded directory-sync failure. Records use plaintext canonical JSON; remote/PITR/crash recovery, wider queries and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5118/" target="_blank" rel="noopener noreferrer">OPEN LINUX LITESTREAM + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5118/" target="_blank" rel="noopener noreferrer">OPEN LINUX LITESTREAM + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It verifies and removes the exact owned Mongo fixture, then stops its daemon; the original source, replica, restored file and receipts remain.</p>
     </div>
@@ -1316,7 +1316,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>25 · Volatile Memcached + MongoDB</h2>
       <p>Run one CQL ID filter over three live cache records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. A separate deleted cache record stays excluded.</p>
       <p class="note">Memcached is volatile: each explicitly started demo warms a new empty owned process using the retained canonical test identities. Shutdown intentionally discards that generation. This does not demonstrate persistence or restart recovery. Records use plaintext JSON; shared-index atomicity, conditional writes, wider queries and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5119/" target="_blank" rel="noopener noreferrer">OPEN MEMCACHED + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5119/" target="_blank" rel="noopener noreferrer">OPEN MEMCACHED + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup and generation retirement. It removes the exact owned Mongo fixture and stops both daemons; canonical identities and retirement evidence remain.</p>
     </div>
@@ -1324,7 +1324,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>26 · Valkey + MongoDB</h2>
       <p>Run one CQL ID filter over three retained encrypted Valkey records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. Deleted records stay excluded.</p>
       <p class="note">This uses the independently identified Valkey 9.0.4 server and its original persistent source. Redis protocol compatibility is not used as proof of Valkey readiness. General metadata/text queries, cluster replication/failover, shared snapshots and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5120/" target="_blank" rel="noopener noreferrer">OPEN VALKEY + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5120/" target="_blank" rel="noopener noreferrer">OPEN VALKEY + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and cleanly stops both daemons; the original Valkey data, keys and receipts remain.</p>
     </div>
@@ -1332,7 +1332,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>27 · KeyDB + MongoDB</h2>
       <p>Run one CQL ID filter over three retained encrypted KeyDB records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. Deleted records stay excluded.</p>
       <p class="note">This uses the independently verified KeyDB 6.3.4 runtime and its original persistent source. Executable identity and native process checks distinguish it from compatible products. General metadata/text queries, active replication, cluster failover, shared snapshots and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5121/" target="_blank" rel="noopener noreferrer">OPEN KEYDB + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5121/" target="_blank" rel="noopener noreferrer">OPEN KEYDB + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and cleanly stops both daemons; the original KeyDB data, keys and receipts remain.</p>
     </div>
@@ -1340,7 +1340,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>28 · Dragonfly + MongoDB</h2>
       <p>Run one CQL ID filter over three retained encrypted Dragonfly records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. Deleted records stay excluded.</p>
       <p class="note">This uses the independently verified Dragonfly 2.0.2 runtime and its original native snapshot. A clean restart reloads the retained encrypted records. This does not certify recovery of uncheckpointed writes, per-save crash durability, cluster replication, general metadata/text queries or full parity. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5122/" target="_blank" rel="noopener noreferrer">OPEN DRAGONFLY + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5122/" target="_blank" rel="noopener noreferrer">OPEN DRAGONFLY + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It removes the exact owned Mongo fixture and cleanly stops both daemons; the original Dragonfly data, keys and snapshot receipts remain.</p>
     </div>
@@ -1348,7 +1348,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>29 · Garnet + MongoDB</h2>
       <p>Run one CQL ID filter over three retained encrypted Garnet records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. Deleted records stay excluded.</p>
       <p class="note">This uses Microsoft Garnet 2.2.5 and its explicitly admitted second synthetic dataset. The first dataset's failed checkpoint evidence is preserved separately; this is not a recovery of that lost source. Completed checkpoint reload is verified, while uncheckpointed crash recovery, general metadata/text queries, cluster operation and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5123/" target="_blank" rel="noopener noreferrer">OPEN GARNET + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5123/" target="_blank" rel="noopener noreferrer">OPEN GARNET + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture and stops both daemons after the acknowledged Garnet checkpoint; retained data, keys and failure evidence remain.</p>
     </div>
@@ -1356,7 +1356,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>30 · PocketBase + MongoDB</h2>
       <p>Run one CQL ID filter over three retained PocketBase records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. Deleted records stay excluded.</p>
       <p class="note">This uses the real PocketBase 0.40.6 REST service on Linux and its retained local database. Native filtered queries and restart are verified. Records use canonical plaintext JSON; hosted service access, general name/metadata queries, graph/history/conditional writes and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5124/" target="_blank" rel="noopener noreferrer">OPEN POCKETBASE + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5124/" target="_blank" rel="noopener noreferrer">OPEN POCKETBASE + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture and stops both services; the original PocketBase database, credentials and receipts remain.</p>
     </div>
@@ -1364,7 +1364,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>31 · Supabase REST + MongoDB</h2>
       <p>Run one CQL ID filter over three retained Supabase-provider records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. Deleted records stay excluded.</p>
       <p class="note">This uses the Supabase provider against a real local PostgREST 16.5 service and PostgreSQL database with JWT checks. It does not certify hosted Supabase, its API-key gateway, Auth, storage or realtime. Canonical JSON is plaintext; general metadata/text queries, conditional writes and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5125/" target="_blank" rel="noopener noreferrer">OPEN SUPABASE REST + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5125/" target="_blank" rel="noopener noreferrer">OPEN SUPABASE REST + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture and stops REST, Mongo and PostgreSQL; the original Supabase-provider database, credentials and receipts remain.</p>
     </div>
@@ -1372,12 +1372,12 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>32 · Firebase Realtime Database + MongoDB</h2>
       <p>Run one CQL ID selection over three retained Realtime Database records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. Deleted records stay excluded. This is separate from Firestore.</p>
       <p class="note">This uses the official Firebase RTDB 4.11.2 emulator. The volatile service imports the exact retained export checkpoint; it does not demonstrate native disk or crash durability. Selection uses bounded native key queries. Hosted credentials/rules, general metadata/text queries, wider numeric/array/graph roundtrips and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained Firebase RTDB demo</summary>
         <p>From C:/Source/OASIS2 on the recovery laptop, run the command below. It restores this laptop's retained recovery checkpoint and starts the Windows Mongo-paired demo. The missing original laptop export remains a separate historical cohort.</p>
         <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/647b53daf/Docs/Devs/FIREBASE_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Recovery setup and scope ↗</a></p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5126/" target="_blank" rel="noopener noreferrer">OPEN FIREBASE RTDB + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5126/" target="_blank" rel="noopener noreferrer">OPEN FIREBASE RTDB + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture and stops both processes only after checking the Firebase checkpoint; original IDs, export and receipts remain.</p>
     </div>
@@ -1385,7 +1385,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>33 · CouchDB + MongoDB</h2>
       <p>Run one CQL ID selection over three retained CouchDB records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the real authenticated CouchDB service and its original records and revisions. Selection uses bounded native document reads and rejects unresolved revision conflicts. Canonical JSON is plaintext; general metadata/text queries, conditional writes, graph/history and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5127/" target="_blank" rel="noopener noreferrer">OPEN COUCHDB + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5127/" target="_blank" rel="noopener noreferrer">OPEN COUCHDB + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture, rechecks CouchDB's original data and revisions, then stops both services. Original source, credentials and receipts remain.</p>
     </div>
@@ -1393,7 +1393,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>34 · Couchbase + MongoDB</h2>
       <p>Run one CQL ID selection over three retained Couchbase records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the real local Couchbase Community 8.0.2 service and parameterized native SQL++ reads. Original JSON and exact unsigned version tokens are checked through restart and federation. Canonical JSON is plaintext; hosted Capella, mobile sync, general metadata/text queries, conditional writes and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5128/" target="_blank" rel="noopener noreferrer">OPEN COUCHBASE + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5128/" target="_blank" rel="noopener noreferrer">OPEN COUCHBASE + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture, rechecks original Couchbase JSON and version tokens, then stops both services. Original data, credentials and receipts remain.</p>
     </div>
@@ -1401,7 +1401,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>35 · ClickHouse + MongoDB</h2>
       <p>Run one CQL ID selection over three retained ClickHouse records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses the real local ClickHouse 26.8.36.3 service over authenticated HTTPS with its original private CA. Parameterized native FINAL queries resolve stored versions before returning rows. Canonical JSON is plaintext; concurrent-write version ties, conditional writes, history, general metadata/text queries and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5129/" target="_blank" rel="noopener noreferrer">OPEN CLICKHOUSE + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5129/" target="_blank" rel="noopener noreferrer">OPEN CLICKHOUSE + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture, rechecks original ClickHouse JSON and versions, then stops both services. Original data, certificates, credentials and receipts remain.</p>
     </div>
@@ -1409,7 +1409,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>36 · InfluxDB 2.x Flux + MongoDB</h2>
       <p>Run one CQL ID selection over three logical InfluxDB records and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown. “Future Espresso” demonstrates a retained future-dated latest point.</p>
       <p class="note">This uses real InfluxDB OSS 2.7.12 over authenticated HTTPS with its original private CA and six retained points. Flux selects latest heads and rejects ambiguous ties; the separate tied-head control is outside the normal presets. Canonical JSON is plaintext; InfluxDB 3, hosted cloud, general metadata/text queries, conditional writes and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5130/" target="_blank" rel="noopener noreferrer">OPEN INFLUXDB FLUX + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5130/" target="_blank" rel="noopener noreferrer">OPEN INFLUXDB FLUX + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture, rechecks original points, then stops both services using InfluxDB's graceful signal. Original data, certificates, credentials and receipts remain.</p>
     </div>
@@ -1417,7 +1417,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>37 · Qdrant + MongoDB</h2>
       <p>Run one CQL ID selection over three retained Qdrant points and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real standalone Qdrant 1.16.3 over authenticated HTTPS with its original private CA. The query retrieves admitted IDs and payloads without returning vectors. Original payloads, placeholder zero vectors and collection configuration are checked through restart and federation. Semantic search, hosted cloud, general metadata/text queries, conditional writes and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5131/" target="_blank" rel="noopener noreferrer">OPEN QDRANT + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5131/" target="_blank" rel="noopener noreferrer">OPEN QDRANT + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture, rechecks original Qdrant points and vectors, then stops both services. Original data, certificates, credentials and receipts remain.</p>
     </div>
@@ -1425,7 +1425,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>38 · Weaviate + MongoDB</h2>
       <p>Run one CQL ID selection over three retained Weaviate objects and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real Weaviate 1.39.8 and its configured C# gRPC client over authenticated TLS. GraphQL is disabled in this demo service. Original object JSON, timestamps and schema are checked through restart and federation. Vectorization is disabled; semantic search, hosted cloud, general metadata/text queries, conditional writes and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5132/" target="_blank" rel="noopener noreferrer">OPEN WEAVIATE + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5132/" target="_blank" rel="noopener noreferrer">OPEN WEAVIATE + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture, rechecks original Weaviate objects, then stops both services. Original data, certificates, credentials and receipts remain.</p>
     </div>
@@ -1433,7 +1433,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>39 · Chroma + MongoDB</h2>
       <p>Run one CQL ID selection over three retained Chroma documents and two MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, preserving provider labels.</p>
       <p class="note">This uses the real, retained Chroma 1.5.9 local service and its native multi-ID query. Original collection identities, schema and documents are checked through restart and federation. This fixture is loopback-only and uses plaintext without authentication. Semantic search, hosted cloud, general metadata/text queries, conditional writes and full parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5133/" target="_blank" rel="noopener noreferrer">OPEN CHROMA + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5133/" target="_blank" rel="noopener noreferrer">OPEN CHROMA + MONGO QUERY ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. It removes the exact owned Mongo fixture, rechecks original Chroma documents, then stops both services. Original data, schema and receipts remain.</p>
     </div>
@@ -1441,11 +1441,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>40 · Meilisearch + MongoDB · Windows local</h2>
       <p>Run one CQL ID selection over three retained Meilisearch records and two MongoDB copies. The full query returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real Meilisearch 1.56.1 and MongoDB on your prepared Windows computer. Native reads, retained-data restart, manager federation, local HTTP and browser interaction are verified. Meilisearch is not enrolled on the hosted WEB4 API. The records use plaintext JSON; wider search, native writes, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained Windows demo</summary>
         <p>In the prepared recovery-laptop task checkout, run the command below. It reuses the retained native records and admitted Mongo environment. Use the guide for prerequisites; missing sources stop the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5135/" target="_blank" rel="noopener noreferrer">OPEN LOCAL MEILISEARCH + MONGO QUERY ↗</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5135/" target="_blank" rel="noopener noreferrer">OPEN LOCAL MEILISEARCH + MONGO QUERY ↗</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Docs/Devs/MEILISEARCH_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide ↗</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough ↗</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time; this local port is shared with other teaching demos.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It verifies and removes its temporary Mongo fixture, rechecks the original Meilisearch records, and stops its owned services. Retained source data and receipts remain. An earlier startup failure is preserved in the guide's evidence record; this is not an availability guarantee.</p>
@@ -1454,11 +1454,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>41 · Solr + MongoDB · Windows local</h2>
       <p>Run one CQL ID selection over three retained Solr records and two MongoDB copies. The full query returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real Apache Solr 10.1.0 and MongoDB on your prepared Windows computer. Native reads, retained-data restart, manager federation, local HTTP and browser interaction are verified. Solr is not enrolled on the hosted WEB4 API. Its teaching source uses an explicit scalar schema and loopback access without a Solr account; arbitrary Holon storage, native writes, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained Windows demo</summary>
         <p>In the prepared recovery-laptop task checkout, run this command. It reuses the retained Solr records and admitted Mongo environment. See the guide for prerequisites; missing sources stop the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5136/" target="_blank" rel="noopener noreferrer">OPEN LOCAL SOLR + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5136/" target="_blank" rel="noopener noreferrer">OPEN LOCAL SOLR + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Docs/Devs/SOLR_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time; its Mongo environment is shared with other teaching demos.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It verifies and removes its temporary Mongo fixture, rechecks the original Solr records, and stops its owned services. Retained data, schema and receipts remain. Initial readiness failures are preserved in the evidence record; this is not an availability guarantee.</p>
@@ -1467,11 +1467,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>42 · ArcadeDB + MongoDB · Windows local</h2>
       <p>Run one CQL ID selection over three retained ArcadeDB records and two MongoDB copies. The full query returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real ArcadeDB 26.11.1 and MongoDB on your prepared Windows computer. Native reads, retained-data restart, manager federation, local HTTP and browser interaction are verified. ArcadeDB is not enrolled on the hosted WEB4 API. Its native account stays on your computer; hosted credential qualification, wider graph queries, writes, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained Windows demo</summary>
         <p>In the prepared recovery-laptop task checkout, run this command. It reuses the original ArcadeDB records and admitted Mongo environment. See the guide for prerequisites; missing sources stop the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5137/" target="_blank" rel="noopener noreferrer">OPEN LOCAL ARCADEDB + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5137/" target="_blank" rel="noopener noreferrer">OPEN LOCAL ARCADEDB + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Docs/Devs/ARCADEDB_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time; its Mongo environment is shared with other teaching demos.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It verifies and removes its temporary Mongo fixture, rechecks the four original ArcadeDB documents, and stops its owned services. Retained data, schema, protected native credential and receipts remain.</p>
@@ -1480,11 +1480,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>43 · OpenSearch + MongoDB · Windows local</h2>
       <p>Run one CQL ID selection over three retained OpenSearch Holons and two MongoDB copies. The full query returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real OpenSearch 3.9.0 and MongoDB on your prepared Windows computer. Native reads, retained-data restart, manager federation, local HTTP and browser interaction are verified. OpenSearch is not enrolled on the hosted WEB4 API. Its loopback-only teaching source is separate from hosted credentials; wider search, writes, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained Windows demo</summary>
         <p>In the prepared recovery-laptop task checkout, run this command. It reuses the four original canonical Holons and admitted Mongo environment. See the guide for prerequisites and disk capacity notes; missing or changed sources stop the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5138/" target="_blank" rel="noopener noreferrer">OPEN LOCAL OPENSEARCH + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5138/" target="_blank" rel="noopener noreferrer">OPEN LOCAL OPENSEARCH + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Docs/Devs/OPENSEARCH_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs" target="_blank" rel="noopener noreferrer">Commented C# walkthrough</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time; its Mongo environment is shared with other teaching demos.</p>
       <p class="note">Finish with the local stop button and wait for the runner to exit. It verifies and removes its temporary Mongo fixture, checks the original native payloads and versions, then cleanly stops both owned services. Retained source data and receipts remain. Existing-index queries pass; new-index/storage capacity remains separate work.</p>
@@ -1493,11 +1493,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>44 · QuestDB symbols + MongoDB · Windows local</h2>
       <p>Run one CQL symbol selection over three enrolled QuestDB symbols and two private MongoDB copies. The full query returns five physical rows; the two-symbol subset returns four, with each provider shown.</p>
       <p class="note">This uses real QuestDB 10.1.0 and MongoDB on your prepared Windows computer. Native metadata queries, retained-source restart, manager federation, HTTP and browser interaction are verified. It reads synthetic symbol names, without prices or amounts. Hosted QuestDB enrollment, Holon storage writes, wider queries, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained QuestDB symbol demo</summary>
         <p>From C:/Source/OASIS2 on the prepared recovery laptop, run this command. It reuses the retained symbol source and admitted Mongo environment. Missing or changed source identity, configuration or runtime stops the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5134/" target="_blank" rel="noopener noreferrer">OPEN LOCAL QUESTDB + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5134/" target="_blank" rel="noopener noreferrer">OPEN LOCAL QUESTDB + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Docs/Devs/QUESTDB_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/e33199d90f821776cbf514b57a6671911c16e4ab/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS.IntegrationTests/QuestDbBrowserNativeTests.cs" target="_blank" rel="noopener noreferrer">Verified C# demo</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. The runner removes its exact temporary Mongo fixture, rechecks the three QuestDB symbols, and cleanly stops both owned services. Retained source data, identity and receipts remain. This local catalogue entry does not enroll QuestDB on the hosted API.</p>
@@ -1506,11 +1506,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>45 · Elasticsearch + MongoDB · Windows local</h2>
       <p>Run one CQL ID selection over three retained Elasticsearch Holons and two private MongoDB copies. The full query returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real Elasticsearch 8.19.24 and MongoDB on your prepared Windows computer. Native canonical document reads, retained-source restart, manager federation, HTTP and browser interaction are verified. Hosted Elasticsearch enrollment, Holon storage writes, wider queries, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained Elasticsearch demo</summary>
         <p>From C:/Source/OASIS2 on the prepared recovery laptop, run this command. It reuses the retained native source and admitted Mongo environment. Missing or changed source identity, configuration or runtime stops the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5139/" target="_blank" rel="noopener noreferrer">OPEN LOCAL ELASTICSEARCH + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5139/" target="_blank" rel="noopener noreferrer">OPEN LOCAL ELASTICSEARCH + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/7e3b9b973422e26ebf806d592ed5295d9af54763/Docs/Devs/ELASTICSEARCH_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/7e3b9b973422e26ebf806d592ed5295d9af54763/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.IntegrationTests/ElasticsearchMongoCqlNativeTests.cs" target="_blank" rel="noopener noreferrer">Verified C# demo</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. The runner removes its exact temporary Mongo fixture, rechecks all original Elasticsearch records and their version1, and cleanly stops both owned services. Retained source data, identity and receipts remain. This local catalogue entry does not enroll Elasticsearch on the hosted API.</p>
@@ -1519,11 +1519,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>46 · SurrealDB + MongoDB · Windows local</h2>
       <p>Run one CQL ID selection over three retained SurrealDB Holons and two private MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses real SurrealDB 3.3.5 through its official .NET SDK and a database-scoped VIEWER account. Native restart, restricted reader, manager federation, HTTP and browser interaction are verified. This recovery source is separate from the original Linux source. Hosted enrollment, wider graph/history queries, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained SurrealDB Windows demo</summary>
         <p>From C:/Source/OASIS2 on the prepared recovery laptop, run this command. It reuses the retained authenticated source and admitted Mongo environment. Missing runtime, reader or unfinished source admission stops the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5140/" target="_blank" rel="noopener noreferrer">OPEN LOCAL SURREALDB + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5140/" target="_blank" rel="noopener noreferrer">OPEN LOCAL SURREALDB + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3fb4991d9fc496209a3592882ee1139a33ea46c1/Docs/Devs/SURREALDB_CQL_WINDOWS_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/3fb4991d9fc496209a3592882ee1139a33ea46c1/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.IntegrationTests/SurrealDbWindowsMongoCqlNativeTests.cs" target="_blank" rel="noopener noreferrer">Verified C# demo</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. The runner removes its exact temporary Mongo fixture, rechecks the original SurrealDB native hash, and stops both owned services. Retained source data, identity and reader receipts remain. This local catalogue entry does not enroll SurrealDB on the hosted API.</p>
@@ -1534,11 +1534,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p class="note">Live HTTP verification passed. Repeat preparation reuses both private snapshots, visitor isolation passes, and SQLite/Neo4j each hold the two exact replicas. Hosted browser interaction verification remains open.</p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/64d298260/Docs/WIP/COSMIC%20ORM/POUCHDB_HOSTED_RUNTIME_PREPARATION.md" target="_blank" rel="noopener noreferrer">Hosted query scope and verification</a></p>
       <p class="note">This uses real PouchDB 9.0.0 with its persistent LevelDB backend and official HTTP server middleware. Local native restart, manager federation, HTTP and browser interaction are verified. The hosted native service listens on loopback inside its WEB4 container. Wider queries, native replication, secure remote native access and full ORM parity remain separate work.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained PouchDB Windows demo</summary>
         <p>From C:/Source/OASIS2 on the prepared recovery laptop, run this command. It reuses the retained native source and admitted Mongo environment. Missing or changed runtime, source, revisions or unfinished fixture admission stops the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5141/" target="_blank" rel="noopener noreferrer">OPEN LOCAL POUCHDB + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5141/" target="_blank" rel="noopener noreferrer">OPEN LOCAL POUCHDB + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/1cac150c4fc80bdb4e027bccb83644602d0f4298/Docs/Devs/POUCHDB_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/1cac150c4fc80bdb4e027bccb83644602d0f4298/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PouchDBOASIS.IntegrationTests/PouchDbMongoCqlNativeTests.cs" target="_blank" rel="noopener noreferrer">Verified C# demo</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. The runner removes its exact temporary Mongo fixture, rechecks original PouchDB payloads and revisions, closes the native store and stops both owned services. Retained local source data and receipts remain. The hosted PouchDB source has its own qualified first generation on the Development volume.</p>
@@ -1547,11 +1547,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <h2>48 · MinIO + MongoDB · Windows local</h2>
       <p>Run one CQL ID selection over three retained MinIO Holons and two private MongoDB copies. Full selection returns five physical rows; the two-record subset returns four, with each provider shown.</p>
       <p class="note">This uses a real authenticated MinIO server and the AWS S3 SDK against its original local objects. Native restart, manager federation, HTTP and browser interaction are verified. Canonical JSON is plaintext and the teaching service is loopback-only. Hosted enrollment, restricted remote credentials, TLS, wider queries, replication and full ORM parity remain separate work. Your hosted sign-in is never forwarded.</p>
-      <details style="margin-top:20px">
+      <details style="margin-top:var(--space-24)">
         <summary>Start the retained MinIO Windows demo</summary>
         <p>From C:/Source/OASIS2 on the prepared recovery laptop, run this command. It reuses the retained native source and admitted Mongo environment. Missing or changed runtime, source, credentials, object hashes or ETags stops the run.</p>
       </details>
-      <p style="margin-top:24px"><a href="http://127.0.0.1:5142/" target="_blank" rel="noopener noreferrer">OPEN LOCAL MINIO + MONGO QUERY</a></p>
+      <p style="margin-top:var(--space-24)"><a href="http://127.0.0.1:5142/" target="_blank" rel="noopener noreferrer">OPEN LOCAL MINIO + MONGO QUERY</a></p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/2d55029988e65c61ab7f318c1a36aaabfb6025b4/Docs/Devs/MINIO_CQL_LOCAL_DEMO.md" target="_blank" rel="noopener noreferrer">Setup and presentation guide</a> · <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/2d55029988e65c61ab7f318c1a36aaabfb6025b4/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/MinioMongoCqlNativeTests.cs" target="_blank" rel="noopener noreferrer">Verified C# demo</a></p>
       <p>Choose <strong>Query all records</strong>, then <strong>Query two-record subset</strong>. Start one native demo at a time.</p>
       <p class="note">Finish with the local stop button and wait for verified cleanup. The runner removes its exact temporary Mongo fixture, rechecks original MinIO payload hashes and ETags, and stops both owned services. Retained source data and receipts remain. This local catalogue entry does not enroll MinIO on the hosted API.</p>
@@ -1840,7 +1840,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   <section class="panel" id="panel-failover" role="tabpanel" aria-labelledby="tab-failover" hidden>
     <div class="card">
       <h2>1 · Save once, stored everywhere</h2>
-      <p class="note" style="margin:0 0 12px">Save a holon with auto-replication on. WEB4 writes it to every provider in the replication list, then reads it back from each one separately.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">Save a holon with auto-replication on. WEB4 writes it to every provider in the replication list, then reads it back from each one separately.</p>
       <div class="row">
         <input id="fo-name" value="My first holon" aria-label="Holon name" style="flex:1 1 220px">
         <button id="fo-save" disabled>SAVE &amp; REPLICATE</button>
@@ -1857,7 +1857,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     </div>
     <div class="card">
       <h2>2 · Take a provider offline</h2>
-      <p class="note" style="margin:0 0 12px">Pick a provider and take it down for 60 seconds, for your requests only: nobody else using WEB4 is affected, and it always comes back on its own. Then load your holon normally and watch HyperDrive fail over.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">Pick a provider and take it down for 60 seconds, for your requests only: nobody else using WEB4 is affected, and it always comes back on its own. Then load your holon normally and watch HyperDrive fail over.</p>
       <div class="row">
         <select id="fo-provider" aria-label="Provider to take offline">
           <option>MongoDBOASIS</option><option>SQLLiteDBOASIS</option><option>Neo4jOASIS</option>
@@ -1866,11 +1866,11 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
         <button id="fo-online" class="ghost" disabled>BRING BACK</button>
       </div>
       <p class="note" id="fo-fault-note"></p>
-      <div class="chips" id="fo-faults" style="margin-top:8px"></div>
+      <div class="chips" id="fo-faults" style="margin-top:var(--space-8)"></div>
     </div>
     <div class="card">
       <h2>3 · Load it and watch failover</h2>
-      <p class="note" style="margin:0 0 12px">The load starts at the provider you picked in step 2. If it is offline, HyperDrive moves down your failover list and serves a replica.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">The load starts at the provider you picked in step 2. If it is offline, HyperDrive moves down your failover list and serves a replica.</p>
       <div class="row"><button id="fo-load" disabled>LOAD MY HOLON</button></div>
       <p class="note" id="fo-load-note"></p>
       <div id="fo-trace"></div>
@@ -1896,19 +1896,19 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
         <label><input type="radio" name="im-mode" value="own"> Import my own database</label>
       </div>
       <div id="im-demo">
-        <p class="note" style="margin:12px 0">Create a private demo shop to try importing customers, products, orders, suppliers and loyalty members. Choose MongoDB, SQLite or Neo4j to see how each source shape maps to holons.</p>
+        <p class="note" style="margin:var(--space-12) 0">Create a private demo shop to try importing customers, products, orders, suppliers and loyalty members. Choose MongoDB, SQLite or Neo4j to see how each source shape maps to holons.</p>
         <div class="row"><button id="im-seed" disabled>CREATE DEMO SHOP DATA</button></div>
         <p class="note" id="im-seed-note"></p>
       </div>
       <div id="im-own" hidden>
-        <p class="note" style="margin:12px 0">Point OASIS at your own database and it becomes holons, with no setup on the server. Pick the database type in step 2, fill in how to reach it, then list its sources. Unless you choose to save it below, the connection is used for your requests only: it is never stored or logged, and secrets are removed from error messages. Use a read-only user. Only public internet addresses are reachable; localhost and private networks are refused.</p>
-        <p class="note" id="im-own-help" style="margin:0 0 10px"></p>
+        <p class="note" style="margin:var(--space-12) 0">Point OASIS at your own database and it becomes holons, with no setup on the server. Pick the database type in step 2, fill in how to reach it, then list its sources. Unless you choose to save it below, the connection is used for your requests only: it is never stored or logged, and secrets are removed from error messages. Use a read-only user. Only public internet addresses are reachable; localhost and private networks are refused.</p>
+        <p class="note" id="im-own-help" style="margin:0 0 var(--space-12)"></p>
         <div class="row" id="im-own-fields"></div>
-        <div class="row" id="im-own-file-row" style="margin-top:10px">
+        <div class="row" id="im-own-file-row" style="margin-top:var(--space-12)">
           <input id="im-c-file" type="file" aria-label="Database file">
           <span class="note" id="im-c-file-note"></span>
         </div>
-        <div class="row" id="im-saved-row" style="margin-top:10px">
+        <div class="row" id="im-saved-row" style="margin-top:var(--space-12)">
           <select id="im-saved" aria-label="Saved connection"><option value="">Type the settings above</option></select>
           <input id="im-save-name" type="text" maxlength="64" placeholder="Name to save these settings as" aria-label="Name for the saved connection" style="flex:1 1 200px">
           <button id="im-save-conn" type="button">Save connection</button>
@@ -1920,7 +1920,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     </div>
     <div class="card">
       <h2>2 · Pick a source and preview the mapping</h2>
-      <p class="note" style="margin:0 0 12px">No mapping is needed: OASIS names each holon from its <span class="mono">name</span>/<span class="mono">title</span> field, takes the description from <span class="mono">summary</span>/<span class="mono">description</span>, and keeps every other field as metadata. Override only what you want.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">No mapping is needed: OASIS names each holon from its <span class="mono">name</span>/<span class="mono">title</span> field, takes the description from <span class="mono">summary</span>/<span class="mono">description</span>, and keeps every other field as metadata. Override only what you want.</p>
       <div class="row">
         <select id="im-provider" aria-label="Database to import from">
           <option value="MongoDBOASIS">MongoDB</option><option value="SQLLiteDBOASIS">SQLite</option><option value="Neo4jOASIS">Neo4j</option>
@@ -1931,7 +1931,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
         <select id="im-source" aria-label="Native source" disabled><option>Load sources first</option></select>
         <button id="im-sources" class="ghost" disabled>LIST SOURCES</button>
       </div>
-      <div class="row" style="margin-top:10px">
+      <div class="row" style="margin-top:var(--space-12)">
         <input id="im-namefield" placeholder="Name field (optional, e.g. city)" aria-label="Name field override" style="flex:1 1 200px">
         <input id="im-exclude" placeholder="Fields to leave out, comma separated" aria-label="Excluded fields" style="flex:1 1 240px">
         <button id="im-preview" disabled>PREVIEW</button>
@@ -1942,7 +1942,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     </div>
     <div class="card">
       <h2>3 · Full import or virtual mapping</h2>
-      <p class="note" style="margin:0 0 12px">Each holon's id comes from where the record lives, so a second import updates the same holons instead of creating duplicates. Full import saves the selected rows as Holons. HyperDrive can replicate them to eligible providers.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">Each holon's id comes from where the record lives, so a second import updates the same holons instead of creating duplicates. Full import saves the selected rows as Holons. HyperDrive can replicate them to eligible providers.</p>
       <div class="row"><button id="im-import" disabled>FULL IMPORT</button><button id="im-verify" class="ghost" disabled>CHECK FIRST HOLON ON EVERY PROVIDER</button></div>
         <details id="im-virtual-panel" hidden>
           <summary>Virtual mapping</summary>
@@ -1962,7 +1962,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   <section class="panel" id="panel-cosmic" role="tabpanel" aria-labelledby="tab-cosmic" hidden>
     <div class="card">
       <h2>One object model, any database</h2>
-      <p class="note" style="margin:0 0 12px">COSMIC ORM works with holons: objects with children, metadata and identity that HyperDrive stores on any provider. Each step shows the C# SDK call and the equivalent WEB4 HTTP request. <b>Run</b> sends the HTTP request live, as your demo avatar, and shows the real response.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">COSMIC ORM works with holons: objects with children, metadata and identity that HyperDrive stores on any provider. Each step shows the C# SDK call and the equivalent WEB4 HTTP request. <b>Run</b> sends the HTTP request live, as your demo avatar, and shows the real response.</p>
       <div id="orm-steps"></div>
     </div>
   </section>
@@ -3063,7 +3063,7 @@ $('im-save-mapping').addEventListener('click', () => busy($('im-save-mapping'), 
 $('im-preview').addEventListener('click', () => busy($('im-preview'), $('im-preview-note'), 'Reading native records…', async () => {
   const r = await call('POST', `native-data/${native()}/sources/${encodeURIComponent($('im-source').value)}/preview?count=3`, {mapping: typedMapping(), ...connRef()});
   setNote($('im-preview-note'), r.message, 'ok');
-  $('im-previews').innerHTML = (r.result || []).map(p => `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:12px">
+  $('im-previews').innerHTML = (r.result || []).map(p => `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:var(--space-12)">
       <div><div class="list-title">NATIVE RECORD · key ${esc(p.native.nativeKey)}</div><pre>${esc(JSON.stringify(p.native.fields, null, 2))}</pre></div>
       <div><div class="list-title">OASIS HOLON · ${esc(p.holonType)}</div>${p.error ? `<p class="note err">${esc(p.error)}</p>` :
         `<pre>${esc(JSON.stringify({id: p.holonId, name: p.holonName, description: p.holonDescription, metaData: p.holonMetaData}, null, 2))}</pre>`}</div></div>`).join('');
