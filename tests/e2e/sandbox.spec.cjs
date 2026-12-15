@@ -681,18 +681,34 @@ async function run(tls) {
     async function assertOrmJourney({ page }) {
       await page.locator('[data-tab=cosmic]').click();
       const endpoints = ['save-holon', 'load-holon', 'load-holons-for-parent', 'load-holon-by-metadata'];
+      const stages = [/Saving the bookshelf/, /Loading the bookshelf/, /Loading books by parent ID/, /Finding the bookshelf by metadata/];
       let shelfId;
       for (const [index, endpoint] of endpoints.entries()) {
         const url = origin + '/api/data/' + endpoint;
+        const control = page.locator('#orm-run-' + index);
+        const retry = page.locator('#sandbox-retry');
+        let dropped;
+        if (index === 0) {
+          await page.route(url, route => {
+            dropped = route.request();
+            return route.abort('failed');
+          }, { times: 1 });
+          await control.click();
+          await retry.waitFor({ state: 'visible' });
+        }
         let release;
         const waiting = new Promise(resolve => { release = resolve; });
         await page.route(url, async route => { await waiting; await route.continue(); }, { times: 1 });
         const reply = page.waitForResponse(response => response.url() === url && response.request().method() === 'POST');
-        const control = page.locator('#orm-run-' + index);
         try {
-          await control.click();
+          if (dropped) {
+            page.once('dialog', dialog => dialog.accept());
+            await retry.click();
+          } else {
+            await control.click();
+          }
           await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
-          assert.match(await page.locator('#sandbox-wait-message').innerText(), index ? /Loading holons/ : /Saving the bookshelf/);
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), stages[index]);
           assert.ok(await control.isDisabled(), 'ORM action must be disabled while waiting');
         } finally { release(); }
         const response = await reply;
@@ -701,6 +717,10 @@ async function run(tls) {
         const payload = envelope.result;
         assert.equal(payload?.isError, false, 'ORM ' + endpoint + ' failed');
         if (index === 0) {
+          assert.ok(dropped, 'The first bookshelf request must be interrupted before Retry');
+          assert.deepEqual(response.request().postDataJSON(), dropped.postDataJSON());
+          assert.equal(await response.request().headerValue('idempotency-key'),
+            await dropped.headerValue('idempotency-key'));
           assert.equal(payload.isSaved, true, 'ORM graph save was not acknowledged');
           assert.match(payload.result.id, /^[0-9a-f-]{36}$/i);
           shelfId = payload.result.id;
