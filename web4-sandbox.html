@@ -2396,9 +2396,12 @@ function captureRoutingSelection() {
   const id = holonId;
   const checkedReplicas = replicaCheck;
   const identity = session.identity();
-  if (!id || !checkedReplicas || !isSandbox() || !jwt) return null;
+  const owner = session.avatarId()?.toLowerCase();
+  if (!id || !checkedReplicas || !isSandbox() || !jwt || !owner) return null;
   return {
     id, signal: checkedReplicas.signal,
+    matches: record => record?.id === id && record.isPublic === false &&
+      record.createdByAvatarId?.toLowerCase() === owner,
     current: () => replicaCheck === checkedReplicas && holonId === id && isSandbox() && session.identity() === identity
   };
 }
@@ -2425,8 +2428,8 @@ $('fo-load').addEventListener('click', () => {
         setGlobally: false, loadChildren: false
       }, { signal: selection.signal });
       if (!current()) return;
-      if (response.result?.id !== selection.id)
-        throw new Error('The load did not return the selected holon. ' + (response.message || ''));
+      if (!selection.matches(response.result))
+        throw new Error('The load did not return your selected private holon. ' + (response.message || ''));
       const elapsed = Math.round(performance.now() - started);
       const after = (await call('GET', 'sandbox/refusals', null, { signal: selection.signal })).result || {};
       if (!current()) return;
@@ -2478,7 +2481,7 @@ $('fo-balance').addEventListener('click', () => {
         }, { signal: selection.signal });
         if (!selection.current()) return;
         const route = JSON.parse(result.metaData?.hyperDriveRoute || 'null');
-        if (result.result?.id !== selection.id || !route?.Succeeded || route.RequestedStrategy !== 'RoundRobin'
+        if (!selection.matches(result.result) || !route?.Succeeded || route.RequestedStrategy !== 'RoundRobin'
             || !stores.includes(route.ServingProvider)) {
           throw new Error('The API did not report a matching round-robin provider decision.');
         }
