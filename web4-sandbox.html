@@ -11,7 +11,7 @@
 :root{
   --cyan:#00e5ff;--rose:#ff5fa0;--gold:#f0a500;--green:#3ddc84;
   --bg-deep:#030714;--bg-card:#0a1535;--bg-card2:#071028;
-  --text:#d0e4ff;--text-dim:#6a80a8;--heading:#fff;--line:rgba(0,229,255,.14);
+  --text:#d0e4ff;--text-dim:#9aafd4;--heading:#fff;--line:rgba(0,229,255,.14);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg-deep);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:16px;line-height:1.55}
@@ -48,7 +48,6 @@ button.ghost{background:transparent;border-color:rgba(255,255,255,.15);color:#a8
 .tabs{display:flex;gap:var(--space-4);flex-wrap:wrap;margin:var(--space-8) 0 var(--space-16);border-bottom:1px solid var(--line);padding-bottom:var(--space-8)}
 .tab{background:transparent;border:1px solid transparent;color:#a8bfd8;border-radius:999px}
 .tab.active{border-color:rgba(0,229,255,.5);color:#fff;background:rgba(0,229,255,.1)}
-.tab .soon{font-size:9px;color:var(--gold);margin-left:var(--space-4);letter-spacing:.1em}
 .panel{display:none}.panel.active{display:block}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--space-12)}
@@ -68,7 +67,7 @@ th,td{text-align:left;padding:var(--space-8) var(--space-8);border-bottom:1px so
 th{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.14em;color:var(--text-dim);text-transform:uppercase;font-weight:400}
 td.num{font-variant-numeric:tabular-nums;text-align:right}
 th.num{text-align:right}
-pre{font-family:'Share Tech Mono',monospace;font-size:12px;background:var(--bg-card2);border:1px solid var(--line);border-radius:10px;padding:var(--space-12);overflow:auto;max-height:280px;white-space:pre-wrap;word-break:break-word}
+pre{font-family:'Share Tech Mono',monospace;font-size:12px;background:var(--bg-card2);border:1px solid var(--line);border-radius:10px;padding:var(--space-12);white-space:pre-wrap;overflow-wrap:anywhere}
 details summary{cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:12px;color:#a8bfd8;letter-spacing:.08em}
 .empty{color:var(--text-dim);font-size:14px}
 .soon-box{border:1px dashed rgba(240,165,0,.4);border-radius:12px;padding:var(--space-16);color:#a8bfd8}
@@ -271,7 +270,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
     <button class="tab active" data-tab="hyperdrive" role="tab">HyperDrive Live</button>
     <button class="tab" data-tab="cql" role="tab">CQL Playground</button>
     <button class="tab" data-tab="failover" role="tab">Failover &amp; Replication</button>
-    <button class="tab" data-tab="import" role="tab">Import Your Data<span class="soon" style="background:var(--green)">NEW</span></button>
+    <button class="tab" data-tab="import" role="tab">Import Your Data</button>
     <button class="tab" data-tab="cosmic" role="tab">COSMIC ORM</button>
     <button class="tab" data-tab="ask" role="tab">Ask Your Data</button>
   </div>
@@ -589,7 +588,7 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
         <button id="cql-cancel" class="ghost" disabled>CANCEL</button>
       </div>
       <p id="cql-note" class="note" role="status" aria-live="polite"></p>
-      <pre id="cql-operation" style="margin-top:12px;line-height:1.8" aria-label="Query operation identity"></pre>
+      <pre id="cql-operation" style="margin-top:var(--space-12);line-height:1.8" role="status" aria-label="Query operation identity"></pre>
       <p class="note">Each Run starts a new logical query. Keep its key and operation ID if the outcome is uncertain; use the existing WEB4 reconciliation flow before repeating it. Cancel stops this browser waiting and may leave server work running.</p>
     </div>
 
