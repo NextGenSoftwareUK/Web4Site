@@ -120,4 +120,14 @@ function audit(page) {
   }, (process.env.UI_SIZE || process.env.OASIS_SANDBOX_UI_SIZE) === 'pixel7');
 }
 
-module.exports = { captureAndAudit };
+async function auditResult(page, state, directory, failures) {
+  const findings = (await audit(page)).map(issue => state + ': ' + issue);
+  if (!findings.length) return;
+  failures.push(...findings);
+  await fs.appendFile(path.join(directory, 'visual-findings.txt'), findings.join('\n') + '\n');
+  await page.screenshot({ fullPage: true, animations: 'disabled',
+    mask: [page.locator('#sandbox-demo-avatar-label'), page.locator('#hyperdrive-refresh-time')],
+    maskColor: '#6f84a8', path: path.join(directory, state + '-failure.png') });
+}
+
+module.exports = { captureAndAudit, auditResult };
