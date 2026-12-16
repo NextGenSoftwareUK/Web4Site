@@ -1111,14 +1111,14 @@ async function run(tls) {
       const confirmed = new Set();
       for (const reply of probes) {
         const request = reply.request().postDataJSON();
-        assert.equal(request.id, predictions[0].holonId);
+        assert.equal(request.id, repeated.firstImportedHolonId);
         assert.equal(request.autoFailOverMode, 'OFF');
         assert.equal(request.autoLoadBalanceMode, 'OFF');
         assert.ok(expectedProviders.includes(request.providerType));
         const record = (await reply.json()).result?.result;
         if (!record) continue;
         assert.equal(reply.status(), 200);
-        assert.equal(record.id, predictions[0].holonId);
+        assert.equal(record.id, repeated.firstImportedHolonId);
         assert.equal(record.createdByAvatarId, owner.avatarId);
         assert.equal(record.isPublic, false);
         confirmed.add(request.providerType);
@@ -1141,7 +1141,7 @@ async function run(tls) {
       }
       assert.equal(await visitor.page.locator('#im-previews').getByText('Analytical Engine kit', { exact: true }).count(), 0);
       for (const provider of expectedProviders)
-        assert.deepEqual(await readReplicas(visitor, predictions[0].holonId, 0, provider), []);
+        assert.deepEqual(await readReplicas(visitor, repeated.firstImportedHolonId, 0, provider), []);
     }
 
     async function assertOrmJourney({ page }) {
