@@ -327,6 +327,21 @@ async function run(tls) {
     async function queryRows(page, endpoint, trigger = '#cql-run', retryTransport = false) {
       let originalRequest;
       if (retryTransport) {
+        let releaseCancellation;
+        const held = new Promise(resolve => { releaseCancellation = resolve; });
+        await page.route(origin + endpoint, async route => {
+          await held;
+          await route.abort();
+        }, { times: 1 });
+        const cancelled = page.locator('#cql-note').filter({ hasText: 'Request cancelled' });
+        try {
+          await page.locator(trigger).click();
+          await page.locator('#cql-cancel').click();
+          await cancelled.waitFor({ state: 'visible' });
+          assert.ok(await page.locator('#cql-cancel').isDisabled());
+        } finally {
+          releaseCancellation();
+        }
         await page.route(origin + endpoint, route => {
           originalRequest = route.request();
           return route.abort('failed');
