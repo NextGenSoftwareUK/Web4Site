@@ -1870,7 +1870,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
         <button id="fo-online" class="ghost" disabled>BRING BACK</button>
       </div>
       <p class="note" id="fo-fault-note"></p>
-      <div class="chips" id="fo-faults" style="margin-top:var(--space-8)"></div>
+      <div class="chips" id="fo-faults" role="status" style="margin-top:var(--space-8)"></div>
     </div>
     <div class="card">
       <h2>3 · Load it and watch failover</h2>
@@ -2001,7 +2001,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
 </footer>
 
 <script src="web4-session.js?v=sandbox-routing-cohort-v1"></script>
-<script src="web4-tabs.js?v=keyboard-tabs-v2"></script>
+<script src="web4-tabs.js?v=owned-routing-activation-v3"></script>
 <script>
 const $ = id => document.getElementById(id);
 let jwt = null;
@@ -2382,7 +2382,9 @@ async function refreshFaults(afterChange = false) {
   const current = () => isSandbox() && session.identity() === identity && revision === faultReadRevision;
   try {
     const response = await call('GET', 'sandbox/faults');
-    if (current()) renderRoutingFaults(response.result || {});
+    if (!current()) return;
+    renderRoutingFaults(response.result || {});
+    if (!afterChange) setNote($('fo-fault-note'), '');
   } catch (error) {
     if (!current()) return;
     setNote($('fo-fault-note'), 'Could not read provider faults: ' + error.message, 'err');
