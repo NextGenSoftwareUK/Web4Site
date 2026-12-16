@@ -86,25 +86,6 @@
       $('cql-text').focus();
       $('cql-note').textContent = 'Review the query and parameter values, then preview its request.';
     });
-    function editorParameters() {
-      const text = $('cql-text-parameters')?.value?.trim();
-      if (!text) return {};
-      if (text.length > 16384) throw new Error('Parameter JSON may contain up to 16,384 characters.');
-      return JSON.parse(text);
-    }
-    async function previewSql(runQuery) {
-      try {
-        await playground.loadText($('cql-text').value, editorParameters());
-        if (runQuery) $('cql-run').click();
-      } catch (error) {
-        $('cql-note').textContent = error.message;
-        throw error;
-      }
-    }
-    $('cql-compile').addEventListener('click', () =>
-      wait.run('Compiling the SQL query on WEB4…', $('cql-compile'), () => previewSql(false)));
-    $('cql-run-text').addEventListener('click', () =>
-      wait.run('Compiling the SQL query on WEB4…', $('cql-run-text'), () => previewSql(true)));
     $('ask-use-example').addEventListener('click', () => {
       try {
         const example = isSandbox() && playground.publicQuestionExample(exampleProvider.value);
