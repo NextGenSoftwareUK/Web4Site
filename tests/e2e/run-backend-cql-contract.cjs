@@ -26,6 +26,6 @@ const tests = [
   "cql-timestamp-literal.test.cjs",
   "cql-top.test.cjs"
 ];
-const run = spawnSync(process.execPath, ['--test', ...tests], { cwd: site, stdio: 'inherit' });
+const run = spawnSync(process.execPath, ['--test', '--test-reporter=dot', ...tests], { cwd: site, stdio: 'inherit' });
 if (run.error) throw run.error;
 process.exitCode = run.status ?? 1;
