@@ -1833,21 +1833,35 @@ async function run(tls) {
         await page.locator('#fo-provider').selectOption(provider);
         try {
           const offline = page.locator('#fo-offline');
-          let releaseOffline;
+          let releaseOffline, releaseStatus;
           if (matrix) {
             const url = origin + '/api/sandbox/providers/' + provider + '/offline?seconds=60';
             const pending = new Promise(resolve => { releaseOffline = resolve; });
+            const pendingStatus = new Promise(resolve => { releaseStatus = resolve; });
             await page.route(url, async route => { await pending; await route.continue(); }, { times: 1 });
+            await page.route(origin + '/api/sandbox/faults', async route => {
+              await pendingStatus;
+              await route.continue();
+            }, { times: 1 });
           }
           try {
             await offline.click();
             if (releaseOffline) {
+              const message = page.locator('#sandbox-wait-message');
               await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
-              assert.equal(await page.locator('#sandbox-wait-message').innerText(), 'Taking ' + provider + ' offline…');
-              assert.ok(await offline.isDisabled() && await page.locator('#fo-online').isDisabled(),
+              assert.equal(await message.innerText(), 'Taking ' + provider + ' offline…');
+              const online = page.locator('#fo-online');
+              assert.ok(await offline.isDisabled() && await online.isDisabled(),
                 'Both fault controls must be disabled while an outage request is pending');
+              releaseOffline();
+              await message.filter({ hasText: 'Checking provider status…' }).waitFor({ timeout: 125000 });
+              assert.ok(await offline.isDisabled() && await online.isDisabled(),
+                'Both fault controls must stay disabled while WEB4 checks the provider status');
             }
-          } finally { releaseOffline?.(); }
+          } finally {
+            releaseOffline?.();
+            releaseStatus?.();
+          }
           await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
           await visitor.page.getByRole('tab', { name: 'HyperDrive Live' }).click();
           const visitorStatus = visitor.page.waitForResponse(reply =>

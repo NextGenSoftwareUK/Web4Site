@@ -214,7 +214,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
       }
       const done = start(label, again);
       try {
-        await work();
+        await work(done.stage);
         done();
       } catch (error) {
         done(error);
@@ -2409,7 +2409,7 @@ for (const action of ['offline', 'online']) {
     if (!jwt || !isCurrent() || !routingStores().includes(provider) || activeFaultChange) return;
     let acknowledged = false;
     const label = action === 'offline' ? 'Taking ' + provider + ' offline…' : 'Bringing ' + provider + ' online…';
-    sandboxWait.run(label, button, async () => {
+    sandboxWait.run(label, button, async stage => {
       if (!isCurrent() || activeFaultChange || $('fo-provider').value !== provider) return;
       const operation = {};
       activeFaultChange = operation;
@@ -2423,6 +2423,7 @@ for (const action of ['offline', 'online']) {
           if (!isCurrent() || activeFaultChange !== operation) return;
           setNote($('fo-fault-note'), response.message, 'ok');
         }
+        stage('Checking provider status…');
         await refreshFaults(true);
       } catch (error) {
         if (isCurrent() && activeFaultChange === operation) {
