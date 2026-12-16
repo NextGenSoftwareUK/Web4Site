@@ -1428,6 +1428,20 @@ async function run(tls) {
         === JSON.stringify(expected), compiled.body);
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, profile, 1);
+      if (matrix) {
+        await page.locator('#cql-provider').selectOption(profile.provider);
+        await page.locator('#cql-preset').selectOption('host:public-records');
+        const editor = page.locator('#cql-text');
+        const keyedQuery = await editor.inputValue();
+        await page.locator('#cql-load-text-example').click();
+        const publicQuery = await editor.inputValue();
+        assert.match(publicQuery, /^SELECT\b/i);
+        assert.ok(publicQuery.includes(profile.provider), 'Public sample must target the selected provider');
+        assert.notEqual(publicQuery, keyedQuery, 'Public sample must replace the previously entered keyed query');
+        assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
+        const publicRows = await queryRows(page, '/api/data/query-cql', '#cql-run-text');
+        assertPublicKeys(publicRows, profile, 3);
+      }
       return { source: profile.provider, field: key, rows: rows.length };
     }
     async function readSqlFederation({ page }, record, providers = allProviders) {
