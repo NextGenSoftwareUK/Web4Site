@@ -893,6 +893,10 @@ async function run(tls) {
       await openDemo(page);
       const seeded = await action('im-seed', 'POST', origin + '/api/sandbox/native-demo', /Writing the demo shop/);
       assert.equal(seeded.products, 4);
+      await page.locator('#im-source option[value=products]').waitFor({ state: 'attached' });
+      await page.waitForFunction(() => !document.querySelector('#im-seed').disabled);
+      const reseeded = await action('im-seed', 'POST', origin + '/api/sandbox/native-demo', /Writing the demo shop/);
+      assert.deepEqual(reseeded, seeded, 'Creating the demo again must preserve the existing source counts');
       assert.equal(seeded['sqlite:suppliers'], 4);
       const graphSource = Object.keys(seeded).find(key => key.startsWith('neo4j:'));
       assert.ok(graphSource, 'The owned demo must contain a Neo4j-style source');
