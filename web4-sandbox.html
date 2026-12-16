@@ -2175,14 +2175,14 @@ function clearRoutingDemo() {
     $(id).replaceChildren();
   for (const id of ['fo-save-note', 'fo-fault-note', 'fo-load-note', 'fo-balance-note']) setNote($(id), '');
 }
-async function selectRoutingHolon(id, provider, privateOwner = null) {
+async function selectRoutingHolon(id, provider, privateOwner = null, selectionIsCurrent = () => true) {
   if (!isSandbox() || !jwt || !id || routingStores().length === 0) return false;
   clearRoutedLookup();
   const check = new AbortController();
   replicaCheck = check;
   const demoIdentity = session.identity();
   holonId = id;
-  const current = () => replicaCheck === check && session.identity() === demoIdentity && isSandbox();
+  const current = () => replicaCheck === check && session.identity() === demoIdentity && isSandbox() && selectionIsCurrent();
   const stores = routingStores();
   $('fo-load').disabled = true;
   $('fo-balance').disabled = true;
@@ -2285,13 +2285,23 @@ $('fo-private-load').addEventListener('click', () => sandboxWait.run('Checking t
   }
 }));
 
-$('cql-route-copy').addEventListener('click', () => sandboxWait.run('Checking the prepared copy on each sandbox store…', $('cql-route-copy'), async () => {
+$('cql-route-copy').addEventListener('click', () => {
+  const button = $('cql-route-copy');
   const copy = preparedRoutingCopy;
-  if (!copy || session.identity() !== copy.session || !isSandbox()) return;
-  document.querySelector('[data-tab="failover"]').click();
-  if (await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase()) === false)
-    throw new Error('Some stores are missing the prepared copy. Try again.');
-}));
+  const current = () => copy && preparedRoutingCopy === copy && session.identity() === copy.session && isSandbox();
+  if (!current()) return;
+  void sandboxWait.run('Checking the prepared copy on each sandbox store…', button, async () => {
+    if (!current()) return;
+    button.disabled = true;
+    try {
+      document.querySelector('[data-tab="failover"]').click();
+      const complete = await selectRoutingHolon(copy.id, copy.provider, session.avatarId()?.toLowerCase(), current);
+      if (current() && complete === false) throw new Error('Some stores are missing the prepared copy. Try again.');
+    } finally {
+      if (current()) button.disabled = false;
+    }
+  });
+});
 
 for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) {
   const button = $(control);
@@ -2320,6 +2330,7 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
           await window.cqlPlayground.loadText(text, {}, current);
           if (!current()) return;
           $('cql-text').value = text;
+          $('cql-text-parameters').value = '{}';
           $('cql-text-editor').open = true;
           document.querySelector('[data-tab=cql]').click();
           $('cql-text').focus();
@@ -3421,6 +3432,7 @@ window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => 
     preparedRoutingCopy = { ...copy, provider, session: session.identity() };
     const button = $('cql-route-copy');
     button.textContent = 'TRY HYPERDRIVE ON MY ' + provider + ' COPY';
+    button.disabled = false;
     button.hidden = false;
   },
   onCatalogueChanged: () => window.cqlAsk?.refreshExampleProviders() });
