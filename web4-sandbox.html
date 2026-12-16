@@ -3060,8 +3060,22 @@ $('im-save-mapping').addEventListener('click', () => busy($('im-save-mapping'), 
   await call('PUT', `native-data/${native()}/sources/${encodeURIComponent($('im-source').value)}/mapping`, mapping());
   setNote($('im-preview-note'), `Mapping saved for ${$('im-source').value}. Later previews and imports of it use it without you typing it again.`, 'ok');
 }));
+$('im-source').addEventListener('change', () => {
+  $('im-previews').replaceChildren();
+  setNote($('im-preview-note'), '');
+});
 $('im-preview').addEventListener('click', () => busy($('im-preview'), $('im-preview-note'), 'Reading native records…', async () => {
-  const r = await call('POST', `native-data/${native()}/sources/${encodeURIComponent($('im-source').value)}/preview?count=3`, {mapping: typedMapping(), ...connRef()});
+  const revision = sourceListingRevision;
+  const source = $('im-source').value;
+  const current = () => revision === sourceListingRevision && source === $('im-source').value;
+  let r;
+  try {
+    r = await call('POST', `native-data/${native()}/sources/${encodeURIComponent(source)}/preview?count=3`, {mapping: typedMapping(), ...connRef()});
+  } catch (error) {
+    if (current()) throw error;
+    return;
+  }
+  if (!current()) return;
   setNote($('im-preview-note'), r.message, 'ok');
   $('im-previews').innerHTML = (r.result || []).map(p => `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:var(--space-12)">
       <div><div class="list-title">NATIVE RECORD · key ${esc(p.native.nativeKey)}</div><pre>${esc(JSON.stringify(p.native.fields, null, 2))}</pre></div>
