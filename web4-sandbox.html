@@ -3155,10 +3155,14 @@ $('im-import').addEventListener('click', () => {
       (rep.failures?.length ? `<pre>${esc(rep.failures.join('\n'))}</pre>` : '');
     // Without a successful import, a preview would identify only a proposed holon.
     if (rep.holonsCreated + rep.holonsUpdated + rep.holonsUnchanged === 0) return;
-    const preview = await call('POST', route + '/preview?count=1', selection);
-    if (session.identity() !== identity) return;
-    const first = preview.result?.[0];
-    const id = first?.error ? null : first?.holonId;
+    let id = rep.firstImportedHolonId;
+    if (!id && !rep.recordsFailed) {
+      // Older WEB4 versions report counts only. A complete import can use its first preview.
+      const preview = await call('POST', route + '/preview?count=1', selection);
+      if (session.identity() !== identity) return;
+      const first = preview.result?.[0];
+      id = first?.error ? null : first?.holonId;
+    }
     if (id) {
       importedCopy = {id, provider, source, identity};
       $('im-verify').disabled = isSandbox() && routingStores().length === 0;
