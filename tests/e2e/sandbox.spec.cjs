@@ -1284,7 +1284,23 @@ async function run(tls) {
       await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
       await page.locator('#cql-text').fill(sql);
       assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
-      const rendered = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
+      const requests = [];
+      const federationEndpoint = '/api/data/query-cql/federation';
+      const countRequest = request => {
+        if (request.method() === 'POST' && [origin + endpoint, origin + federationEndpoint].includes(request.url()))
+          requests.push(request);
+      };
+      page.on('request', countRequest);
+      let rendered;
+      try {
+        rendered = await queryRows(page, federationEndpoint, '#cql-run-text');
+        await page.waitForFunction(() => !document.querySelector('#cql-run-text').disabled);
+      } finally {
+        page.off('request', countRequest);
+      }
+      assert.deepEqual(requests.map(request => request.url()), [origin + endpoint, origin + federationEndpoint],
+        'Run SQL must compile once and execute the compiled federation request once');
+      assert.equal(requests[0].postDataJSON().execute, false);
       assert.deepEqual(rendered.map(item => item.selected), executed,
         'SQL written in the browser must render the exact backend SQL result');
       return executed;
