@@ -2020,7 +2020,9 @@ const session = Web4Session.create({
 function setNote(el, msg, kind){el.textContent = msg; el.className = 'note' + (kind ? ' ' + kind : '')}
 
 // Tabs
-Web4Tabs.mount(document, window);
+Web4Tabs.mount(document, window, panel => {
+  if (panel.id === 'panel-failover') loadRoutingFaults();
+});
 
 // Auth: same WEB4 flow as the WEB6 sandbox.
 async function signIn(){
@@ -2097,7 +2099,8 @@ function onSignedIn(name){
   void refreshSaved();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
   if (stores.length === 0) setNote($('fo-save-note'), 'Start a demo session to receive an authorized routing roster.');
-  refresh(); refreshFaults();
+  refresh();
+  loadRoutingFaults();
 }
 
 // Sandbox demo session: the sandbox creates a throwaway verified avatar and signs it in.
@@ -2162,6 +2165,7 @@ function clearRoutedLookup(){
 }
 let activeFaultChange = null;
 let faultReadRevision = 0;
+let faultExpiryTimer = null;
 function routingStores() {
   return session.sandboxProviders() ?? [];
 }
@@ -2169,6 +2173,8 @@ function clearRoutingDemo() {
   clearRoutedLookup();
   activeFaultChange = null;
   faultReadRevision++;
+  clearTimeout(faultExpiryTimer);
+  faultExpiryTimer = null;
   holonId = null;
   preparedRoutingCopy = null;
   $('cql-route-copy').hidden = true;
@@ -2353,6 +2359,22 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
   });
 }
 
+function renderRoutingFaults(faults) {
+  clearTimeout(faultExpiryTimer);
+  faultExpiryTimer = null;
+  const now = Date.now();
+  const items = Object.entries(faults).map(([provider, until]) => [provider, new Date(until)])
+    .filter(([, until]) => until.getTime() > now);
+  $('fo-faults').innerHTML = items.length
+    ? items.map(([provider, until]) => '<span class="chip" style="border-color:var(--rose);color:var(--rose)">' +
+        esc(provider) + ' OFFLINE until ' + until.toLocaleTimeString() + '</span>').join('')
+    : '<span class="chip" style="border-color:var(--green);color:var(--green)">All providers online</span>';
+  if (items.length) {
+    const expiresAt = Math.min(...items.map(([, until]) => until.getTime()));
+    faultExpiryTimer = setTimeout(() => renderRoutingFaults(faults), expiresAt - now);
+  }
+}
+
 async function refreshFaults(afterChange = false) {
   if (!isSandbox() || !jwt || routingStores().length === 0 || (activeFaultChange && !afterChange)) return;
   const identity = session.identity();
@@ -2360,17 +2382,20 @@ async function refreshFaults(afterChange = false) {
   const current = () => isSandbox() && session.identity() === identity && revision === faultReadRevision;
   try {
     const response = await call('GET', 'sandbox/faults');
-    if (!current()) return;
-    const items = Object.entries(response.result || {});
-    $('fo-faults').innerHTML = items.length
-      ? items.map(([provider, until]) => '<span class="chip" style="border-color:var(--rose);color:var(--rose)">' +
-          esc(provider) + ' OFFLINE until ' + new Date(until).toLocaleTimeString() + '</span>').join('')
-      : '<span class="chip" style="border-color:var(--green);color:var(--green)">All providers online</span>';
+    if (current()) renderRoutingFaults(response.result || {});
   } catch (error) {
     if (!current()) return;
     setNote($('fo-fault-note'), 'Could not read provider faults: ' + error.message, 'err');
-    if (afterChange) throw error;
+    throw error;
   }
+}
+
+function loadRoutingFaults() {
+  if ($('panel-failover').hidden || !isSandbox() || !jwt || routingStores().length === 0 || activeFaultChange) return;
+  const identity = session.identity();
+  void sandboxWait.run('Loading provider status…', null, async () => {
+    if (!$('panel-failover').hidden && identity === session.identity()) await refreshFaults();
+  });
 }
 
 for (const action of ['offline', 'online']) {
@@ -2415,7 +2440,6 @@ for (const action of ['offline', 'online']) {
     }, true);
   });
 }
-setInterval(refreshFaults, 5000);
 
 // 3 · Normal load with auto-failover, then show HyperDrive's own failover record
 function captureRoutingSelection() {

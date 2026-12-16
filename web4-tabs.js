@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  function mount(document, window) {
+  function mount(document, window, onActivate) {
     const tabs = Array.from(document.querySelectorAll('.tab'));
     const panels = Array.from(document.querySelectorAll('.panel'));
     function activate(panel) {
@@ -19,6 +19,7 @@
         candidate.classList.toggle('active', active);
         candidate.hidden = !active;
       }
+      onActivate?.(panel);
       return true;
     }
     function followHash() {

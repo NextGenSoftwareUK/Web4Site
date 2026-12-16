@@ -339,6 +339,11 @@ async function run(tls) {
         let releaseAutomatic;
         const heldAutomatic = new Promise(resolve => { releaseAutomatic = resolve; });
         let automaticRequests = 0;
+        let idleFaultRequests = 0;
+        const countFaults = request => {
+          if (new URL(request.url()).pathname === '/api/sandbox/faults') idleFaultRequests++;
+        };
+        page.on('request', countFaults);
         await page.route(statusUrl, async route => {
           automaticRequests++;
           await heldAutomatic;
@@ -357,7 +362,11 @@ async function run(tls) {
           await page.locator('#hd-note.ok').waitFor({ state: 'visible' });
           await delay(10500);
           assert.equal(automaticRequests, 1, 'Unchecking auto-refresh must stop further status requests');
-        } finally { await page.unroute(statusUrl); }
+          assert.equal(idleFaultRequests, 0, 'Leaving another screen open must not poll routing faults');
+        } finally {
+          page.off('request', countFaults);
+          await page.unroute(statusUrl);
+        }
         await page.route(statusUrl, route => route.abort('failed'), { times: 1 });
         await autoRefresh.check();
         await retry.waitFor({ state: 'visible', timeout: 135000 });
@@ -1840,8 +1849,12 @@ async function run(tls) {
             }
           } finally { releaseOffline?.(); }
           await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
-          const visitorFaults = await visitor.page.waitForResponse(reply =>
+          await visitor.page.getByRole('tab', { name: 'HyperDrive Live' }).click();
+          const visitorStatus = visitor.page.waitForResponse(reply =>
             new URL(reply.url()).pathname === '/api/sandbox/faults' && reply.request().method() === 'GET');
+          await visitor.page.getByRole('tab', { name: 'Failover & Replication' }).click();
+          const visitorFaults = await visitorStatus;
+          await visitor.page.locator('#fo-faults').getByText('All providers online', { exact: true }).waitFor();
           assert.equal(visitorFaults.status(), 200);
           const visitorState = await visitorFaults.json();
           assert.equal(visitorState.isError, false);
