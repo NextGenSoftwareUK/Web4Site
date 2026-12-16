@@ -875,6 +875,36 @@ async function run(tls) {
       await auditOwnerState(page, 'import-empty-sqlite');
     }
 
+    async function assertSqlExamples({ page }) {
+      await page.locator('[data-tab=cql]').click();
+      await page.locator('#cql-text-editor').locator('summary').first().click();
+      const editor = page.locator('#cql-text');
+      const preview = page.locator('#cql-compile');
+      const examples = [
+        'grouped', 'grouped-distinct', 'join', 'distinct-count', 'child-join', 'version-join',
+        'length', 'boolean', 'computed', 'cte', 'derived', 'staged-set', 'tuple-distinct',
+        'entity-set-selection', 'late-set-composition', 'top', 'timestamp',
+      ];
+      for (const example of examples) {
+        const button = page.locator('#cql-load-' + example + '-example');
+        const disclosure = button.locator('xpath=ancestor::details[1]');
+        if (!(await disclosure.evaluate(node => node.open))) await disclosure.locator('summary').first().click();
+        await button.click();
+        const expected = (await page.locator('#cql-' + example + '-example').textContent()).trim();
+        assert.ok(expected);
+        assert.equal(await editor.inputValue(), expected);
+        const compiled = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/sql' &&
+          reply.request().method() === 'POST' && reply.request().postDataJSON()?.query === expected);
+        await preview.click();
+        const reply = await compiled;
+        assert.equal(reply.status(), 200, example + ' SQL preview');
+        const payload = await reply.json();
+        assert.equal(payload.isError, false, example + ' SQL preview');
+        assert.ok(payload.result?.path, example + ' compiled request path');
+        await page.waitForFunction(() => !document.querySelector('#cql-compile').disabled);
+      }
+    }
+
     async function assertDemoShopImport(owner, visitor) {
       const { page } = owner;
       const sourcesUrl = origin + '/api/native-data/MongoDBOASIS/sources';
@@ -1577,6 +1607,7 @@ async function run(tls) {
     }
     try {
       if (matrix) {
+        await assertSqlExamples(owner);
         const firstShelf = await assertOrmJourney(owner);
         assert.match(firstShelf, /^[0-9a-f-]{36}$/i);
         assert.notEqual(await assertOrmJourney(owner), firstShelf, 'A second bookshelf must resolve to its own record');
