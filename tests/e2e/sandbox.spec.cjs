@@ -254,15 +254,40 @@ async function run(tls) {
         let finishStatus;
         const heldStatus = new Promise(resolve => { finishStatus = resolve; });
         await page.route(statusUrl, async route => { await heldStatus; await route.continue(); }, { times: 1 });
-        const statusReply = page.waitForResponse(response => response.url() === statusUrl, { timeout: 125000 });
+        const refreshReplies = Promise.all(['status', 'metrics', 'connections', 'best-provider'].map(async path => {
+          const reply = await page.waitForResponse(response => response.url() === origin + '/api/hyperdrive/' + path,
+            { timeout: 125000 });
+          assert.ok(reply.ok(), 'WEB4 HyperDrive ' + path + ' request failed');
+          const payload = await reply.json();
+          assert.ok(!payload.isError, 'WEB4 HyperDrive ' + path + ' returned an error');
+          return payload.result;
+        }));
         try {
           await refresh.click();
           await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
           assert.match(await page.locator('#sandbox-wait-message').innerText(), /HyperDrive status/);
           assert.ok(await refresh.isDisabled(), 'HyperDrive Refresh must be disabled while loading');
         } finally { finishStatus(); }
-        assert.ok((await statusReply).ok(), 'WEB4 HyperDrive status request failed');
+        const [status, metrics, connections, best] = await refreshReplies;
         await page.locator('#hd-note.ok').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => !document.querySelector('#refresh-btn').disabled);
+        assert.deepEqual(await page.locator('#hd-stats .v').allTextContents(), [
+          String(status.mode), status.isEnabled ? 'ON' : 'OFF', status.autoFailoverEnabled ? 'ON' : 'OFF',
+          status.autoReplicationEnabled ? 'ON' : 'OFF', status.autoLoadBalancingEnabled ? 'ON' : 'OFF',
+          String(status.defaultStrategy), status.activeProviders + ' / ' + status.totalProviders,
+          status.effectiveConfigurationSource || '—'
+        ]);
+        assert.equal(await page.locator('#best-note').textContent(), best ? 'Current best provider: ' + best + '.' : '');
+        const metricRows = Object.entries(metrics || {});
+        const rows = page.locator('#hd-metrics tbody tr');
+        assert.equal(await rows.count(), metricRows.length);
+        for (const [index, [provider, metric]] of metricRows.entries()) {
+          const cells = await rows.nth(index).locator('td').allTextContents();
+          assert.equal(cells[0], provider === best ? provider + ' · BEST' : provider);
+          assert.equal(cells[5], String(connections?.[provider] ?? metric.activeConnections ?? '—'));
+        }
+        if (!metricRows.length)
+          assert.match(await page.locator('#hd-metrics').innerText(), /No provider metrics recorded yet/);
         const autoRefresh = page.locator('#auto');
         let releaseAutomatic;
         const heldAutomatic = new Promise(resolve => { releaseAutomatic = resolve; });
