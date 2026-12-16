@@ -1085,12 +1085,14 @@ async function run(tls) {
       const report = await action('im-import', 'POST', source + '/import', /Importing and replicating/);
       assert.equal(report.recordsRead, 4);
       assert.equal(report.holonsCreated, 4);
+      assert.equal(report.firstImportedHolonId, predictions[0].holonId, 'WEB4 must return the persisted holon ID in the import receipt');
       assert.equal(report.recordsFailed, 0);
       await page.waitForFunction(() => !document.querySelector('#im-verify').disabled);
       const repeated = await action('im-import', 'POST', source + '/import', /Importing and replicating/);
       assert.equal(repeated.recordsRead, 4);
       assert.equal(repeated.holonsCreated, 0);
       assert.equal(repeated.holonsUpdated + repeated.holonsUnchanged, 4);
+      assert.equal(repeated.firstImportedHolonId, report.firstImportedHolonId, 'Repeated import must return the same persisted holon ID');
       assert.equal(repeated.recordsFailed, 0);
       await page.waitForFunction(() => !document.querySelector('#im-verify').disabled);
       const expectedProviders = await page.locator('#fo-provider option').allTextContents();
