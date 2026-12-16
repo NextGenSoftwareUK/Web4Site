@@ -195,6 +195,7 @@
           const compiled = await playground.loadText(selected.text, {}, current);
           if (!compiled || !current()) return;
           $('cql-text').value = selected.text;
+          $('cql-text-parameters').value = '{}';
           $('cql-text-editor').open = true;
           document.querySelector('[data-tab="cql"]').click();
           $('cql-text').focus();

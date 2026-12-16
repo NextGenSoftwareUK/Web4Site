@@ -1497,6 +1497,13 @@ async function run(tls) {
     async function readAskFederation({ page }, record, providers = allProviders, prefilled = false) {
       const endpoint = '/api/data/query-cql/ask';
       const warmPromptTokens = await warmOwnedAsk(page, providers);
+      await page.locator('[data-tab=cql]').click();
+      const textEditor = page.locator('#cql-text-editor');
+      if (!(await textEditor.evaluate(element => element.open))) await textEditor.locator('summary').first().click();
+      const parameterInput = page.locator('#cql-text-parameters');
+      const parameterDisclosure = parameterInput.locator('xpath=ancestor::details[1]');
+      if (!(await parameterDisclosure.evaluate(element => element.open))) await parameterDisclosure.locator('summary').first().click();
+      await parameterInput.fill('{"previousQuery":true}');
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
       if (prefilled) {
@@ -1588,6 +1595,8 @@ async function run(tls) {
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
       await auditOwnerState(page, 'ask-draft');
       await page.locator('#ask-preview').click();
+      await page.locator('#panel-cql').waitFor({ state: 'visible' });
+      assert.deepEqual(JSON.parse(await parameterInput.inputValue()), {}, 'The Ask draft must replace parameters from the previous SQL query');
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
       return { copies: rows.map(item => item.selected), warmPromptTokens };
