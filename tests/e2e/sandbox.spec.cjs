@@ -877,7 +877,8 @@ async function run(tls) {
 
     async function assertSqlExamples({ page }) {
       await page.locator('[data-tab=cql]').click();
-      await page.locator('#cql-text-editor').locator('summary').first().click();
+      const sqlDisclosure = page.locator('#cql-text-editor');
+      if (!(await sqlDisclosure.evaluate(node => node.open))) await sqlDisclosure.locator('summary').first().click();
       const editor = page.locator('#cql-text');
       const preview = page.locator('#cql-compile');
       const examples = [
@@ -899,8 +900,9 @@ async function run(tls) {
         const reply = await compiled;
         assert.equal(reply.status(), 200, example + ' SQL preview');
         const payload = await reply.json();
-        assert.equal(payload.isError, false, example + ' SQL preview');
-        assert.ok(payload.result?.path, example + ' compiled request path');
+        const result = typeof payload.result?.isError === 'boolean' ? payload.result : payload;
+        assert.equal(result.isError, false, example + ' SQL preview');
+        assert.ok(result.result?.path, example + ' compiled request path');
         await page.waitForFunction(() => !document.querySelector('#cql-compile').disabled);
       }
     }
