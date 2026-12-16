@@ -392,9 +392,16 @@ async function run(tls) {
         const cancelled = page.locator('#cql-note').filter({ hasText: 'Request cancelled' });
         try {
           await page.locator(trigger).click();
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), /Executing the CQL query on WEB4/);
+          for (const control of [trigger, '#cql-provider', '#cql-preset', '#cql-refresh']) {
+            assert.ok(await page.locator(control).isDisabled(), control + ' must be disabled during execution');
+          }
           await page.locator('#cql-cancel').click();
           await cancelled.waitFor({ state: 'visible' });
           assert.ok(await page.locator('#cql-cancel').isDisabled());
+          assert.equal(await page.locator('#cql-results > *').count(), 0);
+          assert.equal(await page.locator(trigger).isEnabled(), true, 'A cancelled query must allow a new run');
         } finally {
           releaseCancellation();
         }
