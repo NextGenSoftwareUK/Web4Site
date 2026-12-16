@@ -1,5 +1,6 @@
-const { captureAndAudit, auditResult } = require('./sandbox-visual-review.cjs');
 'use strict';
+
+const { captureAndAudit, auditResult } = require('./sandbox-visual-review.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -1372,21 +1373,19 @@ async function run(tls) {
       if (matrix) {
         const question = page.locator('#ask-question');
         const originalQuestion = await question.inputValue();
-        let enteredDraft, releaseObsolete;
-        const intercepted = new Promise(resolve => { enteredDraft = resolve; });
+        let releaseObsolete;
         const held = new Promise(resolve => { releaseObsolete = resolve; });
         await page.route(origin + endpoint, async route => {
-          enteredDraft();
           await held;
           await route.abort();
         }, { times: 1 });
-        const cancelled = page.waitForEvent('requestfailed', {
-          predicate: request => request.url() === origin + endpoint && request.method() === 'POST',
-          timeout: 15000
-        });
+        const isDraft = request => request.url() === origin + endpoint && request.method() === 'POST';
         try {
-          await generate.click();
-          await intercepted;
+          await Promise.all([
+            page.waitForRequest(isDraft, { timeout: 15000 }),
+            generate.click({ timeout: 15000 })
+          ]);
+          const cancelled = page.waitForEvent('requestfailed', { predicate: isDraft, timeout: 15000 });
           await question.fill(originalQuestion + ' Show only the matching record.');
           await cancelled;
           await page.waitForFunction(() => !document.querySelector('#ask-generate').disabled);
