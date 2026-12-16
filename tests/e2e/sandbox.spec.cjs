@@ -1710,7 +1710,18 @@ async function run(tls) {
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
           && reply.request().method() === 'POST');
         if (prepared.privateRecord) await page.locator('#fo-private-load').click();
-        else await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
+        else {
+          const target = page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' });
+          let releaseCopy;
+          const pending = new Promise(resolve => { releaseCopy = resolve; });
+          await page.route(origin + '/api/data/load-holon', async route => { await pending; await route.continue(); }, { times: 1 });
+          try {
+            await target.click();
+            await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+            assert.match(await page.locator('#sandbox-wait-message').innerText(), /Checking the prepared copy/);
+            assert.ok(await page.locator('#cql-route-copy').isDisabled(), 'Routing must remain disabled while the exact copy is read');
+          } finally { releaseCopy(); }
+        }
         const response = await direct;
         const receipt = await response.json();
         const id = response.request().postDataJSON().id;
