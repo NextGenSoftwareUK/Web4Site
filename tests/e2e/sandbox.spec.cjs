@@ -1235,6 +1235,16 @@ async function run(tls) {
       assert.deepEqual(committedSnapshot.request().postDataJSON(), lost.body);
       assert.equal(await committedSnapshot.request().headerValue('idempotency-key'), lost.key);
       await page.locator('#cql-results').getByRole('button', { name: 'Snapshot saved' }).waitFor();
+      const snapshotId = lost.body.holon.id;
+      const authority = lost.body.providerType;
+      assert.match(snapshotId, /^[a-f0-9-]{36}$/i);
+      assert.ok(authority, 'The snapshot save must name the storing provider');
+      const [snapshotCopy] = await readReplicas(owner, snapshotId, 1, authority);
+      assert.equal(snapshotCopy.id, snapshotId);
+      assert.equal(snapshotCopy.createdByAvatarId, owner.avatarId);
+      assert.equal(snapshotCopy.isPublic, false);
+      assert.equal(snapshotCopy.metadata.name, 'Ada Lovelace');
+      assert.deepEqual(await readReplicas(visitor, snapshotId, 0, authority), []);
       await page.locator('#cql-virtual-mapping').clear();
 
       for (const example of [
