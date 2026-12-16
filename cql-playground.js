@@ -402,6 +402,7 @@
           const stillCurrent = () => current === generation && identity === getIdentity() && base === getBase();
           if (button.disabled || controller || !stillCurrent()) return;
           const operationId = crypto.randomUUID();
+          const prepareRequestKey = crypto.randomUUID();
           let prepared;
           let inFlight = false;
           button.disabled = true;
@@ -411,15 +412,17 @@
             button.setAttribute('aria-busy', 'true');
             const done = wait?.start(prepared ? 'Saving the private snapshot…' : 'Preparing the selected row…', () => void save());
             try {
-              prepared ??= await request('POST', 'native-data/virtual-mappings/snapshot/prepare',
-                { provider: source.provider, mappingId: source.mappingId, rowId: id, query: virtualSnapshotQuery(body) },
-                { preserveMetadata: true });
-              if (!stillCurrent()) return;
-              const holon = prepared.result;
-              if (holon?.id !== id || holon.isPublic !== false)
-                throw new Error('WEB4 did not prepare the expected private snapshot.');
+              if (!prepared) {
+                const reply = await request('POST', 'native-data/virtual-mappings/snapshot/prepare',
+                  { provider: source.provider, mappingId: source.mappingId, rowId: id, query: virtualSnapshotQuery(body) },
+                  { preserveMetadata: true, requestKey: prepareRequestKey });
+                if (!stillCurrent()) return;
+                if (reply.result?.id !== id || reply.result.isPublic !== false)
+                  throw new Error('WEB4 did not prepare the expected private snapshot.');
+                prepared = reply.result;
+              }
               done?.stage?.('Saving the private snapshot…');
-              const saved = await request('POST', 'data/save-holon', { holon, providerType: result.result.provider,
+              const saved = await request('POST', 'data/save-holon', { holon: prepared, providerType: result.result.provider,
                 operationId, expectedRevisions: { [id]: null }, saveChildren: false, recursive: false });
               if (!stillCurrent()) return;
               if (saved?.isSaved !== true || saved.result?.id !== id || saved.result.isPublic !== false)
