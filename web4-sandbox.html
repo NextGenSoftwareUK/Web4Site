@@ -2179,6 +2179,8 @@ async function selectRoutingHolon(id, provider, privateOwner = null, selectionIs
   if (!isSandbox() || !jwt || !id || routingStores().length === 0) return false;
   clearRoutedLookup();
   const check = new AbortController();
+  const deadline = AbortSignal.timeout(120000);
+  const signal = AbortSignal.any([check.signal, deadline]);
   replicaCheck = check;
   const demoIdentity = session.identity();
   holonId = id;
@@ -2206,7 +2208,7 @@ async function selectRoutingHolon(id, provider, privateOwner = null, selectionIs
       const start = performance.now();
       try {
         const response = await call('POST', 'data/load-holon', { id, providerType: store,
-          autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false }, { signal: check.signal });
+          autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false }, { signal });
         const holon = response.result;
         const found = holon?.id === id && (!privateOwner || (holon.isPublic === false &&
           holon.createdByAvatarId?.toLowerCase() === privateOwner));
@@ -2214,6 +2216,12 @@ async function selectRoutingHolon(id, provider, privateOwner = null, selectionIs
         rows.push([store, found, found ? holon.name : missing,
           Math.round(performance.now() - start)]);
       } catch (error) {
+        if (!current()) return;
+        if (deadline.aborted) {
+          const timeout = new Error('Checking the replicas timed out. Try the same holon again.');
+          setNote($('fo-save-note'), timeout.message, 'err');
+          throw timeout;
+        }
         rows.push([store, false, error.message, Math.round(performance.now() - start)]);
       }
     }
