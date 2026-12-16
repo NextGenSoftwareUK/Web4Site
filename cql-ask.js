@@ -9,7 +9,7 @@
     const status = $('ask-status');
     const generate = $('ask-generate');
     const preview = $('ask-preview');
-    let draft, activeExample;
+    let draft, activeExample, draftController;
     const questionInput = $('ask-question');
     let questionVersion = 0;
     const selectedMapping = () => $('cql-virtual-mapping')?.value.trim().toLowerCase() ?? '';
@@ -65,6 +65,7 @@
 
     function clearDraft() {
       questionVersion++;
+      draftController?.abort();
       draft = null;
       preview.disabled = true;
       $('ask-draft').textContent = '';
@@ -125,6 +126,8 @@
       if (!sameSource()) return;
       clearDraft();
       const version = request.version = questionVersion;
+      const pending = new AbortController();
+      draftController = pending;
       const current = () => sameSession() && sameSource() && version === questionVersion;
       generate.disabled = true;
       status.textContent = 'Drafting with WEB6…';
@@ -136,7 +139,7 @@
         if (!current() || !token) throw new Error('Sign in to the Development sandbox first.');
         const deadline = AbortSignal.timeout(lookup.length ? 180000 : 120000);
         const response = await fetch(`${getBase()}/api/data/query-cql/ask`, {
-          method: 'POST', redirect: 'error', signal: deadline,
+          method: 'POST', redirect: 'error', signal: AbortSignal.any([deadline, pending.signal]),
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
             'Idempotency-Key': requestKey },
           body: JSON.stringify({ question, execute: false,
@@ -168,7 +171,10 @@
           status.textContent = 'The sandbox session changed. Draft a new query.';
         else if (!sameSource() && version === questionVersion)
           status.textContent = 'The selected mapping changed. Draft a new query.';
-        generate.disabled = false;
+        if (draftController === pending) {
+          draftController = null;
+          generate.disabled = false;
+        }
       }
     }
     generate.addEventListener('click', () => {
