@@ -278,6 +278,33 @@ async function run(tls) {
           status.effectiveConfigurationSource || '—'
         ]);
         assert.equal(await page.locator('#best-note').textContent(), best ? 'Current best provider: ' + best + '.' : '');
+        const providerLists = page.locator('#hd-lists > div');
+        for (const [index, providers] of [
+          status.failoverProviders, status.replicationProviders, status.loadBalancingProviders, status.enabledProviders
+        ].entries()) {
+          assert.deepEqual(await providerLists.nth(index).locator('.chip').allTextContents(), providers || []);
+        }
+        const diagnostics = page.locator('#hd-diag').locator(':scope > *');
+        for (const [index, [label, data]] of [
+          ['Last provider selection', status.lastProviderSelection],
+          ['Last failover', status.lastFailover],
+          ['Last replication', status.lastReplication]
+        ].entries()) {
+          const diagnostic = diagnostics.nth(index);
+          if (!data) {
+            assert.equal(await diagnostic.textContent(), label + ': none recorded yet.');
+            continue;
+          }
+          const summary = diagnostic.locator('summary');
+          assert.equal(await summary.textContent(), label);
+          assert.equal(await diagnostic.evaluate(element => element.open), false);
+          await summary.click();
+          const details = diagnostic.locator('pre');
+          await details.waitFor({ state: 'visible' });
+          assert.deepEqual(JSON.parse(await details.textContent()), data);
+          await summary.click();
+          await details.waitFor({ state: 'hidden' });
+        }
         const metricRows = Object.entries(metrics || {});
         const rows = page.locator('#hd-metrics tbody tr');
         assert.equal(await rows.count(), metricRows.length);
