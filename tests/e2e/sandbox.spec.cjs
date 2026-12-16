@@ -1370,6 +1370,33 @@ async function run(tls) {
       const retry = page.locator('#sandbox-retry');
       let releaseDraft, firstDraftKey;
       if (matrix) {
+        const question = page.locator('#ask-question');
+        const originalQuestion = await question.inputValue();
+        let enteredDraft, releaseObsolete;
+        const intercepted = new Promise(resolve => { enteredDraft = resolve; });
+        const held = new Promise(resolve => { releaseObsolete = resolve; });
+        await page.route(origin + endpoint, async route => {
+          enteredDraft();
+          await held;
+          await route.abort();
+        }, { times: 1 });
+        const cancelled = page.waitForEvent('requestfailed', {
+          predicate: request => request.url() === origin + endpoint && request.method() === 'POST',
+          timeout: 15000
+        });
+        try {
+          await generate.click();
+          await intercepted;
+          await question.fill(originalQuestion + ' Show only the matching record.');
+          await cancelled;
+          await page.waitForFunction(() => !document.querySelector('#ask-generate').disabled);
+          assert.equal(await page.locator('#ask-draft').textContent(), '');
+          assert.ok(await page.locator('#ask-preview').isDisabled());
+          assert.ok(await retry.isHidden(), 'Changing the question must not offer to retry the obsolete draft');
+          await question.fill(originalQuestion);
+        } finally {
+          releaseObsolete();
+        }
         await page.route(origin + endpoint, route => {
           firstDraftKey = route.request().headers()['idempotency-key'];
           return route.abort('failed');
