@@ -975,7 +975,6 @@ async function run(tls) {
         reply.request().method() === 'POST' && reply.request().postDataJSON()?.parameters?.name === 'Coffee');
       await preview.click();
       assert.equal((await parameterReply).status(), 200, 'WEB4 must compile the example with its named parameter values');
-      await parameterEditor.fill('{}');
 
       const typedEditor = page.locator('#cql-request');
       await page.locator('#cql-reset').click();
@@ -997,6 +996,7 @@ async function run(tls) {
         const expected = (await page.locator('#cql-' + example + '-example').textContent()).trim();
         assert.ok(expected);
         assert.equal(await editor.inputValue(), expected);
+        assert.deepEqual(JSON.parse(await parameterEditor.inputValue()), {}, 'Loading an example must discard the previous named parameters');
         const compiled = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/sql' &&
           reply.request().method() === 'POST' && reply.request().postDataJSON()?.query === expected);
         await preview.click();

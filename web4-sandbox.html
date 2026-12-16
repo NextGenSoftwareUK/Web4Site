@@ -3451,6 +3451,7 @@ window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => 
     try {
       await window.cqlPlayground.loadText(sql);
       $('cql-text').value = sql;
+      $('cql-text-parameters').value = '{}';
     } catch (error) {
       setNote($('cql-note'), error.message, 'err');
     }
