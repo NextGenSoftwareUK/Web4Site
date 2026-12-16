@@ -1022,6 +1022,30 @@ async function run(tls) {
       assert.deepEqual(reseeded, seeded, 'Creating the demo again must preserve the existing source counts');
       assert.deepEqual(await previewShopSources(), originalShopPreviews,
         'Reseeding must preserve native keys and predicted holon IDs across the demo shop');
+      const sourcePicker = page.locator('#im-source');
+      await sourcePicker.selectOption('products');
+      const previewButton = page.locator('#im-preview');
+      const pendingPreviewUrl = origin + '/api/native-data/MongoDBOASIS/sources/products/preview?count=3';
+      let releasePreview;
+      const heldPreview = new Promise(resolve => { releasePreview = resolve; });
+      await page.route(pendingPreviewUrl, async route => {
+        await heldPreview;
+        await route.continue();
+      }, { times: 1 });
+      const pendingPreview = page.waitForResponse(reply => reply.url() === pendingPreviewUrl &&
+        reply.request().method() === 'POST', { timeout: 125000 });
+      try {
+        await previewButton.click();
+        await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+        await sourcePicker.selectOption('customers');
+        await sourcePicker.selectOption('products');
+      } finally {
+        releasePreview();
+      }
+      assert.ok((await pendingPreview).ok(), 'The delayed product preview must complete against real WEB4');
+      await page.waitForFunction(() => !document.querySelector('#im-preview').disabled);
+      assert.equal(await page.locator('#im-previews > *').count(), 0,
+        'A preview requested before changing sources must never repopulate the result panel');
       assert.equal(seeded['sqlite:suppliers'], 4);
       const graphSource = Object.keys(seeded).find(key => key.startsWith('neo4j:'));
       assert.ok(graphSource, 'The owned demo must contain a Neo4j-style source');
