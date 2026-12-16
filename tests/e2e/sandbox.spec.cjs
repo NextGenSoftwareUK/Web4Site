@@ -81,7 +81,7 @@ async function run(tls) {
   const expectedPosts = {
     '/api/sandbox/session': 2,
     '/api/data/save-holon': 1 + 7 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
-    '/api/avatar/revoke-token': 2
+    '/api/avatar/revoke-token': 2 + Number(matrix)
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
   const server = https.createServer(tls, async (request, response) => {
@@ -193,6 +193,25 @@ async function run(tls) {
         assert.equal(await page.locator('#signout-btn').isVisible(), false);
         assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
         await account.clear();
+
+        const apiRoot = await fs.realpath(process.env.OASIS_SANDBOX_API_SOURCE_ROOT);
+        const { createOwnedAvatar, readOwnedVerificationToken } = require(
+          path.join(apiRoot, 'Scripts/TestHosts/Fixtures/startup-authentication.cjs'));
+        const ownedLogin = await createOwnedAvatar(api.href,
+          username => readOwnedVerificationToken(process.env.OASIS_SANDBOX_LOGIN_DB, username));
+        await account.fill(ownedLogin.username);
+        await password.fill(ownedLogin.password);
+        const accepted = page.waitForResponse(reply => reply.url() === authUrl && reply.request().method() === 'POST');
+        await signIn.click();
+        const authentication = await accepted;
+        assert.equal(authentication.status(), 200, 'The verified test avatar must sign in through WEB4');
+        const signedIn = (await authentication.json()).result;
+        assert.equal((signedIn.result ?? signedIn).id, ownedLogin.avatar.id);
+        const signOut = page.locator('#signout-btn');
+        await signOut.waitFor({ state: 'visible' });
+        await signOut.click();
+        await signOut.waitFor({ state: 'hidden' });
+        assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
       }
       const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
         && response.request().method() === 'POST');
