@@ -1933,7 +1933,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
 </footer>
 
 <script src="web4-session.js?v=sandbox-routing-cohort-v1"></script>
-<script src="web4-tabs.js?v=provider-card-links-v1"></script>
+<script src="web4-tabs.js?v=fault-status-activation-v1"></script>
 <script>
 const $ = id => document.getElementById(id);
 let jwt = null;
@@ -1951,7 +1951,9 @@ const session = Web4Session.create({
 function setNote(el, msg, kind){el.textContent = msg; el.className = 'note' + (kind ? ' ' + kind : '')}
 
 // Tabs
-Web4Tabs.mount(document, window);
+Web4Tabs.mount(document, window, panel => {
+  if (jwt && panel.id === 'panel-failover') loadRoutingFaults();
+});
 
 // Auth: same WEB4 flow as the WEB6 sandbox.
 async function signIn(){
@@ -1998,7 +2000,9 @@ function onSignedIn(name){
   syncImportControls();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
   if (!isSandbox()) setNote($('fo-save-note'), 'Failover and replication demos run on the Sandbox API only.');
-  refresh(); refreshFaults(); renderOrm();
+  refresh();
+  if ($('panel-failover').classList.contains('active')) loadRoutingFaults();
+  renderOrm();
 }
 
 // Sandbox demo session: the sandbox creates a throwaway verified avatar and signs it in.
@@ -2054,6 +2058,9 @@ function routingStores() {
   return session.sandboxProviders() ?? PROVIDERS;
 }
 function clearRoutingDemo() {
+  clearTimeout(faultExpiryTimer);
+  faultExpiryTimer = null;
+  faultReadRevision++;
   holonId = null;
   preparedRoutingCopy = null;
   $('cql-route-copy').hidden = true;
@@ -2171,16 +2178,49 @@ $('cql-route-copy').addEventListener('click', () => sandboxWait.run('Checking th
     throw new Error('Some stores are missing the prepared copy. Try again.');
 }));
 
-async function refreshFaults(){
-  if (!isSandbox() || !jwt) return;
-  try {
-    const r = await call('GET', 'sandbox/faults');
-    const items = Object.entries(r.result || {});
-    $('fo-faults').innerHTML = items.length
-      ? items.map(([p, until]) => `<span class="chip" style="border-color:var(--rose);color:var(--rose)">${esc(p)} OFFLINE until ${new Date(until).toLocaleTimeString()}</span>`).join('')
-      : '<span class="chip" style="border-color:var(--green);color:var(--green)">All providers online</span>';
-  } catch (e) { setNote($('fo-fault-note'), 'Could not read provider faults: ' + e.message, 'err'); }
+let faultExpiryTimer = null;
+let faultReadRevision = 0;
+
+function renderRoutingFaults(faults) {
+  clearTimeout(faultExpiryTimer);
+  faultExpiryTimer = null;
+  const now = Date.now();
+  const items = Object.entries(faults).map(([provider, until]) => [provider, new Date(until)])
+    .filter(([, until]) => until.getTime() > now);
+  $('fo-faults').innerHTML = items.length
+    ? items.map(([provider, until]) => '<span class="chip" style="border-color:var(--rose);color:var(--rose)">' +
+        esc(provider) + ' OFFLINE until ' + until.toLocaleTimeString() + '</span>').join('')
+    : '<span class="chip" style="border-color:var(--green);color:var(--green)">All providers online</span>';
+  if (items.length) {
+    const expiresAt = Math.min(...items.map(([, until]) => until.getTime()));
+    faultExpiryTimer = setTimeout(() => renderRoutingFaults(faults), expiresAt - now);
+  }
 }
+
+async function refreshFaults(){
+  if (!jwt || !isSandbox() || routingStores().length === 0) return;
+  const identity = session.identity();
+  const revision = ++faultReadRevision;
+  const current = () => isSandbox() && session.identity() === identity && revision === faultReadRevision;
+  try {
+    const response = await call('GET', 'sandbox/faults');
+    if (current()) renderRoutingFaults(response.result || {});
+  } catch (error) {
+    if (!current()) return;
+    setNote($('fo-fault-note'), 'Could not read provider faults: ' + error.message, 'err');
+    throw error;
+  }
+}
+
+function loadRoutingFaults(){
+  if (!jwt || !isSandbox() || routingStores().length === 0) return;
+  const identity = session.identity();
+  void sandboxWait.run('Loading provider status…', null, async () => {
+    if (session.identity() === identity && $('panel-failover').classList.contains('active'))
+      await refreshFaults();
+  });
+}
+
 async function setProvider(action){
   const p = $('fo-provider').value;
   try {
@@ -2191,7 +2231,6 @@ async function setProvider(action){
 }
 $('fo-offline').addEventListener('click', () => sandboxWait.run('Taking the selected provider offline…', $('fo-offline'), () => setProvider('offline'), true));
 $('fo-online').addEventListener('click', () => sandboxWait.run('Bringing the selected provider online…', $('fo-online'), () => setProvider('online'), true));
-setInterval(refreshFaults, 5000);
 
 // 3 · Normal load with auto-failover, then show HyperDrive's own failover record
 $('fo-load').addEventListener('click', () => sandboxWait.run('Loading the holon and checking the failover trace…', $('fo-load'), async () => {
