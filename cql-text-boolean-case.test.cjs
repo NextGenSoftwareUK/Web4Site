@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 test('CASE compiles canonical Boolean conditions and safely bound literal branches',()=>{
   for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
     const q=compile("SELECT CASE WHEN IsActive THEN @yes ELSE '' END AS Status FROM "+provider+" ORDER BY Status LIMIT 5",{}, {yes:"active'); DELETE --"});
@@ -18,12 +18,16 @@ test('CASE explicitly refuses unsupported domains, predicates, branches and aggr
   for(const expression of [
     "CASE WHEN Name THEN 'yes' ELSE 'no' END",
     "CASE WHEN CAST(metadata.flag AS STRING) THEN 'yes' ELSE 'no' END",
-    "CASE WHEN IsPublic = true THEN 'yes' ELSE 'no' END",
-    "CASE WHEN IsPublic THEN 1 ELSE 0 END",
     "CASE WHEN IsPublic THEN NULL ELSE 'no' END",
     "CASE WHEN IsPublic THEN 'yes' END"])
     assert.throws(()=>compile('SELECT '+expression+' AS Label FROM MongoDBOASIS'));
-  assert.throws(()=>compile("SELECT MIN(CASE WHEN IsPublic THEN 'yes' ELSE 'no' END) FROM MongoDBOASIS"),/row columns/);
+  const comparison=compile("SELECT CASE WHEN IsPublic = true THEN 'yes' ELSE 'no' END AS Label FROM MongoDBOASIS");
+  assert.deepEqual(comparison.body.columns[0],{field:'IsPublic',function:'BooleanTextCase',whenTrue:'yes',whenFalse:'no',alias:'Label'});
+  const numeric=compile("SELECT CASE WHEN IsPublic THEN 1 ELSE 0 END AS Label FROM MongoDBOASIS");
+  assert.deepEqual(numeric.body.columns[0],{expression:{kind:'Case',
+    condition:{kind:'Filter',filter:{field:'IsPublic',scalar:'Boolean',operator:'Equal',value:true}},
+    whenTrue:{kind:'Literal',valueType:'Int32',value:1},whenFalse:{kind:'Literal',valueType:'Int32',value:0}},alias:'Label'});
+  assert.throws(()=>compile("SELECT MIN(CASE WHEN IsPublic THEN 'yes' ELSE 'no' END) FROM MongoDBOASIS"),/requires a selected Virtual Holon mapping/);
   assert.throws(()=>compile("SELECT DISTINCT CASE WHEN IsPublic THEN 'yes' ELSE 'no' END AS Label FROM MongoDBOASIS"),/Computed/);
   assert.throws(()=>compile("SELECT CASE WHEN IsPublic THEN 'yes' ELSE 'no' END AS Label FROM MongoDBOASIS WITH VIRTUAL MAPPING '20000000-0000-0000-0000-000000000000'"));
 });

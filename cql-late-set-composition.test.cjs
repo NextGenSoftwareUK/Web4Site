@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 test('late entity-set selected aliases filter order and page without changing identity membership',()=>{
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']) {
   const sql='WITH records AS (SELECT * FROM '+provider+' UNION ALL SELECT * FROM '+provider+' LIMIT 4), '+

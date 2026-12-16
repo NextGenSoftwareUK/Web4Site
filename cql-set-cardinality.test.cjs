@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 test('count and any reduce native combined records without changing identity equality',()=>{
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']) {
   const sql='SELECT COUNT(*) AS Total FROM (SELECT * FROM '+provider+' UNION ALL SELECT * FROM '+provider+' ORDER BY Id LIMIT 5) AS records WHERE records.Version = 1';

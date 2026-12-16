@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 test('COALESCE compiles text fields and named literal metadata replacements into native columns',()=>{
   for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
     const query=compile('SELECT COALESCE(Description, @replacement) AS Display, COALESCE(CAST(metadata.label AS STRING), \'\') AS Label FROM '+provider+' ORDER BY Display LIMIT 5',{}, {replacement:"unknown'); DELETE --"});
@@ -15,7 +15,7 @@ test('COALESCE compiles text fields and named literal metadata replacements into
 test('COALESCE requires exact text input and refuses unsupported aggregate or mapped contracts',()=>{
   for(const expression of ["COALESCE(Version, 'x')","COALESCE(CAST(metadata.n AS INT64), 'x')","COALESCE(Name, NULL)","COALESCE(Name, 4)","COALESCE(LENGTH(Name), 'x')"])
     assert.throws(()=>compile('SELECT '+expression+' AS Label FROM MongoDBOASIS'));
-  assert.throws(()=>compile("SELECT MIN(COALESCE(Name, 'x')) FROM MongoDBOASIS"),/row columns/);
+  assert.throws(()=>compile("SELECT MIN(COALESCE(Name, 'x')) FROM MongoDBOASIS"),/requires a selected Virtual Holon mapping/);
   assert.throws(()=>compile("SELECT DISTINCT COALESCE(Name, 'x') AS Label FROM MongoDBOASIS"),/Computed/);
   assert.throws(()=>compile("SELECT COALESCE(Name, 'x') AS Label FROM MongoDBOASIS WITH VIRTUAL MAPPING '20000000-0000-0000-0000-000000000000'"));
 });

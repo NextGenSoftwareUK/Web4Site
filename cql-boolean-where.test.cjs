@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 const plain=value=>JSON.parse(JSON.stringify(value));
 
 test('SQL precedence preserves nested Boolean groups on each canonical store',()=>{

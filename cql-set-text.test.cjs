@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 test('native entity set text preserves both input windows and named values',()=>{
   for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'])
     for(const [operator,kind] of [['UNION','Union'],['UNION ALL','Concat'],['INTERSECT','Intersect'],['EXCEPT','Except']]){
@@ -16,7 +16,9 @@ test('set grammar refuses ambiguous windows and unsupported authority or project
   assert.throws(()=>compile('SELECT * FROM MongoDBOASIS LIMIT 2 UNION SELECT * FROM MongoDBOASIS'),/parentheses/);
   assert.throws(()=>compile(left+' UNION (SELECT * FROM Neo4jOASIS LIMIT 2)'),/same provider/);
   assert.throws(()=>compile(left+' UNION (SELECT Name FROM MongoDBOASIS LIMIT 2)'),/both inputs/);
-  assert.throws(()=>compile(left+' UNION '+left+' EXCEPT '+left),/two parenthesized/);
+  const nested=compile(left+' UNION '+left+' EXCEPT '+left);
+  assert.equal(nested.body.kind,'Except');
+  assert.equal(nested.body.left.set.kind,'Union');
 });
 test('nested Boolean filters and quoted set keywords retain ordinary meaning',()=>{
   const query=compile("(SELECT * FROM MongoDBOASIS WHERE (Name = 'UNION' OR Name = 'EXCEPT') AND Version >= 1 LIMIT 2) UNION ALL (SELECT * FROM MongoDBOASIS WHERE Name = 'INTERSECT' LIMIT 2);");

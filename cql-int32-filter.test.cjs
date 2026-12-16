@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { compile } = require('./cql-text.js');
+const { compile } = require('./cql-engine-for-tests.cjs');
 const mapping = '764b78ae-df26-4637-9bbd-1d0530954fea';
 const prefix = provider => 'SELECT Id, CAST(metadata.stock AS INT32) AS Stock FROM ' + provider +
   " WITH VIRTUAL MAPPING '" + mapping + "' WHERE ";

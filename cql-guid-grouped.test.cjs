@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { compile } = require('./cql-text.js');
+const { compile } = require('./cql-engine-for-tests.cjs');
 
 for (const provider of ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']) {
   test('GUID grouped text retains canonical and metadata domains for ' + provider, () => {

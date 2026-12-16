@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 test('direct selected DISTINCT keeps earlier entity windows and pages unique visible values afterwards',()=>{
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']) {
   const sql='SELECT DISTINCT records.Name AS Label FROM (SELECT * FROM '+provider+

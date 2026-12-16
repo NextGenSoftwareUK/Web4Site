@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { compile } = require('./cql-text.js');
+const { compile } = require('./cql-engine-for-tests.cjs');
 
 test('named parameters preserve typed requests and keep supplied text out of SQL grammar', () => {
   for (const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']) {

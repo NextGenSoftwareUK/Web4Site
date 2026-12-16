@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 const mapping=" WITH VIRTUAL MAPPING '20000000-0000-0000-0000-000000000000'";
 test('Mapped row SQL captures all computed functions and selected alias ordering',()=>{
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
@@ -24,9 +24,13 @@ test('Mapped computed SQL retains identity, domain and grouped restrictions',()=
   "SELECT COALESCE(CAST(metadata.textAlias AS STRING), 'a') AS Text FROM MongoDBOASIS",
   "SELECT Id, COALESCE(Name, 'a') AS Text FROM MongoDBOASIS",
   "SELECT Id, COALESCE(CAST(metadata.stockAlias AS INT64), 7) AS Stock FROM MongoDBOASIS",
-  "SELECT DISTINCT Id, COALESCE(CAST(metadata.textAlias AS STRING), 'a') AS Text FROM MongoDBOASIS",
-  "SELECT SUM(COALESCE(CAST(metadata.stockAlias AS INT32), 7)) FROM MongoDBOASIS"
+  "SELECT DISTINCT Id, COALESCE(CAST(metadata.textAlias AS STRING), 'a') AS Text FROM MongoDBOASIS"
  ]) assert.throws(()=>compile(query+mapping));
+ const sum=compile("SELECT SUM(COALESCE(CAST(metadata.stockAlias AS INT32), 7)) FROM MongoDBOASIS"+mapping);
+ assert.equal(sum.path,'data/query-cql/projection/mixed');
+ assert.equal(sum.body.resultOperation,'Sum');
+ assert.deepEqual(sum.body.columns[1],{metadataPath:['stockAlias'],valueType:'Int32',nullable:true,
+   function:'Int32Coalesce',int32Replacement:7,alias:'Value'});
 });
 
 test('Mapped UTC date parts preserve DateTime inputs and use the mixed route',()=>{
