@@ -187,7 +187,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
       active.add(task);
       render();
       timer ??= setInterval(render, 1000);
-      return (error) => {
+      const finish = (error) => {
         if (!active.delete(task)) return;
         if (error) failure = { ...task, label: error.message || String(error), end: performance.now() };
         if (!active.size) {
@@ -196,6 +196,10 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
         }
         render();
       };
+      finish.stage = (message) => {
+        if (active.has(task)) { task.label = message; render(); }
+      };
+      return finish;
     }
 
     async function run(label, button, work, confirmRetry = false) {

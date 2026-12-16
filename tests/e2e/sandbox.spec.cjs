@@ -80,7 +80,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 3 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 4 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -1193,6 +1193,26 @@ async function run(tls) {
       await page.waitForFunction(() => document.querySelector('#cql-text').value.includes("metadata.tier = 'gold'"));
       const mapped = await action('cql-run-text', 'POST', origin + '/api/data/query-cql/projection/mixed', /Compiling|Executing/);
       assert.ok(JSON.stringify(mapped).includes('Ada Lovelace'), 'The saved mapping must query the same gold customer through the real WEB4 SQL path');
+      const snapshot = page.locator('#cql-results tbody tr').filter({ hasText: 'Ada Lovelace' }).getByRole('button', { name: 'Save snapshot' });
+      const snapshotUrl = origin + '/api/native-data/virtual-mappings/snapshot/prepare';
+      const saveUrl = origin + '/api/data/save-holon';
+      let releaseSnapshot;
+      const heldSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
+      await page.route(saveUrl, async route => { await heldSnapshot; await route.continue(); }, { times: 1 });
+      const preparedSnapshot = page.waitForResponse(reply => reply.url() === snapshotUrl && reply.request().method() === 'POST');
+      const committedSnapshot = page.waitForResponse(reply => reply.url() === saveUrl && reply.request().method() === 'POST');
+      try {
+        await snapshot.click();
+        const preparedReply = await preparedSnapshot;
+        assert.equal(preparedReply.status(), 200, 'WEB4 must prepare the selected virtual row through the fixed route');
+        const selection = preparedReply.request().postDataJSON();
+        assert.equal(selection.mappingId, mapping.id);
+        await page.locator('#sandbox-wait-message').filter({ hasText: 'Saving the private snapshot…' }).waitFor();
+        await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+        assert.ok(await snapshot.isDisabled(), 'Snapshot saving must disable the action while WEB4 responds');
+      } finally { releaseSnapshot(); }
+      assert.equal((await committedSnapshot).status(), 200);
+      await page.locator('#cql-results').getByRole('button', { name: 'Snapshot saved' }).waitFor();
       await page.locator('#cql-virtual-mapping').clear();
 
 
