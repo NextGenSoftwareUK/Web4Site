@@ -3057,8 +3057,9 @@ async function loadSources(){
 $('im-sources').addEventListener('click', () => busy($('im-sources'), $('im-preview-note'), 'Listing sources…', loadSources));
 $('im-provider').addEventListener('change', () => { invalidateImportSources(); importMode() === 'own' ? refreshSaved() : syncImportControls(); if (jwt && isSandbox() && importMode() === 'demo') busy($('im-sources'), $('im-preview-note'), 'Listing sources…', loadSources); });
 $('im-save-mapping').addEventListener('click', () => busy($('im-save-mapping'), $('im-preview-note'), 'Saving mapping…', async () => {
-  await call('PUT', `native-data/${native()}/sources/${encodeURIComponent($('im-source').value)}/mapping`, mapping());
-  setNote($('im-preview-note'), `Mapping saved for ${$('im-source').value}. Later previews and imports of it use it without you typing it again.`, 'ok');
+  const source = $('im-source').value;
+  await call('PUT', `native-data/${native()}/sources/${encodeURIComponent(source)}/mapping`, mapping());
+  setNote($('im-preview-note'), `Mapping saved for ${source}. Later previews and imports of it use it without you typing it again.`, 'ok');
 }));
 let importPreviewSelectionRevision = 0;
 $('im-source').addEventListener('change', () => {
