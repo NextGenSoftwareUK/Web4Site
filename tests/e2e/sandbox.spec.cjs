@@ -997,9 +997,31 @@ async function run(tls) {
       const seeded = await action('im-seed', 'POST', origin + '/api/sandbox/native-demo', /Writing the demo shop/);
       assert.equal(seeded.products, 4);
       await page.locator('#im-source option[value=products]').waitFor({ state: 'attached' });
+      async function previewShopSources() {
+        const previews = {};
+        await page.locator('#im-provider').selectOption('MongoDBOASIS');
+        for (const name of ['customers', 'products', 'orders']) {
+          const sourcePicker = page.locator('#im-source');
+          await sourcePicker.locator('option[value="' + name + '"]').waitFor({ state: 'attached' });
+          await sourcePicker.selectOption(name);
+          const route = origin + '/api/native-data/MongoDBOASIS/sources/' + name + '/preview?count=3';
+          const rows = await action('im-preview', 'POST', route, /Reading native records/);
+          assert.ok(seeded[name] > 0, name + ' must be seeded');
+          assert.equal(rows.length, Math.min(seeded[name], 3));
+          previews[name] = rows.map(row => {
+            assert.match(row.holonId, /^[a-f0-9-]{36}$/i);
+            assert.ok(row.native.nativeKey, name + ' row must expose its native key');
+            return [row.native.nativeKey, row.holonId];
+          });
+        }
+        return previews;
+      }
+      const originalShopPreviews = await previewShopSources();
       await page.waitForFunction(() => !document.querySelector('#im-seed').disabled);
       const reseeded = await action('im-seed', 'POST', origin + '/api/sandbox/native-demo', /Writing the demo shop/);
       assert.deepEqual(reseeded, seeded, 'Creating the demo again must preserve the existing source counts');
+      assert.deepEqual(await previewShopSources(), originalShopPreviews,
+        'Reseeding must preserve native keys and predicted holon IDs across the demo shop');
       assert.equal(seeded['sqlite:suppliers'], 4);
       const graphSource = Object.keys(seeded).find(key => key.startsWith('neo4j:'));
       assert.ok(graphSource, 'The owned demo must contain a Neo4j-style source');
