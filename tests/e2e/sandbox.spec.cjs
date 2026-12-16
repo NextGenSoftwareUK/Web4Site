@@ -905,7 +905,9 @@ async function run(tls) {
       const option = ownerPage.locator('#im-saved option').filter({ hasText: name });
       await open(ownerPage);
       await ownerPage.locator('#im-c-uri').fill('mongodb://track9-fixture.invalid:27017');
-      await ownerPage.locator('#im-c-database').fill('never-opened');
+      const approvedDatabase = process.env.OASIS_SANDBOX_LOGIN_DB;
+      assert.ok(approvedDatabase, 'The owned browser fixture must supply its approved database from DNA');
+      await ownerPage.locator('#im-c-database').fill(approvedDatabase);
       await ownerPage.locator('#im-save-name').fill(name);
       async function changeConnection(method, buttonId, stage) {
         let release;
@@ -930,6 +932,13 @@ async function run(tls) {
       assert.equal((await save.json()).isError, false);
       await ownerPage.waitForFunction(value => document.querySelector('#im-saved').value === value, name);
       assert.equal(await option.count(), 1);
+      const picker = ownerPage.locator('#im-saved');
+      const deleteButton = ownerPage.locator('#im-delete-conn');
+      await picker.selectOption('');
+      assert.ok(await deleteButton.isDisabled(), 'Delete must require a selected saved connection');
+      await picker.selectOption(name);
+      assert.equal(await picker.inputValue(), name);
+      assert.ok(await deleteButton.isEnabled(), 'Selecting a saved connection must enable its Delete action');
       assert.ok(!(await open(visitorPage)).includes(name), 'The visitor API response exposed the owner’s connection');
       assert.equal(await visitorPage.locator('#im-saved option').filter({ hasText: name }).count(), 0);
       await auditOwnerState(ownerPage, 'import-saved-connection');
