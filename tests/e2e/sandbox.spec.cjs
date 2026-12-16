@@ -80,7 +80,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 5 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 7 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -1236,6 +1236,38 @@ async function run(tls) {
       assert.equal(await committedSnapshot.request().headerValue('idempotency-key'), lost.key);
       await page.locator('#cql-results').getByRole('button', { name: 'Snapshot saved' }).waitFor();
       await page.locator('#cql-virtual-mapping').clear();
+
+      for (const example of [
+        { provider: 'SQLLiteDBOASIS', bindings: 'name=name,country=country',
+          button: 'cql-sqlite-virtual-example', text: 'AS Supplier', wanted: 'Babbage & Sons' },
+        { provider: 'Neo4jOASIS', bindings: 'name=name,tier=tier',
+          button: 'cql-neo-virtual-example', text: 'AS Member', wanted: 'Grace Hopper' }
+      ]) {
+        await page.locator('[data-tab=import]').click();
+        const nativeUrl = origin + '/api/native-data/' + example.provider;
+        const listing = page.waitForResponse(reply => reply.url() === nativeUrl + '/sources' && reply.request().method() === 'GET');
+        await page.locator('#im-provider').selectOption(example.provider);
+        const sourcesReply = await listing;
+        assert.equal(sourcesReply.status(), 200);
+        const sources = (await sourcesReply.json()).result;
+        assert.equal(sources.length, 1);
+        await page.locator('#im-source').selectOption(sources[0].name);
+        await page.locator('#im-virtual-fields').fill(example.bindings);
+        const definition = await action('im-save-virtual', 'POST', nativeUrl + '/virtual-mappings/prepare', /Creating mapping/);
+        assert.equal(definition.createdByAvatarId, owner.avatarId);
+        assert.equal(definition.isPublic, false);
+        await page.locator('#im-virtual-note').filter({ hasText: 'Mapping ' + definition.id + ' saved' }).waitFor();
+
+        await page.locator('[data-tab=cql]').click();
+        await action('cql-list-mappings', 'POST', origin + '/api/data/query-cql/projection', /Loading mappings/);
+        await page.locator('#cql-saved-mapping').selectOption(definition.id);
+        await page.locator('#' + example.button).click();
+        await page.waitForFunction(text => document.querySelector('#cql-text').value.includes(text), example.text);
+        const rows = await action('cql-run-text', 'POST', origin + '/api/data/query-cql/projection/mixed', /Compiling|Executing/);
+        assert.ok(JSON.stringify(rows).includes(example.wanted), example.provider + ' must return the mapped demo row');
+        await page.locator('#cql-virtual-mapping').clear();
+      }
+
 
 
       await openDemo(visitor.page);
