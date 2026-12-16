@@ -80,7 +80,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 4 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 5 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -1198,9 +1198,21 @@ async function run(tls) {
       const saveUrl = origin + '/api/data/save-holon';
       let releaseSnapshot;
       const heldSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
-      await page.route(saveUrl, async route => { await heldSnapshot; await route.continue(); }, { times: 1 });
+      let resolveLostSave;
+      const lostSave = new Promise(resolve => { resolveLostSave = resolve; });
+      await page.route(saveUrl, async route => {
+        await heldSnapshot;
+        try {
+          const reply = await route.fetch();
+          resolveLostSave({ status: reply.status(), body: route.request().postDataJSON(),
+            key: await route.request().headerValue('idempotency-key') });
+        } catch (error) {
+          resolveLostSave({ error });
+        } finally {
+          await route.abort('failed');
+        }
+      }, { times: 1 });
       const preparedSnapshot = page.waitForResponse(reply => reply.url() === snapshotUrl && reply.request().method() === 'POST');
-      const committedSnapshot = page.waitForResponse(reply => reply.url() === saveUrl && reply.request().method() === 'POST');
       try {
         await snapshot.click();
         const preparedReply = await preparedSnapshot;
@@ -1211,7 +1223,17 @@ async function run(tls) {
         await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
         assert.ok(await snapshot.isDisabled(), 'Snapshot saving must disable the action while WEB4 responds');
       } finally { releaseSnapshot(); }
-      assert.equal((await committedSnapshot).status(), 200);
+      const lost = await lostSave;
+      assert.ifError(lost.error);
+      assert.equal(lost.status, 200, 'The first save committed on WEB4 before the browser lost its response');
+      const retrySnapshot = page.locator('#sandbox-retry');
+      await retrySnapshot.waitFor({ state: 'visible' });
+      const retryReply = page.waitForResponse(reply => reply.url() === saveUrl && reply.request().method() === 'POST');
+      await retrySnapshot.click();
+      const committedSnapshot = await retryReply;
+      assert.equal(committedSnapshot.status(), 200);
+      assert.deepEqual(committedSnapshot.request().postDataJSON(), lost.body);
+      assert.equal(await committedSnapshot.request().headerValue('idempotency-key'), lost.key);
       await page.locator('#cql-results').getByRole('button', { name: 'Snapshot saved' }).waitFor();
       await page.locator('#cql-virtual-mapping').clear();
 
