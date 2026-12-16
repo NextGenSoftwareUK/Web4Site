@@ -3060,14 +3060,17 @@ $('im-save-mapping').addEventListener('click', () => busy($('im-save-mapping'), 
   await call('PUT', `native-data/${native()}/sources/${encodeURIComponent($('im-source').value)}/mapping`, mapping());
   setNote($('im-preview-note'), `Mapping saved for ${$('im-source').value}. Later previews and imports of it use it without you typing it again.`, 'ok');
 }));
+let importPreviewSelectionRevision = 0;
 $('im-source').addEventListener('change', () => {
+  importPreviewSelectionRevision++;
   $('im-previews').replaceChildren();
   setNote($('im-preview-note'), '');
 });
 $('im-preview').addEventListener('click', () => busy($('im-preview'), $('im-preview-note'), 'Reading native records…', async () => {
   const revision = sourceListingRevision;
   const source = $('im-source').value;
-  const current = () => revision === sourceListingRevision && source === $('im-source').value;
+  const selectionRevision = importPreviewSelectionRevision;
+  const current = () => revision === sourceListingRevision && selectionRevision === importPreviewSelectionRevision;
   let r;
   try {
     r = await call('POST', `native-data/${native()}/sources/${encodeURIComponent(source)}/preview?count=3`, {mapping: typedMapping(), ...connRef()});
