@@ -80,7 +80,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 3 * Number(matrix) + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -1017,8 +1017,9 @@ async function run(tls) {
         const reply = await response;
         assert.equal(reply.status(), 200, buttonId + ' must succeed in real WEB4');
         const body = await reply.json();
-        assert.equal(body.isError, false);
-        return body.result;
+        const result = body.result && typeof body.result.isError === 'boolean' ? body.result : body;
+        assert.equal(result.isError, false);
+        return result.result;
       }
 
       await openDemo(page);
@@ -1153,6 +1154,27 @@ async function run(tls) {
       assert.deepEqual([...confirmed].sort(), [...expectedProviders].sort());
       assert.equal(await page.locator('#im-copies').getByText('STORED', { exact: true }).count(), expectedProviders.length);
       await auditOwnerState(page, 'import-demo-results');
+
+      await sourcePicker.selectOption('customers');
+      await page.locator('#im-virtual-fields').fill('name=name,tier=tier');
+      const mapping = await action('im-save-virtual', 'POST',
+        origin + '/api/native-data/MongoDBOASIS/virtual-mappings/prepare', /Creating mapping/);
+      assert.equal(mapping.createdByAvatarId, owner.avatarId);
+      assert.equal(mapping.isPublic, false);
+      await page.locator('#im-virtual-note').filter({ hasText: 'Mapping ' + mapping.id + ' saved' }).waitFor();
+
+      await page.locator('[data-tab=cql]').click();
+      const sqlDisclosure = page.locator('#cql-text-editor');
+      if (!(await sqlDisclosure.evaluate(node => node.open))) await sqlDisclosure.locator('summary').first().click();
+      await action('cql-list-mappings', 'POST', origin + '/api/data/query-cql/projection', /Loading mappings/);
+      await page.locator('#cql-saved-mapping').selectOption(mapping.id);
+      assert.equal(await page.locator('#cql-virtual-mapping').inputValue(), mapping.id);
+      await page.locator('#cql-virtual-example').click();
+      await page.waitForFunction(() => document.querySelector('#cql-text').value.includes("metadata.tier = 'gold'"));
+      const mapped = await action('cql-run-text', 'POST', origin + '/api/data/query-cql/projection/mixed', /Compiling|Executing/);
+      assert.ok(JSON.stringify(mapped).includes('Ada Lovelace'), 'The saved mapping must query the same gold customer through the real WEB4 SQL path');
+      await page.locator('#cql-virtual-mapping').clear();
+
 
       await openDemo(visitor.page);
       const listing = visitor.page.waitForResponse(reply => reply.url() === sourcesUrl && reply.request().method() === 'GET');
