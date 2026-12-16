@@ -1208,7 +1208,7 @@ async function run(tls) {
       await action('cql-list-mappings', 'POST', origin + '/api/data/query-cql/projection', /Loading mappings/);
       await page.locator('#cql-saved-mapping').selectOption(mapping.id);
       assert.equal(await page.locator('#cql-virtual-mapping').inputValue(), mapping.id);
-      await page.locator('#cql-virtual-example').click();
+      await action('cql-virtual-example', 'POST', origin + '/api/data/query-cql/sql', /Compiling the virtual query/);
       await page.waitForFunction(() => document.querySelector('#cql-text').value.includes("metadata.tier = 'gold'"));
       const mapped = await action('cql-run-text', 'POST', origin + '/api/data/query-cql/projection/mixed', /Compiling|Executing/);
       assert.ok(JSON.stringify(mapped).includes('Ada Lovelace'), 'The saved mapping must query the same gold customer through the real WEB4 SQL path');
@@ -1290,7 +1290,7 @@ async function run(tls) {
         await page.locator('[data-tab=cql]').click();
         await action('cql-list-mappings', 'POST', origin + '/api/data/query-cql/projection', /Loading mappings/);
         await page.locator('#cql-saved-mapping').selectOption(definition.id);
-        await page.locator('#' + example.button).click();
+        await action(example.button, 'POST', origin + '/api/data/query-cql/sql', /Compiling the virtual query/);
         await page.waitForFunction(text => document.querySelector('#cql-text').value.includes(text), example.text);
         const rows = await action('cql-run-text', 'POST', origin + '/api/data/query-cql/projection/mixed', /Compiling|Executing/);
         assert.ok(JSON.stringify(rows).includes(example.wanted), example.provider + ' must return the mapped demo row');

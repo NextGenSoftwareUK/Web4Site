@@ -3447,21 +3447,31 @@ window.cqlPlayground = CqlPlayground.init({ getToken: () => jwt, getBase: () => 
   $('cql-saved-mapping').addEventListener('change', () => {
     $('cql-virtual-mapping').value = $('cql-saved-mapping').value;
   });
-  async function loadVirtualExample(sql) {
-    try {
-      await window.cqlPlayground.loadText(sql);
-      $('cql-text').value = sql;
-      $('cql-text-parameters').value = '{}';
-    } catch (error) {
-      setNote($('cql-note'), error.message, 'err');
-    }
+  function bindVirtualExample(button, query) {
+    button.addEventListener('click', () => {
+      const identity = session.identity();
+      const mapping = $('cql-virtual-mapping').value;
+      const current = () => session.identity() === identity && $('cql-virtual-mapping').value === mapping;
+      void sandboxWait.run('Compiling the virtual query on WEB4…', button, async () => {
+        if (!current()) return;
+        button.disabled = true;
+        try {
+          const compiled = await window.cqlPlayground.loadText(query, {}, current);
+          if (!compiled || !current()) return;
+          $('cql-text').value = query;
+          $('cql-text-parameters').value = '{}';
+        } catch (error) {
+          if (current()) { setNote($('cql-note'), error.message, 'err'); throw error; }
+        } finally { button.disabled = false; }
+      });
+    });
   }
-  $('cql-virtual-example').addEventListener('click', () => loadVirtualExample(
-    "SELECT Id, CAST(metadata.name AS STRING) AS Label FROM MongoDBOASIS WHERE metadata.tier = 'gold' ORDER BY Id LIMIT 10"));
-  $('cql-sqlite-virtual-example').addEventListener('click', () => loadVirtualExample(
-    "SELECT Id, CAST(metadata.name AS STRING) AS Supplier FROM MongoDBOASIS WHERE metadata.country = 'United Kingdom' ORDER BY Id LIMIT 10"));
-  $('cql-neo-virtual-example').addEventListener('click', () => loadVirtualExample(
-    "SELECT Id, CAST(metadata.name AS STRING) AS Member FROM MongoDBOASIS WHERE metadata.tier = 'gold' ORDER BY Id LIMIT 10"));
+  bindVirtualExample($('cql-virtual-example'),
+    "SELECT Id, CAST(metadata.name AS STRING) AS Label FROM MongoDBOASIS WHERE metadata.tier = 'gold' ORDER BY Id LIMIT 10");
+  bindVirtualExample($('cql-sqlite-virtual-example'),
+    "SELECT Id, CAST(metadata.name AS STRING) AS Supplier FROM MongoDBOASIS WHERE metadata.country = 'United Kingdom' ORDER BY Id LIMIT 10");
+  bindVirtualExample($('cql-neo-virtual-example'),
+    "SELECT Id, CAST(metadata.name AS STRING) AS Member FROM MongoDBOASIS WHERE metadata.tier = 'gold' ORDER BY Id LIMIT 10");
 window.cqlAsk = CqlAsk.init({ playground: window.cqlPlayground, isSandbox, getIdentity: session.identity, getBase: () => base(), ensureAccessToken: session.ensureAccessToken, wait: sandboxWait });
 </script>
 </body>
