@@ -997,6 +997,27 @@ async function run(tls) {
 
     async function assertSqlExamples({ page }) {
       await page.locator('[data-tab=cql]').click();
+      const refresh = page.locator('#cql-refresh');
+      await page.waitForFunction(() => !document.querySelector('#cql-refresh').disabled);
+      const catalogueUrl = origin + '/api/data/query-cql/providers?examplesVersion=2';
+      let releaseCatalogue;
+      const heldCatalogue = new Promise(resolve => { releaseCatalogue = resolve; });
+      await page.route(catalogueUrl, async route => {
+        await heldCatalogue;
+        await route.continue();
+      }, { times: 1 });
+      const catalogueReply = page.waitForResponse(reply => reply.url() === catalogueUrl &&
+        reply.request().method() === 'GET', { timeout: 125000 });
+      try {
+        await refresh.click();
+        await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+        assert.match(await page.locator('#sandbox-wait-message').innerText(), /Checking which WEB4 providers are available/);
+        assert.ok(await refresh.isDisabled() && await page.locator('#cql-provider').isDisabled(),
+          'Provider controls must remain disabled while the catalogue is loading');
+      } finally { releaseCatalogue(); }
+      assert.ok((await catalogueReply).ok(), 'Refreshing providers must reach the owned WEB4 catalogue');
+      await page.locator('#cql-sources').filter({ hasText: /[1-9]\d* available hosted sources/ }).waitFor();
+      await page.waitForFunction(() => !document.querySelector('#cql-refresh').disabled);
       const sqlDisclosure = page.locator('#cql-text-editor');
       if (!(await sqlDisclosure.evaluate(node => node.open))) await sqlDisclosure.locator('summary').first().click();
       const editor = page.locator('#cql-text');
