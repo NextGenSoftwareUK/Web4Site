@@ -26,6 +26,7 @@ async function run(tls) {
   const runtime = await fs.realpath(process.env.OASIS_PROFILE_BROWSER_RUNTIME);
   const playwright = require(path.join(runtime, 'node_modules/playwright-core'));
   const matrix = process.env.OASIS_SANDBOX_UI_MATRIX === 'true';
+  const visualReview = matrix && process.env.OASIS_SANDBOX_FUNCTIONAL_ONLY !== 'true';
   const engine = process.env.OASIS_SANDBOX_UI_ENGINE || 'chromium';
   const size = process.env.OASIS_SANDBOX_UI_SIZE || 'desktop';
   const profiles = {
@@ -42,7 +43,7 @@ async function run(tls) {
     await fs.mkdir(screenshots, { recursive: true });
   }
   const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
-  if (matrix) {
+  if (visualReview) {
     const spacing = [...html.matchAll(/--space-(\d+)\s*:\s*([^;]+);/g)]
       .map(([, token, length]) => [Number(token), length.trim()])
       .sort(([left], [right]) => left - right);
@@ -309,7 +310,7 @@ async function run(tls) {
         for (const name of screens) {
           await page.locator('[data-tab="' + name + '"]').click();
           await page.locator('#panel-' + name).waitFor({ state: 'visible' });
-          await captureAndAudit(page, name, screenshots, visualFailures);
+          if (visualReview) await captureAndAudit(page, name, screenshots, visualFailures);
         }
         await page.locator('[data-tab="hyperdrive"]').click();
       }
@@ -1038,7 +1039,7 @@ async function run(tls) {
 
     const owner = await session(true);
     const auditOwnerState = async (page, state) => {
-      if (matrix && page === owner.page) await auditResult(page, state, screenshots, visualFailures);
+      if (visualReview && page === owner.page) await auditResult(page, state, screenshots, visualFailures);
     };
     let urbitIds;
     let privateUrbit;
