@@ -3153,9 +3153,12 @@ $('im-import').addEventListener('click', () => {
     $('im-report').innerHTML = '<table><thead><tr><th>Source</th><th class="num">Read</th><th class="num">Created</th><th class="num">Updated</th><th class="num">Unchanged</th><th class="num">Failed</th></tr></thead><tbody>' +
       `<tr><td>${esc(rep.sourceName)}</td><td class="num">${rep.recordsRead}</td><td class="num">${rep.holonsCreated}</td><td class="num">${rep.holonsUpdated}</td><td class="num">${rep.holonsUnchanged}</td><td class="num">${rep.recordsFailed}</td></tr></tbody></table>` +
       (rep.failures?.length ? `<pre>${esc(rep.failures.join('\n'))}</pre>` : '');
+    // Without a successful import, a preview would identify only a proposed holon.
+    if (rep.holonsCreated + rep.holonsUpdated + rep.holonsUnchanged === 0) return;
     const preview = await call('POST', route + '/preview?count=1', selection);
     if (session.identity() !== identity) return;
-    const id = preview.result?.[0]?.holonId;
+    const first = preview.result?.[0];
+    const id = first?.error ? null : first?.holonId;
     if (id) {
       importedCopy = {id, provider, source, identity};
       $('im-verify').disabled = isSandbox() && routingStores().length === 0;
