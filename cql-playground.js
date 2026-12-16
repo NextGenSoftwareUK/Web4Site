@@ -674,7 +674,9 @@
         if (button.disabled) return;
         const done = wait?.start('Compiling the SQL query on WEB4…', activate);
         try {
-          const parameters = JSON.parse($('cql-text-parameters').value || '{}');
+          const parameterText = $('cql-text-parameters').value.trim();
+          if (parameterText.length > 16384) throw new Error('Parameter JSON may contain up to 16,384 characters.');
+          const parameters = JSON.parse(parameterText || '{}');
           if (!parameters || Array.isArray(parameters) || typeof parameters !== 'object')
             throw new Error('Query parameters must be a JSON object.');
           const compiled = await loadText($('cql-text').value, parameters);
