@@ -1103,6 +1103,13 @@ async function run(tls) {
       const foreign = await listing;
       assert.equal(foreign.status(), 200);
       assert.deepEqual((await foreign.json()).result, [], 'The visitor must not see the owner’s demo sources');
+      await visitor.page.waitForFunction(() => !document.querySelector('#im-sources').disabled);
+      assert.deepEqual(await visitor.page.locator('#im-source option').allTextContents(), ['No sources yet']);
+      for (const control of ['im-preview', 'im-import', 'im-save-mapping']) {
+        assert.ok(await visitor.page.locator('#' + control).isDisabled(),
+          control + ' must stay disabled for an unseeded visitor');
+      }
+      assert.equal(await visitor.page.locator('#im-previews').getByText('Analytical Engine kit', { exact: true }).count(), 0);
       for (const provider of expectedProviders)
         assert.deepEqual(await readReplicas(visitor, predictions[0].holonId, 0, provider), []);
     }
