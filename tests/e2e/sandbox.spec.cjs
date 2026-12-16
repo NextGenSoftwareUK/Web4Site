@@ -1894,9 +1894,26 @@ async function run(tls) {
           const visitorState = await visitorFaults.json();
           assert.equal(visitorState.isError, false);
           assert.deepEqual(visitorState.result, {}, 'A demo fault crossed browser sessions');
+          const loadButton = page.locator('#fo-load');
+          let releaseLoad;
+          if (matrix) {
+            const heldLoad = new Promise(resolve => { releaseLoad = resolve; });
+            await page.route(origin + '/api/data/load-holon', async route => {
+              await heldLoad;
+              await route.continue();
+            }, { times: 1 });
+          }
           const read = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
-            && reply.request().method() === 'POST');
-          await page.locator('#fo-load').click();
+            && reply.request().method() === 'POST', { timeout: 125000 });
+          try {
+            await loadButton.click();
+            if (releaseLoad) {
+              await page.locator('#sandbox-wait-message').filter({ hasText: 'Loading the holon with HyperDrive failover…' })
+                .waitFor({ timeout: 125000 });
+              assert.ok(await page.locator('#sandbox-wait progress').isVisible() && await loadButton.isDisabled(),
+                'The failover load must show progress and hold the button disabled');
+            }
+          } finally { releaseLoad?.(); }
           const loaded = await read;
           const result = (await loaded.json().catch(() => null))?.result;
           const route = JSON.parse(result?.metaData?.hyperDriveRoute || 'null');

@@ -2467,7 +2467,7 @@ $('fo-load').addEventListener('click', () => {
   const trace = $('fo-trace');
   const provider = $('fo-provider').value;
   const current = () => selection.current() && $('fo-provider').value === provider;
-  sandboxWait.run('Loading the holon and checking the failover trace…', button, async () => {
+  sandboxWait.run('Reading routing diagnostics before the load…', button, async stage => {
     if (!current()) return;
     button.disabled = true;
     setNote(note, 'Loading…');
@@ -2475,6 +2475,7 @@ $('fo-load').addEventListener('click', () => {
     try {
       const before = (await call('GET', 'sandbox/refusals', null, { signal: selection.signal })).result || {};
       if (!current()) return;
+      stage('Loading the holon with HyperDrive failover…');
       const started = performance.now();
       const response = await call('POST', 'data/load-holon', {
         id: selection.id, providerType: provider, autoFailOverMode: 'ON', autoLoadBalanceMode: 'OFF',
@@ -2484,6 +2485,7 @@ $('fo-load').addEventListener('click', () => {
       if (!selection.matches(response.result))
         throw new Error('The load did not return your selected private holon. ' + (response.message || ''));
       const elapsed = Math.round(performance.now() - started);
+      stage('Checking which provider served the holon…');
       const after = (await call('GET', 'sandbox/refusals', null, { signal: selection.signal })).result || {};
       if (!current()) return;
       const failover = JSON.parse(response.metaData?.hyperDriveFailoverDiagnostic || 'null');
