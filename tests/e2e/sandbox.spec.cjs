@@ -978,6 +978,7 @@ async function run(tls) {
       await parameterEditor.fill('{}');
 
       const typedEditor = page.locator('#cql-request');
+      await page.locator('#cql-reset').click();
       const sample = await typedEditor.inputValue();
       await typedEditor.fill('{"take":1}');
       await page.locator('#cql-reset').click();
