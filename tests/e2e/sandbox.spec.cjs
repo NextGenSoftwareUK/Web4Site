@@ -347,6 +347,10 @@ async function run(tls) {
         await retry.click();
         assert.ok((await retryStatus).ok(), 'HyperDrive Retry must reach WEB4');
         await page.locator('#hd-note.ok').waitFor({ state: 'visible' });
+        await page.locator('#hyperdrive-refresh-time').waitFor({ state: 'visible' });
+        await retry.waitFor({ state: 'hidden' });
+        await page.waitForFunction(() => !document.querySelector('#refresh-btn').disabled);
+        assert.equal(await autoRefresh.isChecked(), false, 'Manual retry must leave automatic refresh off');
         const first = page.getByRole('tab', { name: 'HyperDrive Live' });
         await first.focus();
         for (const [key, target] of [['ArrowLeft', 'ask'], ['Home', 'hyperdrive'], ['ArrowRight', 'cql'], ['End', 'ask']]) {
