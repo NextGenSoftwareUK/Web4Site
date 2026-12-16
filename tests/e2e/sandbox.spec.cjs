@@ -974,7 +974,7 @@ async function run(tls) {
           await target.locator('#im-provider').selectOption('MongoDBOASIS');
         await target.waitForFunction(() => !document.querySelector('#im-sources').disabled);
       }
-      async function action(buttonId, method, url, stage) {
+      async function action(buttonId, method, url, stage, whileWaiting) {
         let release;
         const pending = new Promise(resolve => { release = resolve; });
         await page.route(url, async route => { await pending; await route.continue(); }, { times: 1 });
@@ -985,6 +985,7 @@ async function run(tls) {
           await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
           assert.match(await page.locator('#sandbox-wait-message').innerText(), stage);
           assert.ok(await button.isDisabled(), buttonId + ' must be disabled while WEB4 responds');
+          if (whileWaiting) await whileWaiting();
         } finally { release(); }
         const reply = await response;
         assert.equal(reply.status(), 200, buttonId + ' must succeed in real WEB4');
@@ -1068,8 +1069,11 @@ async function run(tls) {
       await page.locator('#im-source option[value=products]').waitFor({ state: 'attached' });
       await page.locator('#im-source').selectOption('products');
       await page.locator('#im-namefield').fill('title');
-      await action('im-save-mapping', 'PUT', source + '/mapping', /Saving mapping/);
+      await action('im-save-mapping', 'PUT', source + '/mapping', /Saving mapping/,
+        () => page.locator('#im-source').selectOption('customers'));
       await page.locator('#im-preview-note.ok').filter({ hasText: 'Mapping saved for products' }).waitFor();
+      assert.equal(await page.locator('#im-source').inputValue(), 'customers');
+      await page.locator('#im-source').selectOption('products');
       await page.locator('#im-namefield').clear();
       const predictions = await action('im-preview', 'POST', source + '/preview?count=3', /Reading native records/);
       assert.equal(predictions.length, 3);
