@@ -2073,6 +2073,9 @@ $('auth-btn').addEventListener('click', () => sandboxWait.run('Signing in to WEB
 
 // The sandbox controls run on the shared dev WEB4 node; every control is scoped to your own demo avatar.
 const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
+document.querySelector('a[href="#cql-solid-catalogue"]').addEventListener('click', () => {
+  document.getElementById('cql-solid-catalogue').parentElement.open = true;
+});
 const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 function isSandbox(){ return base() === SANDBOX; }
 function onSignedIn(name){

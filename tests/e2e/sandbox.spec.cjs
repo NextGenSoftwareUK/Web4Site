@@ -1011,6 +1011,21 @@ async function run(tls) {
       await page.locator('#cql-reset').click();
       assert.equal(await typedEditor.inputValue(), sample, 'Reset restores the selected typed example');
 
+      const launcher = page.locator('#cql-oracle-open');
+      const preset = page.locator('#cql-oracle-preset');
+      for (const [key, copies] of Object.entries({ name: 2, description: 4, metadata: 4, combined: 2 })) {
+        await preset.selectOption(key);
+        assert.equal(await launcher.getAttribute('href'), 'http://127.0.0.1:5090/?preset=' + key);
+        assert.match(await page.locator('#cql-oracle-note').innerText(), new RegExp(copies + ' expected physical copies'));
+      }
+      const solid = page.locator('#cql-solid-catalogue');
+      assert.equal(await solid.evaluate(summary => summary.parentElement.open), false);
+      await page.locator('a[href="#cql-solid-catalogue"]').click();
+      assert.equal(new URL(page.url()).hash, '#cql-solid-catalogue');
+      assert.equal(await solid.evaluate(summary => summary.parentElement.open), true);
+      await solid.click();
+      assert.equal(await solid.evaluate(summary => summary.parentElement.open), false);
+
       const examples = [
         'grouped', 'grouped-distinct', 'join', 'distinct-count', 'child-join', 'version-join',
         'length', 'boolean', 'computed', 'cte', 'derived', 'staged-set', 'tuple-distinct',
