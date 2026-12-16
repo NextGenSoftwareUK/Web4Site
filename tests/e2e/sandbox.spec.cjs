@@ -964,6 +964,25 @@ async function run(tls) {
       if (!(await sqlDisclosure.evaluate(node => node.open))) await sqlDisclosure.locator('summary').first().click();
       const editor = page.locator('#cql-text');
       const preview = page.locator('#cql-compile');
+      const parameterButton = page.locator('#cql-load-parameter-example');
+      const parameterDisclosure = parameterButton.locator('xpath=ancestor::details[1]');
+      if (!(await parameterDisclosure.evaluate(node => node.open))) await parameterDisclosure.locator('summary').first().click();
+      await parameterButton.click();
+      const parameterEditor = page.locator('#cql-text-parameters');
+      assert.deepEqual(JSON.parse(await parameterEditor.inputValue()), { name: 'Coffee', minimum: 2 });
+      assert.match(await editor.inputValue(), /Name = @name AND Version >= @minimum/);
+      const parameterReply = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/sql' &&
+        reply.request().method() === 'POST' && reply.request().postDataJSON()?.parameters?.name === 'Coffee');
+      await preview.click();
+      assert.equal((await parameterReply).status(), 200, 'WEB4 must compile the example with its named parameter values');
+      await parameterEditor.fill('{}');
+
+      const typedEditor = page.locator('#cql-request');
+      const sample = await typedEditor.inputValue();
+      await typedEditor.fill('{"take":1}');
+      await page.locator('#cql-reset').click();
+      assert.equal(await typedEditor.inputValue(), sample, 'Reset restores the selected typed example');
+
       const examples = [
         'grouped', 'grouped-distinct', 'join', 'distinct-count', 'child-join', 'version-join',
         'length', 'boolean', 'computed', 'cte', 'derived', 'staged-set', 'tuple-distinct',
