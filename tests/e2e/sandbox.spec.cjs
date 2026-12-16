@@ -405,6 +405,25 @@ async function run(tls) {
         } finally {
           releaseCancellation();
         }
+        const editor = page.locator('#cql-request');
+        const originalText = await editor.inputValue();
+        await page.route(origin + endpoint, route => route.abort('failed'), { times: 1 });
+        await page.locator(trigger).click();
+        await page.locator('#sandbox-retry').waitFor({ state: 'visible' });
+        let replayed = false;
+        const detectReplay = request => {
+          if (request.url() === origin + endpoint && request.method() === 'POST') replayed = true;
+        };
+        page.on('request', detectReplay);
+        try {
+          await editor.fill(originalText + ' ');
+          await page.locator('#sandbox-retry').click();
+          await page.locator('#cql-note').filter({ hasText: 'The query or session changed' }).waitFor();
+          assert.equal(replayed, false, 'Retry must not replay a request after the editor changes');
+        } finally {
+          page.off('request', detectReplay);
+          await editor.fill(originalText);
+        }
         await page.route(origin + endpoint, route => {
           originalRequest = route.request();
           return route.abort('failed');
