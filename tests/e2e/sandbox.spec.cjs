@@ -1267,7 +1267,7 @@ async function run(tls) {
       assertPublicKeys(rows, profile, 1);
       return { source: profile.provider, field: key, rows: rows.length };
     }
-    async function readSqlFederation({ page }, record, providers = allProviders, prefilled = false) {
+    async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
       const sql = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + record + "'"
         + (providers === allProviders ? ' ORDER BY Id' : '') + ' LIMIT ' + providers.length;
@@ -1348,7 +1348,7 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function readAskFederation({ page }, record, providers = allProviders) {
+    async function readAskFederation({ page }, record, providers = allProviders, prefilled = false) {
       const endpoint = '/api/data/query-cql/ask';
       const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
