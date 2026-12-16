@@ -1136,16 +1136,21 @@ async function run(tls) {
       await page.locator('#im-source option[value=products]').waitFor({ state: 'attached' });
       await page.locator('#im-source').selectOption('products');
       await page.locator('#im-namefield').fill('title');
+      await page.locator('#im-exclude').fill('tags');
       await action('im-save-mapping', 'PUT', source + '/mapping', /Saving mapping/,
         () => page.locator('#im-source').selectOption('customers'));
       await page.locator('#im-preview-note.ok').filter({ hasText: 'Mapping saved for products' }).waitFor();
       assert.equal(await page.locator('#im-source').inputValue(), 'customers');
       await page.locator('#im-source').selectOption('products');
       await page.locator('#im-namefield').clear();
+      await page.locator('#im-exclude').clear();
       const predictions = await action('im-preview', 'POST', source + '/preview?count=3', /Reading native records/);
       assert.equal(predictions.length, 3);
       assert.equal(predictions[0].native.nativeKey, 'SKU-ENGINE');
       assert.equal(predictions[0].holonName, 'Analytical Engine kit');
+      assert.ok(Object.hasOwn(predictions[0].native.fields, 'tags'));
+      assert.equal(predictions[0].holonMetaData.title, 'Analytical Engine kit');
+      assert.ok(!Object.hasOwn(predictions[0].holonMetaData, 'tags'), 'The saved exclusion must hide tags from the mapped preview');
       assert.match(predictions[0].holonId, /^[a-f0-9-]{36}$/i);
       await page.locator('#im-previews').getByText(/Analytical Engine kit/).first().waitFor();
 
@@ -1186,6 +1191,9 @@ async function run(tls) {
         if (!record) continue;
         assert.equal(reply.status(), 200);
         assert.equal(record.id, repeated.firstImportedHolonId);
+        const metadata = record.metaData ?? record.metadata;
+        assert.equal(metadata.title, 'Analytical Engine kit');
+        assert.ok(!Object.hasOwn(metadata, 'tags'), 'The imported replica retained an excluded native field');
         assert.equal(record.createdByAvatarId, owner.avatarId);
         assert.equal(record.isPublic, false);
         confirmed.add(request.providerType);
