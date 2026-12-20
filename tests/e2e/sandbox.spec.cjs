@@ -1038,6 +1038,35 @@ async function run(tls) {
       assert.equal(report.holonsCreated, 2);
       assert.equal(report.recordsFailed, 0);
       assert.ok(rows.some(row => row.holonId === report.firstImportedHolonId));
+      await page.waitForFunction(() => !document.querySelector('#im-verify').disabled);
+      const expectedProviders = await page.locator('#fo-provider option').allTextContents();
+      assert.ok(expectedProviders.length >= 3);
+      const probes = [];
+      const collect = reply => {
+        if (reply.url() === origin + '/api/data/load-holon' && reply.request().method() === 'POST') probes.push(reply);
+      };
+      page.on('response', collect);
+      try {
+        await page.locator('#im-verify').click();
+        await page.locator('#im-copies tbody tr').first().waitFor();
+      } finally { page.off('response', collect); }
+      const confirmed = new Set();
+      const predicted = rows.find(row => row.holonId === report.firstImportedHolonId);
+      for (const reply of probes) {
+        const request = reply.request().postDataJSON();
+        assert.equal(request.id, report.firstImportedHolonId);
+        assert.equal(request.autoFailOverMode, 'OFF');
+        assert.equal(request.autoLoadBalanceMode, 'OFF');
+        const record = (await reply.json()).result?.result;
+        if (!record) continue;
+        assert.equal(reply.status(), 200);
+        assert.equal(record.id, report.firstImportedHolonId);
+        assert.equal(record.name, predicted.holonName);
+        assert.equal(record.isPublic, false);
+        confirmed.add(request.providerType);
+      }
+      assert.deepEqual([...confirmed].sort(), [...expectedProviders].sort());
+      assert.equal(await page.locator('#im-copies').getByText('STORED', { exact: true }).count(), expectedProviders.length);
       await auditOwnerState(page, 'import-populated-sqlite');
     }
 
