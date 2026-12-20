@@ -163,8 +163,16 @@ async function run(tls) {
         const location = error.stack?.match(/(?:[a-z0-9_-]+\.(?:js|html))(?:\?[^\s:)]*)?:\d+:\d+/i)?.[0];
         pageErrors.push((review ? 'owner' : 'visitor') + ' ' + error.name + (location ? ' at ' + location : ''));
       });
-      await page.goto(origin + '/web4-sandbox.html');
+      const directFailover = matrix && review;
+      await page.goto(origin + '/web4-sandbox.html' + (directFailover ? '#panel-failover' : ''));
       assert.deepEqual(pageErrors, [], 'The sandbox failed to initialize');
+      if (directFailover) {
+        await page.locator('#panel-failover').waitFor({ state: 'visible' });
+        assert.equal(await page.locator('#tab-failover').getAttribute('aria-selected'), 'true');
+        assert.ok(await page.locator('#fo-offline').isDisabled());
+        await page.getByRole('tab', { name: 'HyperDrive Live' }).click();
+        await page.locator('#panel-hyperdrive').waitFor({ state: 'visible' });
+      }
       if (matrix && review) {
         const authUrl = origin + '/api/avatar/authenticate';
         const account = page.locator('#auth-user');
