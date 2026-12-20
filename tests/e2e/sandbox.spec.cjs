@@ -1001,6 +1001,44 @@ async function run(tls) {
         assert.ok(await page.locator('#' + id).isDisabled(), 'An empty SQLite archive cannot enable ' + id);
       }
       await auditOwnerState(page, 'import-empty-sqlite');
+
+      const populated = process.env.OASIS_SANDBOX_SQLITE_UPLOAD;
+      assert.ok(populated && path.isAbsolute(populated), 'CI must supply a populated SQLite source');
+      const bytes = await fs.readFile(populated);
+      await page.locator('#im-c-file').setInputFiles(populated);
+      async function uploadAction(button, endpoint, stage) {
+        let release;
+        const pending = new Promise(resolve => { release = resolve; });
+        await page.route(endpoint, async route => { await pending; await route.continue(); }, { times: 1 });
+        const response = page.waitForResponse(reply => reply.url() === endpoint && reply.request().method() === 'POST');
+        try {
+          await button.click();
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), stage);
+          assert.ok(await button.isDisabled());
+        } finally { release(); }
+        const reply = await response;
+        assert.equal(reply.status(), 200);
+        const request = reply.request().postDataJSON();
+        assert.ok(Buffer.from(request.connection.fileBase64, 'base64').equals(bytes));
+        const body = await reply.json();
+        const result = body.result && typeof body.result.isError === 'boolean' ? body.result : body;
+        assert.equal(result.isError, false);
+        return result.result;
+      }
+      await uploadAction(list, url, /Listing sources/);
+      await page.locator('#im-source option[value=suppliers]').waitFor({ state: 'attached' });
+      await page.locator('#im-source').selectOption('suppliers');
+      const sourceUrl = url + '/suppliers';
+      const rows = await uploadAction(page.locator('#im-preview'), sourceUrl + '/preview?count=3', /Reading native records/);
+      assert.equal(rows.length, 2);
+      assert.deepEqual(rows.map(row => row.native.fields.name).sort(), ['Sandbox North', 'Sandbox South']);
+      const report = await uploadAction(page.locator('#im-import'), sourceUrl + '/import', /Importing and replicating/);
+      assert.equal(report.recordsRead, 2);
+      assert.equal(report.holonsCreated, 2);
+      assert.equal(report.recordsFailed, 0);
+      assert.ok(rows.some(row => row.holonId === report.firstImportedHolonId));
+      await auditOwnerState(page, 'import-populated-sqlite');
     }
 
     async function assertSqlExamples({ page }) {
