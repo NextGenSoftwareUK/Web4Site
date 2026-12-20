@@ -964,6 +964,11 @@ async function run(tls) {
       assert.equal((await deletion.json()).isError, false);
       await option.waitFor({ state: 'detached' });
       await ownerPage.locator('#im-saved-note.ok').filter({ hasText: "Deleted '" + name + "'." }).waitFor();
+      await ownerPage.getByLabel('Try the demo shop').check();
+      const persisted = await open(ownerPage);
+      assert.ok(!persisted.includes(name), 'Reopening the owned connection list must confirm the persisted deletion');
+      assert.equal(await option.count(), 0);
+      assert.ok(await deleteButton.isDisabled());
     }
 
     async function assertEmptySqliteImport({ page, avatarId }) {
