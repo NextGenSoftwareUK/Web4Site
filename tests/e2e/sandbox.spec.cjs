@@ -966,7 +966,7 @@ async function run(tls) {
       await ownerPage.locator('#im-saved-note.ok').filter({ hasText: "Deleted '" + name + "'." }).waitFor();
     }
 
-    async function assertEmptySqliteImport({ page }) {
+    async function assertEmptySqliteImport({ page, avatarId }) {
       const sourceRoot = process.env.OASIS_SANDBOX_API_SOURCE_ROOT;
       assert.ok(sourceRoot && path.isAbsolute(sourceRoot));
       const archive = path.join(sourceRoot, 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness/OASISSqlLiteDb.db');
@@ -1062,6 +1062,7 @@ async function run(tls) {
         assert.equal(reply.status(), 200);
         assert.equal(record.id, report.firstImportedHolonId);
         assert.equal(record.name, predicted.holonName);
+        assert.equal(record.createdByAvatarId, avatarId);
         assert.equal(record.isPublic, false);
         confirmed.add(request.providerType);
       }
