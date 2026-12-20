@@ -2393,7 +2393,7 @@ async function refreshFaults(afterChange = false) {
 }
 
 function loadRoutingFaults() {
-  if ($('panel-failover').hidden || !isSandbox() || !jwt || routingStores().length === 0 || activeFaultChange) return;
+  if (!jwt || $('panel-failover').hidden || !isSandbox() || routingStores().length === 0 || activeFaultChange) return;
   const identity = session.identity();
   void sandboxWait.run('Loading provider status…', null, async () => {
     if (!$('panel-failover').hidden && identity === session.identity()) await refreshFaults();
