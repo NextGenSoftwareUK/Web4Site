@@ -2810,7 +2810,7 @@ $('im-import').addEventListener('click', () => busy($('im-import'), $('im-import
 }));
 $('im-verify').addEventListener('click', () => busy($('im-verify'), $('im-import-note'), 'Reading the holon from each provider…', async () => {
   const rows = [];
-  for (const p of PROVIDERS) {
+  for (const p of routingStores()) {
     try {
       const c = await call('POST', 'data/load-holon', {id: firstImportedId, providerType: p, autoFailOverMode: 'OFF', loadChildren: false});
       rows.push([p, !!c.result, c.result ? c.result.name : (c.message || 'Not found on this provider')]);
@@ -2858,7 +2858,7 @@ function renderOrm(){
         <div><div class="list-title">HTTP · POST /api/${esc(step.path)}</div><pre>${esc(JSON.stringify(step.body(), null, 2))}</pre></div></div>
       <div id="orm-out-${i}"></div></div>`).join('') +
     (!jwt ? '<p class="note">Start a demo session to run these.</p>' : '');
-  ORM_STEPS.forEach((step, i) => { const b = $(`orm-run-${i}`); if (b) b.addEventListener('click', () => runOrm(i)); });
+  ORM_STEPS.forEach((step, i) => { const b = $(`orm-run-${i}`); if (b) b.addEventListener('click', () => sandboxWait.run(`Running ${step.path}…`, b, () => runOrm(i), true)); });
 }
 async function runOrm(i){
   const step = ORM_STEPS[i], out = $(`orm-out-${i}`), t0 = performance.now();
@@ -2907,7 +2907,14 @@ async function refresh(reportFailure = false){
 }
 $('refresh-btn').addEventListener('click', () => sandboxWait.run('Loading HyperDrive status, metrics and connections…', $('refresh-btn'), () => refresh(true)));
 function stopAuto(){ if (timer) { clearInterval(timer); timer = null; } }
-$('auto').addEventListener('change', e => { stopAuto(); if (e.target.checked) timer = setInterval(refresh, 10000); });
+$('auto').addEventListener('change', e => { stopAuto(); if (e.target.checked) timer = setInterval(autoRefresh, 10000); });
+// A hidden tab makes no calls, and a slow round is not joined by another.
+let refreshing = false;
+async function autoRefresh(){
+  if (document.hidden || refreshing) return;
+  refreshing = true;
+  try { await refresh(); } finally { refreshing = false; }
+}
 
 function flag(v){ return `<span class="${v ? 'on' : 'off'}">${v ? 'ON' : 'OFF'}</span>`; }
 function stat(k, v){ return `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`; }
