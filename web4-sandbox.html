@@ -1950,11 +1950,14 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
   <section class="panel" id="panel-ochain">
     <div class="card">
       <h2>Verify a holon</h2>
-      <p>OCHAIN stamps a holon each time it is saved. This checks that the holon, everything below it and its saved versions still match those stamps, and names the first that does not.</p>
+      <p>OCHAIN stamps a holon each time it is saved. This checks that the holon, everything below it and its saved versions still match those stamps, and names the first that does not. Add the fingerprint from an earlier check to prove that nothing has changed since.</p>
       <div class="row" style="margin-top:16px">
         <input type="text" id="oc-id" placeholder="Holon ID" aria-label="Holon ID" autocomplete="off" spellcheck="false">
         <button type="button" id="oc-btn" disabled>VERIFY</button>
         <button type="button" id="oc-example" class="ghost" disabled>SAVE AN EXAMPLE HOLON</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="oc-known" placeholder="Fingerprint you kept (optional)" aria-label="Fingerprint you kept (optional)" autocomplete="off" spellcheck="false">
       </div>
       <div class="row" style="margin-top:12px">
         <label class="oc-option"><input type="checkbox" id="oc-replicas">Compare the copies on other providers</label>
@@ -1972,7 +1975,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
 
 <script src="web4-session.js?v=sandbox-routing-cohort-v1"></script>
 <script src="web4-tabs.js?v=fault-status-activation-v1"></script>
-<script src="ochain-view.js?v=1"></script>
+<script src="ochain-view.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
 let jwt = null;
@@ -2101,7 +2104,7 @@ function syncVerify(){
   setNote($('oc-note'), signedIn ? 'Enter the ID of a holon you can read.' : 'Start a demo session or sign in first.');
 }
 async function verifyHolon(){
-  const id = $('oc-id').value.trim(), options = { replicas: $('oc-replicas').checked, anchors: $('oc-anchors').checked };
+  const id = $('oc-id').value.trim(), options = { replicas: $('oc-replicas').checked, anchors: $('oc-anchors').checked, knownRoot: $('oc-known').value.trim() };
   $('oc-result').replaceChildren();
   try {
     const path = OChainView.path(id, options);
@@ -2113,13 +2116,14 @@ async function verifyHolon(){
   } catch (e) { setNote($('oc-note'), e.message, 'err'); throw e; }
 }
 $('oc-btn').addEventListener('click', () => sandboxWait.run('Verifying the holon…', $('oc-btn'), verifyHolon));
-$('oc-id').addEventListener('keydown', event => { if (event.key === 'Enter') $('oc-btn').click(); });
+for (const field of ['oc-id', 'oc-known']) $(field).addEventListener('keydown', event => { if (event.key === 'Enter') $('oc-btn').click(); });
 $('oc-example').addEventListener('click', () => sandboxWait.run('Saving an example holon…', $('oc-example'), async () => {
   setNote($('oc-note'), 'Saving an example holon…');
   try {
     const saved = await call('POST', 'data/save-holon', {operationId: crypto.randomUUID(), holon: {name: 'OCHAIN example', description: 'Saved from the WEB4 sandbox'}, saveChildren: false});
     if (!OChainView.isHolonId(saved.result?.id)) throw new Error('WEB4 did not return the saved holon ID.');
     $('oc-id').value = saved.result.id;
+    $('oc-known').value = '';
     $('oc-result').replaceChildren();
     setNote($('oc-note'), 'Saved. Now choose Verify.', 'ok');
   } catch (e) { setNote($('oc-note'), e.message, 'err'); throw e; }

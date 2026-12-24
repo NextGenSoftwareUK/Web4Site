@@ -20,6 +20,18 @@ test('a verified holon shows its counts and fingerprint', () => {
   assert.equal(view.root, 'ab');
 });
 
+test('without a kept fingerprint the answer is not Verified and says what is not proven', () => {
+  const view = describe({ holonId: id, status: 'Consistent', message: 'All 1 stamped holons match.', notProven: ['Whether newer versions were removed.'] }, id);
+  assert.equal(view.title, 'No problem found');
+  assert.deepEqual(view.details, ['Whether newer versions were removed.']);
+});
+
+test('a kept fingerprint is sent, and a wrong one is refused before anything is sent', () => {
+  const root = 'ab'.repeat(32);
+  assert.ok(path(id, { knownRoot: root }).endsWith('&knownRoot=' + root));
+  for (const bad of ['ab', 'zz'.repeat(32), root + '&x=1']) assert.throws(() => path(id, { knownRoot: bad }), /64 characters/);
+});
+
 test('a tampered child is named with its depth and reason', () => {
   const view = describe({ holonId: id, status: 'Broken', firstMismatch: { holonId: child, version: 2, reason: 'The content does not match.', path: [id, child] } }, id);
   assert.equal(view.tone, 'bad');
@@ -47,5 +59,5 @@ test('an answer for another holon or without a known status is refused', () => {
 test('the sandbox page loads the module before it is used', () => {
   const html = require('node:fs').readFileSync(`${__dirname}/web4-sandbox.html`, 'utf8');
   assert.ok(html.indexOf('src="ochain-view.js') > 0 && html.indexOf('src="ochain-view.js') < html.indexOf('OChainView.'));
-  for (const name of ['id', 'btn', 'example', 'replicas', 'anchors', 'note', 'result']) assert.ok(html.includes(`id="oc-${name}"`), name);
+  for (const name of ['id', 'btn', 'example', 'known', 'replicas', 'anchors', 'note', 'result']) assert.ok(html.includes(`id="oc-${name}"`), name);
 });

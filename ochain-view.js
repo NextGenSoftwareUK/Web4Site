@@ -4,7 +4,8 @@
 
   const GUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
   const STATUSES = {
-    Verified: ['ok', 'Verified', 'Nothing here was changed outside OASIS.'],
+    Verified: ['ok', 'Verified', 'Nothing here has changed since the fingerprint you kept.'],
+    Consistent: ['ok', 'No problem found', 'Everything stored agrees with itself. Some things cannot be proven from stored data alone:'],
     Broken: ['bad', 'Changed outside OASIS', 'Something no longer matches the stamp made when it was saved.'],
     Suspect: ['bad', 'Suspect', 'A stamp is missing or does not fit, although there should be one.'],
     Conflict: ['bad', 'Providers disagree', 'Two providers hold different versions. Nothing was repaired.'],
@@ -23,9 +24,11 @@
     return GUID.test(value || '') && value !== '00000000-0000-0000-0000-000000000000';
   }
 
-  function path(id, { replicas = false, anchors = false } = {}) {
+  function path(id, { replicas = false, anchors = false, knownRoot = '' } = {}) {
     if (!isHolonId(id)) throw new Error('Enter a holon ID, for example 1a2b3c4d-1111-2222-3333-444455556666.');
-    return 'ochain/verify/' + id + '?includeReplicas=' + !!replicas + '&includeAnchors=' + !!anchors;
+    if (knownRoot && !/^[0-9a-f]{64}$/i.test(knownRoot)) throw new Error('A fingerprint has 64 characters, 0 to 9 and a to f.');
+    return 'ochain/verify/' + id + '?includeReplicas=' + !!replicas + '&includeAnchors=' + !!anchors +
+      (knownRoot ? '&knownRoot=' + knownRoot : '');
   }
 
   /** Throws when the answer is not a check of the holon that was asked for. */
@@ -49,7 +52,9 @@
       const where = !isHolonId(mismatch.holonId) ? 'A holon you cannot see'
         : 'Holon ' + mismatch.holonId + (depth > 0 ? ' (' + depth + (depth === 1 ? ' level' : ' levels') + ' below)' : '');
       details.push(where + ', version ' + count(mismatch.version) + ': ' + (mismatch.reason || 'it does not match.'));
-    } else if (value.message) details.push(String(value.message));
+    } else if (value.status === 'Consistent' && Array.isArray(value.notProven) && value.notProven.length)
+      details.push(...value.notProven.map(String));
+    else if (value.message) details.push(String(value.message));
     if (value.trustedProvider) details.push('The copy on ' + value.trustedProvider + ' is the one with proof behind it.');
     return {
       tone: status[0], title: status[1], text: status[2], facts, details,
@@ -92,6 +97,7 @@
     if (view.root) {
       const more = add(host, 'details', '-root');
       add(more, 'summary', '', 'Fingerprint of this holon and everything below it');
+      add(more, 'p', '-detail', 'Keep it somewhere else and enter it next time. Then the check can show that nothing changed.');
       add(more, 'code', '', view.root);
     }
   }
