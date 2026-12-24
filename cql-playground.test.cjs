@@ -94,10 +94,17 @@ function harness(fetcher, discover, setup = {}) {
     };
   }
   const context = {
-    TextEncoder, AbortController, setTimeout, clearTimeout, crypto: require('node:crypto').webcrypto,
-    CqlText: require(require('./cql-engine-dir.cjs') + '/cql-text.js'),
+    TextEncoder, AbortController, AbortSignal, setTimeout, clearTimeout, crypto: require('node:crypto').webcrypto,
     CqlDemoPreparation: require('./cql-demo-preparation.js'), localStorage: setup.storage,
     fetch: async (...args) => {
+      // WEB4 compiles SQL-like text; answer that route with the engine WEB4 runs.
+      if (args[0].endsWith('/api/data/query-cql/sql')) {
+        const { query, parameters } = JSON.parse(args[1].body);
+        let reply;
+        try { reply = { isError: false, result: require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(query, {}, parameters) }; }
+        catch (error) { reply = { isError: true, message: error.message }; }
+        return { ok: !reply.isError, status: reply.isError ? 400 : 200, headers: { get: () => null }, json: async () => ({ result: reply }) };
+      }
       const response = args[0].endsWith('/api/data/query-cql/providers?examplesVersion=2')
         ? await (discover || (async () => ({ ok: true, status: 200, json: async () => ({ isError: false,
           result: cql.providers.map(provider => ({ provider, available: true, queryOnly: false, federationAvailable: true, examples: [] })) }) })))(...args)
@@ -120,42 +127,6 @@ function harness(fetcher, discover, setup = {}) {
     getBase: () => 'https://example.invalid', request: setup.request ?? null, canPrepare: () => setup.canPrepare === true });
   return { elements, ui, signOut() { token = null; ui.syncAuth(); } };
 }
-
-test('draft provider scope only includes available supported identities from the current session', async () => {
-  const h = harness(() => { throw new Error('Unexpected query'); }, async () => ({
-    ok: true, status: 200, json: async () => ({ isError: false, result: [
-      { provider: 'MongoDBOASIS', available: true, queryOnly: false, federationAvailable: true },
-      { provider: 'Neo4jOASIS', available: false, queryOnly: false, federationAvailable: false },
-      { provider: 'NostrOASIS', available: true, queryOnly: true, federationAvailable: true },
-      { provider: 'DuckDBOASIS', available: true, queryOnly: true, federationAvailable: true }
-    ] })
-  }));
-  await h.ui.ready;
-  assert.deepEqual(Array.from(h.ui.availableTextProviders()), ['MongoDBOASIS', 'NostrOASIS']);
-  h.signOut();
-  assert.deepEqual(Array.from(h.ui.availableTextProviders()), []);
-});
-
-test('uses discovered native key profiles only for the active signed-in visitor', async () => {
-  const h = harness(() => { throw new Error('Unexpected query'); }, async () => ({
-    ok: true, status: 200, json: async () => ({ isError: false, result: [
-      { provider: 'MongoDBOASIS', available: true, queryOnly: false, federationAvailable: true },
-      { provider: 'NewOASIS', available: true, queryOnly: true, federationAvailable: true,
-        textKeyProfile: { metadataKey: 'NativeKey', maximumKeyCharacters: 6, maximumSetKeys: 2 } },
-      { provider: 'OfflineOASIS', available: false, queryOnly: true, federationAvailable: false,
-        textKeyProfile: { metadataKey: 'NativeKey', maximumKeyCharacters: 6, maximumSetKeys: 2 } }
-    ] })
-  }));
-  await h.ui.ready;
-  assert.deepEqual(Array.from(h.ui.availableTextProviders()), ['MongoDBOASIS', 'NewOASIS']);
-  const query = h.ui.compileAvailableText("SELECT * FROM NewOASIS WHERE metadata.NativeKey IN ('a', 'b')");
-  assert.equal(query.body.provider, 'NewOASIS');
-  assert.throws(() => h.ui.compileAvailableText("SELECT * FROM OfflineOASIS WHERE metadata.NativeKey = 'a'"));
-  assert.equal(h.ui.availableTextProfiles().NewOASIS.maximumKeys, 2);
-  h.signOut();
-  assert.deepEqual(Object.keys(h.ui.availableTextProfiles()), []);
-  assert.throws(() => h.ui.compileAvailableText("SELECT * FROM NewOASIS WHERE metadata.NativeKey = 'a'"));
-});
 
 test('API failures display their status/code and never render success rows', async () => {
   const h = harness(async () => ({ ok: false, status: 503,
@@ -624,7 +595,9 @@ test('rejected preparation does not display the preceding query operation identi
 test('loads the selected public subset into the SQL editor', async () => {
   const provider = 'HoloOASIS';
   const ids = ['b5d3f5a8-2539-4f94-9b12-aed841902ccb', 'ec251d38-c660-48dc-a558-dd3b5cae0bd2'];
-  const example = (id, value) => ({ id, label: id, operation: 'Rows', available: true, request: {
+  const example = (id, value) => ({ id, label: id, operation: 'Rows', available: true,
+    // WEB4 sends each example with its SQL-like text.
+    text: `SELECT * FROM ${provider} WHERE Id IN (${value.map(item => `'${item}'`).join(', ')}) LIMIT 3`, request: {
     provider, orderBy: 'None', includeMetadata: true, take: 3,
     filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value }]
   } });
@@ -640,7 +613,7 @@ test('loads the selected public subset into the SQL editor', async () => {
   assert.deepEqual(Array.from(h.ui.publicQuestionExample().request.filters[0].value), ids);
   select.value = 'host:public-subset';
   select.listeners.change();
-  h.elements.get('cql-load-text-example').listeners.click();
+  await h.elements.get('cql-load-text-example').listeners.click();
   const { body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(h.elements.get('cql-text').value);
   assert.deepEqual(body.filters[0].value, ids.slice(1));
   assert.deepEqual(Array.from(h.ui.selectedPublicExample().request.filters[0].value), ids.slice(1));
@@ -659,7 +632,7 @@ test('selected columns render in request order as plain text', async () => {
     } }) };
   });
   await h.ui.ready;
-  h.ui.loadText('SELECT Name, Version FROM MongoDBOASIS LIMIT 1');
+  await h.ui.loadText('SELECT Name, Version FROM MongoDBOASIS LIMIT 1');
   await h.elements.get('cql-run').listeners.click();
   const [table] = h.elements.get('cql-results').children;
   const [head, rows] = table.children;
@@ -679,7 +652,7 @@ test('empty relationship-filtered average displays the aggregate message', async
     }) };
   });
   await h.ui.ready;
-  h.ui.loadText('SELECT AVG(Version) FROM Neo4jOASIS WHERE EXISTS CHILD (Version >= 2) AND EXISTS DESCENDANT (IsActive = TRUE)');
+  await h.ui.loadText('SELECT AVG(Version) FROM Neo4jOASIS WHERE EXISTS CHILD (Version >= 2) AND EXISTS DESCENDANT (IsActive = TRUE)');
   await h.elements.get('cql-run').listeners.click();
   assert.equal(h.elements.get('cql-note').textContent, 'No records matched. This aggregate needs at least one value.');
   assert.equal(h.elements.get('cql-results').children.length, 0);
@@ -708,7 +681,7 @@ test('the SQL scalar alias labels only the matching prepared request', async () 
     } }) };
   });
   await h.ui.ready;
-  h.ui.loadText('SELECT COUNT(*) AS Total FROM Neo4jOASIS');
+  await h.ui.loadText('SELECT COUNT(*) AS Total FROM Neo4jOASIS');
   await h.elements.get('cql-run').listeners.click();
   assert.match(h.elements.get('cql-note').textContent, /Total: 6/);
   const request = h.elements.get('cql-request');
@@ -726,7 +699,7 @@ test('a false ANY result is displayed as a Boolean outcome', async () => {
     } }) };
   });
   await h.ui.ready;
-  h.ui.loadText('SELECT ANY(*) FROM Neo4jOASIS WHERE EXISTS CHILD (Version >= 2)');
+  await h.ui.loadText('SELECT ANY(*) FROM Neo4jOASIS WHERE EXISTS CHILD (Version >= 2)');
   await h.elements.get('cql-run').listeners.click();
   assert.match(h.elements.get('cql-note').textContent, /Neo4jOASIS .* Any: false/);
   assert.equal(h.elements.get('cql-results').children.length, 0);
@@ -777,7 +750,7 @@ test('typed grouped results distinguish NULL from empty strings and preserve exa
     } }) };
   });
   await h.ui.ready;
-  h.ui.loadText('SELECT DISTINCT CAST(metadata.label AS STRING) AS Label, ' +
+  await h.ui.loadText('SELECT DISTINCT CAST(metadata.label AS STRING) AS Label, ' +
     'CAST(metadata.stock AS INT64) AS Stock, CAST(metadata.amount AS DECIMAL) AS Amount FROM MongoDBOASIS');
   await h.elements.get('cql-run').listeners.click();
   const [table] = h.elements.get('cql-results').children;
@@ -801,7 +774,7 @@ test('SQL left join renders a matching row with a null value distinctly from an 
     } }) };
   });
   await h.ui.ready;
-  h.ui.loadText('SELECT l.Name AS LeftName, r.Description AS RightDescription FROM ' + table +
+  await h.ui.loadText('SELECT l.Name AS LeftName, r.Description AS RightDescription FROM ' + table +
     ' AS l LEFT JOIN ' + table + ' AS r ON l.Id = r.Id');
   await h.elements.get('cql-run').listeners.click();
   const [result] = h.elements.get('cql-results').children;
@@ -845,7 +818,7 @@ test('SQL full outer join shows which source row exists even when projected valu
     } }) };
   });
   await h.ui.ready;
-  h.ui.loadText('SELECT l.Description AS LeftDescription, r.Description AS RightDescription FROM ' +
+  await h.ui.loadText('SELECT l.Description AS LeftDescription, r.Description AS RightDescription FROM ' +
     source + ' AS l FULL OUTER JOIN ' + source + ' AS r ON l.Id = r.Id');
   await h.elements.get('cql-run').listeners.click();
   const [table] = h.elements.get('cql-results').children;
@@ -942,7 +915,7 @@ test('a reviewed mixed count renders its exact scalar and never offers snapshot 
     }})};
   },undefined,{canPrepare:true,request:async()=>{writes++;throw new Error('Count cannot save data.');}});
   await h.ui.ready;
-  h.ui.loadText("SELECT COUNT(*) AS Total FROM Neo4jOASIS WITH VIRTUAL MAPPING "+
+  await h.ui.loadText("SELECT COUNT(*) AS Total FROM Neo4jOASIS WITH VIRTUAL MAPPING "+
     "'11000000-0000-0000-0000-000000000001' WHERE metadata.tier = 'gold'");
   assert.equal(queries,0);
   await h.elements.get('cql-run').listeners.click();
@@ -960,7 +933,7 @@ test('mixed AVG renders the exact Decimal result without a native snapshot actio
       operation:'Average',valueType:'Decimal',value:'9007199254740994',canPrepareSnapshot:false}})};
   });
   await h.ui.ready;
-  h.ui.loadText("SELECT AVG(CAST(metadata.amount AS INT64)) AS Mean FROM Neo4jOASIS WITH VIRTUAL MAPPING "+
+  await h.ui.loadText("SELECT AVG(CAST(metadata.amount AS INT64)) AS Mean FROM Neo4jOASIS WITH VIRTUAL MAPPING "+
     "'11000000-0000-0000-0000-000000000001' WHERE metadata.tier = 'gold'");
   await h.elements.get('cql-run').listeners.click();
   assert.match(h.elements.get('cql-note').textContent,/Mean: 9007199254740994/);
@@ -974,7 +947,7 @@ test('mixed selected value count renders a scalar and offers no snapshot write',
       operation:'CountDistinct',valueType:'Int64',value:'3',canPrepareSnapshot:false}})};
   });
   await h.ui.ready;
-  h.ui.loadText("SELECT COUNT(DISTINCT CAST(metadata.region AS STRING)) AS Regions FROM MongoDBOASIS WITH VIRTUAL MAPPING "+
+  await h.ui.loadText("SELECT COUNT(DISTINCT CAST(metadata.region AS STRING)) AS Regions FROM MongoDBOASIS WITH VIRTUAL MAPPING "+
     "'11000000-0000-0000-0000-000000000001' WHERE metadata.tier = 'gold'");
   await h.elements.get('cql-run').listeners.click();
   assert.match(h.elements.get('cql-note').textContent,/Regions: 3/);
@@ -988,7 +961,7 @@ test('mixed empty text MIN renders null as a successful scalar', async () => {
       operation:'Min',valueType:'String',value:null,canPrepareSnapshot:false}})};
   });
   await h.ui.ready;
-  h.ui.loadText("SELECT MIN(CAST(metadata.region AS STRING)) AS FirstRegion FROM Neo4jOASIS WITH VIRTUAL MAPPING "+
+  await h.ui.loadText("SELECT MIN(CAST(metadata.region AS STRING)) AS FirstRegion FROM Neo4jOASIS WITH VIRTUAL MAPPING "+
     "'11000000-0000-0000-0000-000000000001' WHERE metadata.tier = 'gold'");
   await h.elements.get('cql-run').listeners.click();
   assert.match(h.elements.get('cql-note').textContent,/FirstRegion: null/);
@@ -1166,7 +1139,7 @@ test('late-selected set replies render aliased native cells in the result grid',
   }})};
  });
  await h.ui.ready;
- h.ui.loadText('SELECT Name AS Label FROM (SELECT * FROM MongoDBOASIS UNION ALL SELECT * FROM MongoDBOASIS LIMIT 4) AS records ORDER BY Label LIMIT 2');
+ await h.ui.loadText('SELECT Name AS Label FROM (SELECT * FROM MongoDBOASIS UNION ALL SELECT * FROM MongoDBOASIS LIMIT 4) AS records ORDER BY Label LIMIT 2');
  await h.elements.get('cql-run').listeners.click();
  const grid=h.elements.get('cql-results').children[0];
  assert.ok(grid,'Native selected results need a visible result grid.');
@@ -1185,7 +1158,7 @@ test('combined count replies display the reviewed SQL alias through the set rout
   }})};
  });
  await h.ui.ready;
- h.ui.loadText('SELECT COUNT(*) AS Total FROM (SELECT * FROM MongoDBOASIS UNION ALL SELECT * FROM MongoDBOASIS LIMIT 4) AS records');
+ await h.ui.loadText('SELECT COUNT(*) AS Total FROM (SELECT * FROM MongoDBOASIS UNION ALL SELECT * FROM MongoDBOASIS LIMIT 4) AS records');
  await h.elements.get('cql-run').listeners.click();
  assert.match(h.elements.get('cql-note').textContent,/Total: 4/);
  assert.equal(h.elements.get('cql-results').children.length,0);
