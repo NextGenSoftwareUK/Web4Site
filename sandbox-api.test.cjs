@@ -12,7 +12,7 @@ function client(fetch) {
   const access = { base: 'https://example.invalid', token: 'controlled-token' };
   const session = { accessContext: async () => access,
     assertContext: observed => assert.equal(observed, access) };
-  const context = vm.createContext({fetch, session, CqlLosslessMetadata:require('./lossless-metadata.js'),
+  const context = vm.createContext({fetch, session, sandboxWait: {request: (url, init) => fetch(url, init)}, CqlLosslessMetadata:require('./lossless-metadata.js'),
     crypto:{randomUUID:()=> 'new-key'}});
   vm.runInContext(html.slice(start, end), context);
   return context.call;
@@ -54,7 +54,7 @@ for (const captured of [true, false]) test(`failover display uses only this resp
   let refusalReads = 0;
   const calls = [];
   const context = vm.createContext({$:element, holonId:'owned-record',
-    performance:{now:()=>1}, esc:value=>String(value), setNote:()=>{},
+    performance:{now:()=>1}, sandboxWait:{run:(_label,_button,work)=>work()}, esc:value=>String(value), setNote:()=>{},
     api:()=> {throw new Error('Shared status must never provide per-request route evidence.');},
     call:async(method,path)=> {
       calls.push(path);
@@ -124,7 +124,7 @@ test('virtual mapping prepares one definition and conditionally saves only that 
     crypto: {randomUUID: () => `id-${++serial}`},
     call: async (method, path, body) => {
       sent.push({method, path, body: JSON.parse(JSON.stringify(body))});
-      return {result: {id: body.id, isPublic: false}};
+      return {isSaved: true, result: {createdByAvatarId: '11111111-2222-3333-4444-555555555555', id: body.id || body.holon.id, isPublic: false}};
     }
   });
   vm.runInContext(html.slice(start, end), ctx);
@@ -133,7 +133,7 @@ test('virtual mapping prepares one definition and conditionally saves only that 
     {method: 'POST', path: 'native-data/MongoDBOASIS/virtual-mappings/prepare',
       body: {id: 'id-1', sourceName: 'inventory', connectionName: 'warehouse', fields: {Name:'label', Stock:'qty'}}},
     {method: 'POST', path: 'data/save-holon',
-      body: {holon:{id:'id-1', isPublic:false}, operationId:'id-2',
+      body: {holon:{createdByAvatarId:'11111111-2222-3333-4444-555555555555', id:'id-1', isPublic:false}, operationId:'id-2',
         expectedRevisions:{'id-1':null}, saveChildren:false, recursive:false}}
   ]);
   current = 'other-connection';
@@ -197,7 +197,7 @@ test('mixed result labels align with the exact returned rows', () => {
 test('SQLite virtual example compiles a MongoDB materialized read with a shared supplier predicate', () => {
   const sql = html.match(/cql-sqlite-virtual-example'\)\.addEventListener\('click', \(\) => loadVirtualExample\(\s*"([^"]+)"/)?.[1];
   assert.ok(sql);
-  const query = require('./cql-text.js').compile(sql);
+  const query = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sql);
   assert.equal(query.path,'data/query-cql/projection');
   assert.equal(query.body.provider,'MongoDBOASIS');
   assert.deepEqual(query.body.filters,[{metadataPath:['country'],scalar:'String',operator:'Equal',value:'United Kingdom'}]);
@@ -213,10 +213,10 @@ test('snapshot keeps all exact filters and their fields from the mixed projectio
   const query = virtualSnapshotQuery({
     filters, columns:[{field:'Id'},{metadataPath:['name']},{metadataPath:['name']}]
   });
-  assert.deepEqual(query,{filters,select:['name','points','active'],take:100});
+  assert.deepEqual(query,{filters,select:['name','points','active'],take:200});
   assert.deepEqual(virtualSnapshotQuery({filters: filters.slice(0, 1),
     columns:[{field:'Id'},{metadataPath:['name']}]}),
-    {filters:filters.slice(0,1),select:['name','points'],take:100});
+    {filters:filters.slice(0,1),select:['name','points'],take:200});
 });
 
 test('single length snapshot retains its function, operator, bound and source text field', () => {

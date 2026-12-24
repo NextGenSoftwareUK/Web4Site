@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
-const { compile } = require('./cql-text.js');
+const { compile } = require(require('./cql-engine-dir.cjs') + '/cql-text.js');
 
 function setup(reply, example = null, compileAvailableText = compile, providers = ['MongoDBOASIS', 'Neo4jOASIS'], textProfiles = {}, demo = false) {
   const elements = new Map();
@@ -33,7 +33,7 @@ function setup(reply, example = null, compileAvailableText = compile, providers 
       return reply();
     }
   };
-  runInNewContext(readFileSync(join(__dirname, 'cql-ask.js'), 'utf8'), context);
+  runInNewContext(readFileSync(join(require('./cql-engine-dir.cjs'), 'cql-ask.js'), 'utf8'), context);
   const ask = context.CqlAsk.init({
     playground: { availableTextProviders: () => providers, availableTextProfiles: () => textProfiles, compileAvailableText, loadText(text, parameters = {}) { compileAvailableText(text, textProfiles, parameters); opened.push(text); }, publicQuestionExample: provider => typeof example === 'function' ? example(provider) : example,
       clearVirtualMapping() { require('./cql-playground.js').clearVirtualMapping(node('cql-virtual-mapping'), node('cql-saved-mapping'), node('cql-mapping-note')); },
@@ -1025,7 +1025,7 @@ test('Ask mapped computed rows preserve source, free visitor scope and review be
  const request=JSON.parse(app.requests[0].options.body);
  assert.equal(request.freeOnly,true);assert.equal(request.injectAvatarContext,false);
  assert.match(request.messages[0].content,/mapped row columns admit/);
- assert.match(request.messages[0].content,/These mapped computations are row-only/);
+ assert.match(request.messages[0].content,/COUNT\(value\) and COUNT\(DISTINCT value\)/);
  assert.doesNotMatch(request.messages[0].content,/aggregates or virtual mappings|virtual CASE queries|virtual mappings; these contracts are not enrolled/);
  assert.equal(app.node('ask-preview').disabled,false);assert.deepEqual(app.opened,[]);
  app.node('ask-preview').click();
@@ -1131,7 +1131,7 @@ test('Ask direct selected DISTINCT preserves identity membership and explicit re
  const request=JSON.parse(app.requests[0].options.body);
  assert.equal(request.freeOnly,true);assert.equal(request.injectAvatarContext,false);
  assert.match(request.messages[0].content,/Direct form: SELECT DISTINCT Name AS Label/);
- assert.match(request.messages[0].content,/selected-value\/numeric post-set aggregates remain unsupported/);
+ assert.match(request.messages[0].content,/numeric post-set aggregates remain unsupported; bounded selected-value sets support COUNT/);
  app.node('ask-preview').click();assert.deepEqual(app.opened,[sql]);
  const captured=compile(app.opened[0]);
  assert.equal(captured.body.kind,'Union');assert.equal(captured.body.left.columns,undefined);assert.equal(captured.body.take,5);
