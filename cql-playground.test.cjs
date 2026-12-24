@@ -1164,3 +1164,19 @@ test('combined count replies display the reviewed SQL alias through the set rout
  assert.equal(h.elements.get('cql-results').children.length,0);
  assert.equal(calls,1,'Rendering must not issue another data query.');
 });
+
+test('mixed computed snapshot preparation requests original fields and never computed output aliases', () => {
+  const {virtualSnapshotQuery}=require('./cql-playground.js');
+  const query=require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile("SELECT Id, LENGTH(CAST(metadata.name AS STRING)) AS Units, "+
+    "LENGTH(CAST(metadata.name AS STRING)) AS Again FROM MongoDBOASIS "+
+    "WITH VIRTUAL MAPPING '11000000-0000-0000-0000-000000000001' "+
+    "WHERE metadata.tier = 'gold' ORDER BY Id LIMIT 10");
+  const snapshot=virtualSnapshotQuery(query.body);
+  assert.deepEqual(snapshot.select,['name','tier']);
+  assert.equal(snapshot.take,200);
+  assert.deepEqual(snapshot.filters,query.body.filters);
+  assert.notStrictEqual(snapshot.filters,query.body.filters);
+  assert.notStrictEqual(snapshot.filters[0].metadataPath,query.body.filters[0].metadataPath);
+  assert.equal(snapshot.select.includes('Units'),false);
+  assert.equal(snapshot.select.includes('Again'),false);
+});
