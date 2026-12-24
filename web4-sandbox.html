@@ -87,6 +87,26 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;font-size
 .ask-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
 .ask-controls select{max-width:100%;flex:1 1 180px}
 #ask-draft{min-height:44px}
+/* Verify a Holon: spacing from the shared scale 4, 8, 12, 16, 24 px. */
+#panel-ochain .row{gap:12px}
+#panel-ochain input[type=text]{flex:1 1 320px;min-height:44px;font-size:16px}
+#panel-ochain button{min-height:44px;padding:12px 16px}
+#panel-ochain label.oc-option{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:16px}
+#panel-ochain label.oc-option input{flex:none;min-width:0;width:20px;height:20px}
+#panel-ochain p,#panel-ochain li{font-size:16px;line-height:1.5}
+#oc-note:not(.err):not(.ok){color:#a8bfd8}
+#oc-result{display:grid;gap:16px;margin-top:16px}
+#oc-result:empty{display:none}
+.oc-banner{display:grid;gap:4px;padding:16px;border:1px solid currentColor;border-radius:10px;font-size:16px;line-height:1.5}
+.oc-ok{color:var(--green)}.oc-warn{color:var(--gold)}.oc-bad{color:var(--rose)}
+.oc-detail{overflow-wrap:anywhere}
+.oc-stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.oc-stat-card{background:var(--bg-card2);border:1px solid var(--line);border-radius:10px;padding:16px;line-height:1.5}
+.oc-stat-label{color:#a8bfd8;font-size:14px}.oc-stat-value{color:#fff;font-size:20px}
+.oc-replicas{list-style:none;display:grid;gap:8px;margin:0;padding:0}
+.oc-replica{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.oc-root summary{padding:12px 0;font-size:14px}
+.oc-root code{display:block;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -217,6 +237,7 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;font-size
     <button class="tab" data-tab="import" role="tab">Import Your Data<span class="soon" style="background:var(--green)">NEW</span></button>
     <button class="tab" data-tab="cosmic" role="tab">COSMIC ORM</button>
     <button class="tab" data-tab="ask" role="tab">Ask Your Data</button>
+    <button class="tab" data-tab="ochain" role="tab">Verify a Holon</button>
   </div>
 
   <!-- HyperDrive Live -->
@@ -1926,6 +1947,26 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <button type="button" id="ask-preview" disabled>Open in CQL Playground</button>
     </div>
   </section>
+  <section class="panel" id="panel-ochain">
+    <div class="card">
+      <h2>Verify a holon</h2>
+      <p>OCHAIN stamps a holon each time it is saved. This checks that the holon, everything below it and its saved versions still match those stamps, and names the first that does not. Add the fingerprint from an earlier check to prove that nothing has changed since.</p>
+      <div class="row" style="margin-top:16px">
+        <input type="text" id="oc-id" placeholder="Holon ID" aria-label="Holon ID" autocomplete="off" spellcheck="false">
+        <button type="button" id="oc-btn" disabled>VERIFY</button>
+        <button type="button" id="oc-example" class="ghost" disabled>SAVE AN EXAMPLE HOLON</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="oc-known" placeholder="Fingerprint you kept (optional)" aria-label="Fingerprint you kept (optional)" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="oc-option"><input type="checkbox" id="oc-replicas">Compare the copies on other providers</label>
+        <label class="oc-option"><input type="checkbox" id="oc-anchors">Look for it on a public chain</label>
+      </div>
+      <p class="note" id="oc-note" role="status">Start a demo session or sign in first.</p>
+      <div id="oc-result"></div>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -1934,6 +1975,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
 
 <script src="web4-session.js?v=sandbox-routing-cohort-v1"></script>
 <script src="web4-tabs.js?v=fault-status-activation-v1"></script>
+<script src="ochain-view.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
 let jwt = null;
@@ -1981,6 +2023,7 @@ async function signOut(){
   $('signout-btn').hidden = true; $('refresh-btn').disabled = true;
   setNote($('auth-note'), confirmed ? 'Signed out.' : 'Signed out here. The server could not confirm sign-out.', confirmed ? undefined : 'err');
   setNote($('hd-note'), 'Sign in to load live HyperDrive state.');
+  syncVerify();
 }
 $('auth-btn').addEventListener('click', () => sandboxWait.run('Signing in to WEB4…', $('auth-btn'), signIn));
 
@@ -1999,6 +2042,7 @@ function onSignedIn(name){
   ['fo-save','fo-private-load','fo-offline','fo-online'].forEach(id => $(id).disabled = stores.length === 0);
   syncImportControls();
   if (!isSandbox()) setNote($('im-seed-note'), 'The demo shop runs on the Sandbox API. Choose "Import my own database" to import from your own system on any environment.');
+  syncVerify();
   if (!isSandbox()) setNote($('fo-save-note'), 'Failover and replication demos run on the Sandbox API only.');
   refresh();
   if ($('panel-failover').classList.contains('active')) loadRoutingFaults();
@@ -2050,6 +2094,40 @@ async function call(method, path, body, options = {}){
   }
   return r;
 }
+
+// Verify a Holon (OCHAIN)
+function syncVerify(){
+  const signedIn = !!session.token();
+  $('oc-btn').disabled = !signedIn;
+  $('oc-example').disabled = !signedIn || !isSandbox();
+  $('oc-result').replaceChildren();
+  setNote($('oc-note'), signedIn ? 'Enter the ID of a holon you can read.' : 'Start a demo session or sign in first.');
+}
+async function verifyHolon(){
+  const id = $('oc-id').value.trim(), options = { replicas: $('oc-replicas').checked, anchors: $('oc-anchors').checked, knownRoot: $('oc-known').value.trim() };
+  $('oc-result').replaceChildren();
+  try {
+    const path = OChainView.path(id, options);
+    setNote($('oc-note'), 'Checking the holon, everything below it and its versions' +
+      (options.replicas ? ', and the copies on other providers' : '') + (options.anchors ? ', and asking the chain' : '') + '…');
+    const view = OChainView.describe((await call('GET', path)).result, id, options);
+    OChainView.render(document, $('oc-result'), view, 'oc');
+    setNote($('oc-note'), 'Check finished.', view.tone === 'ok' ? 'ok' : undefined);
+  } catch (e) { setNote($('oc-note'), e.message, 'err'); throw e; }
+}
+$('oc-btn').addEventListener('click', () => sandboxWait.run('Verifying the holon…', $('oc-btn'), verifyHolon));
+for (const field of ['oc-id', 'oc-known']) $(field).addEventListener('keydown', event => { if (event.key === 'Enter') $('oc-btn').click(); });
+$('oc-example').addEventListener('click', () => sandboxWait.run('Saving an example holon…', $('oc-example'), async () => {
+  setNote($('oc-note'), 'Saving an example holon…');
+  try {
+    const saved = await call('POST', 'data/save-holon', {operationId: crypto.randomUUID(), holon: {name: 'OCHAIN example', description: 'Saved from the WEB4 sandbox'}, saveChildren: false});
+    if (!OChainView.isHolonId(saved.result?.id)) throw new Error('WEB4 did not return the saved holon ID.');
+    $('oc-id').value = saved.result.id;
+    $('oc-known').value = '';
+    $('oc-result').replaceChildren();
+    setNote($('oc-note'), 'Saved. Now choose Verify.', 'ok');
+  } catch (e) { setNote($('oc-note'), e.message, 'err'); throw e; }
+}, true));
 
 // 1 · Save once, read back from every provider
 let holonId = null;
