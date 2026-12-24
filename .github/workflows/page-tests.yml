@@ -1,0 +1,25 @@
+name: Sandbox page tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The engine the pages call lives in the OASIS repository.
+      - uses: actions/checkout@v4
+        with:
+          repository: NextGenSoftwareUK/OASIS
+          ref: Development
+          path: oasis
+          sparse-checkout: ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test *.test.cjs
+        env:
+          CQL_ENGINE_DIR: ${{ github.workspace }}/oasis/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text
