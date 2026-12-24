@@ -95,7 +95,7 @@ function harness(fetcher, discover, setup = {}) {
   }
   const context = {
     TextEncoder, AbortController, setTimeout, clearTimeout, crypto: require('node:crypto').webcrypto,
-    CqlText: require('./cql-text.js'),
+    CqlText: require(require('./cql-engine-dir.cjs') + '/cql-text.js'),
     CqlDemoPreparation: require('./cql-demo-preparation.js'), localStorage: setup.storage,
     fetch: async (...args) => {
       const response = args[0].endsWith('/api/data/query-cql/providers?examplesVersion=2')
@@ -641,7 +641,7 @@ test('loads the selected public subset into the SQL editor', async () => {
   select.value = 'host:public-subset';
   select.listeners.change();
   h.elements.get('cql-load-text-example').listeners.click();
-  const { body } = require('./cql-text.js').compile(h.elements.get('cql-text').value);
+  const { body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(h.elements.get('cql-text').value);
   assert.deepEqual(body.filters[0].value, ids.slice(1));
   assert.deepEqual(Array.from(h.ui.selectedPublicExample().request.filters[0].value), ids.slice(1));
   assert.deepEqual(Array.from(h.ui.publicQuestionExample().request.filters[0].value), ids.slice(1));
@@ -689,7 +689,7 @@ test('empty relationship-filtered average displays the aggregate message', async
 test('the displayed relationship example compiles to a bounded projection', () => {
   const html = require('node:fs').readFileSync(__dirname + '/web4-sandbox.html', 'utf8');
   const sample = html.split('<code id="cql-relationship-example">')[1].split('</code>')[0].replaceAll('&gt;', '>');
-  const { path, body } = require('./cql-text.js').compile(sample);
+  const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sample);
   assert.equal(path, 'data/query-cql/projection');
   assert.deepEqual(body.columns.map(column => column.field), ['Id', 'Name', 'Version']);
   assert.equal(body.anyChildren[0].filters[0].field, 'Version');
@@ -743,7 +743,7 @@ test('loads the displayed grouped example for review without submitting it', asy
   const editor = h.elements.get('cql-text');
   assert.equal(editor.value, sql);
   assert.equal(editor.focused, true);
-  const { path, body } = require('./cql-text.js').compile(editor.value);
+  const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(editor.value);
   assert.equal(path, 'data/query-cql/grouped');
   assert.deepEqual(body.resultFilters.map(({ alias, value }) => [alias, value]),
     [['AverageVersion', '1.0'], ['TotalVersion', 1]]);
@@ -760,7 +760,7 @@ test('loads the unique category count without submitting it', async () => {
   const editor = h.elements.get('cql-text');
   assert.equal(editor.value, sql);
   assert.equal(editor.focused, true);
-  const { path, body, scalarAlias } = require('./cql-text.js').compile(editor.value);
+  const { path, body, scalarAlias } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(editor.value);
   assert.equal(path, 'data/query-cql/scalar');
   assert.equal(body.operation, 'CountDistinct');
   assert.equal(scalarAlias, 'UniqueCategories');
@@ -821,7 +821,7 @@ test('loads the displayed bounded SQL join for review without submitting it', as
   const editor = h.elements.get('cql-text');
   assert.equal(editor.value, sql);
   assert.equal(editor.focused, true);
-  const { path, body } = require('./cql-text.js').compile(editor.value);
+  const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(editor.value);
   assert.equal(path, 'data/query-cql/join');
   assert.equal(body.kind, 'Left');
   assert.equal(body.maximumResults, 25);
@@ -867,7 +867,7 @@ test('loads a child join example without running it', async () => {
   const editor = h.elements.get('cql-text');
   assert.equal(editor.value, sql);
   assert.equal(editor.focused, true);
-  const { path, body } = require('./cql-text.js').compile(editor.value);
+  const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(editor.value);
   assert.equal(path, 'data/query-cql/join');
   assert.equal(body.kind, 'Child');
   assert.equal(body.maximumResults, 3);
@@ -886,7 +886,7 @@ test('loads the signed version comparison and previews the bounded native reques
   const editor = h.elements.get('cql-text');
   assert.equal(editor.value, sql);
   assert.equal(editor.focused, true);
-  const { path, body } = require('./cql-text.js').compile(editor.value);
+  const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(editor.value);
   assert.equal(path, 'data/query-cql/join');
   assert.equal(body.kind, 'Inner');
   assert.equal(body.keys[0].operator, 'LessThan');
@@ -907,7 +907,7 @@ test('loads the displayed text length example for review without querying', asyn
   assert.equal(editor.value, sql);
   assert.equal(editor.focused, true);
   for (const provider of ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']) {
-    const { path, body } = require('./cql-text.js').compile(editor.value.replace('MongoDBOASIS', provider));
+    const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(editor.value.replace('MongoDBOASIS', provider));
     assert.equal(path, 'data/query-cql/projection');
     assert.equal(body.provider, provider);
     assert.deepEqual(body.filters[1], { field: 'Name', scalar: 'String',
@@ -1004,7 +1004,7 @@ test('loads the grouped distinct demo for review without querying WEB4', async (
   const editor = h.elements.get('cql-text');
   assert.equal(editor.value, sql);
   assert.equal(editor.focused, true);
-  const { path, body } = require('./cql-text.js').compile(editor.value);
+  const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(editor.value);
   assert.equal(path, 'data/query-cql/grouped');
   assert.deepEqual(body.columns.map(c => [c.alias, c.distinct === true]),
     [['Category', false], ['Present', false], ['UniqueLabels', true]]);
@@ -1019,7 +1019,7 @@ test('loads the grouped distinct demo with the documented mixed mapping syntax',
   const mapping = '764b78ae-df26-4637-9bbd-1d0530954fea';
   for (const provider of ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']) {
     const text = sql.replace('FROM MongoDBOASIS', "FROM " + provider + " WITH VIRTUAL MAPPING '" + mapping + "'");
-    const { path, body } = require('./cql-text.js').compile(text);
+    const { path, body } = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(text);
     assert.equal(path, 'data/query-cql/projection/mixed');
     assert.equal(body.provider, provider);
     assert.equal(body.virtualMappingId, mapping);
@@ -1045,7 +1045,7 @@ test('loads the displayed conditional/coalesce demo for review and clears unrela
   assert.equal(h.elements.get('cql-virtual-mapping').value,'');
   assert.equal(h.elements.get('cql-saved-mapping').value,'');
   for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
-    const q=require('./cql-text.js').compile(sql.replace('MongoDBOASIS',provider));
+    const q=require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sql.replace('MongoDBOASIS',provider));
     assert.equal(q.path,'data/query-cql/projection');
     assert.equal(q.body.columns[2].function,'BooleanTextCase');
     assert.equal(q.body.columns[3].function,'TextCoalesce');
@@ -1069,7 +1069,7 @@ test('loads the displayed bounded WITH example for review without querying recor
  assert.equal(h.elements.get('cql-virtual-mapping').value,'');
  assert.equal(h.elements.get('cql-saved-mapping').value,'');
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
-  const compiled=require('./cql-text.js').compile(sql.replace('MongoDBOASIS',provider));
+  const compiled=require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sql.replace('MongoDBOASIS',provider));
   assert.equal(compiled.path,'data/query-cql/composition');
   assert.equal(compiled.body.provider,provider);
   assert.equal(compiled.body.source.take,25);
@@ -1092,7 +1092,7 @@ test('loads displayed derived and staged-set examples for review without executi
   assert.equal(h.elements.get('cql-text').value,sql.trim());assert.equal(h.elements.get('cql-text').focused,true);
   assert.equal(h.elements.get('cql-virtual-mapping').value,'');assert.equal(h.elements.get('cql-saved-mapping').value,'');
   for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
-   const query=require('./cql-text.js').compile(sql.replaceAll('MongoDBOASIS',provider));
+   const query=require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sql.replaceAll('MongoDBOASIS',provider));
    assert.equal(query.body.provider,provider);
    if(example==='derived'){
     assert.equal(query.path,'data/query-cql/composition');assert.equal(query.body.source.take,25);
@@ -1122,7 +1122,7 @@ test('loads displayed visible-tuple DISTINCT for review and compiles all three n
  assert.equal(h.elements.get('cql-virtual-mapping').value,'');
  assert.equal(h.elements.get('cql-saved-mapping').value,'');
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
-  const query=require('./cql-text.js').compile(sql.replaceAll('MongoDBOASIS',provider));
+  const query=require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sql.replaceAll('MongoDBOASIS',provider));
   assert.equal(query.body.provider,provider);
   assert.equal(query.body.source.take,25);
   const stages=query.body.stages;
@@ -1147,7 +1147,7 @@ test('loads selected combined results for review and clears mapping without exec
  assert.equal(h.elements.get('cql-text').value,sql.trim());assert.equal(h.elements.get('cql-text').focused,true);
  assert.equal(h.elements.get('cql-virtual-mapping').value,'');assert.equal(h.elements.get('cql-saved-mapping').value,'');
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']) {
-  const result=require('./cql-text.js').compile(sql.replaceAll('MongoDBOASIS',provider));
+  const result=require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sql.replaceAll('MongoDBOASIS',provider));
   assert.equal(result.path,'data/query-cql/set');assert.equal(result.body.provider,provider);
   assert.equal(result.body.kind,'Union');assert.equal(result.body.left.columns,undefined);
   assert.equal(result.body.take,25);assert.deepEqual(result.body.entityStages,[{operation:'Take',count:20}]);

@@ -197,7 +197,7 @@ test('mixed result labels align with the exact returned rows', () => {
 test('SQLite virtual example compiles a MongoDB materialized read with a shared supplier predicate', () => {
   const sql = html.match(/cql-sqlite-virtual-example'\)\.addEventListener\('click', \(\) => loadVirtualExample\(\s*"([^"]+)"/)?.[1];
   assert.ok(sql);
-  const query = require('./cql-text.js').compile(sql);
+  const query = require(require('./cql-engine-dir.cjs') + '/cql-text.js').compile(sql);
   assert.equal(query.path,'data/query-cql/projection');
   assert.equal(query.body.provider,'MongoDBOASIS');
   assert.deepEqual(query.body.filters,[{metadataPath:['country'],scalar:'String',operator:'Equal',value:'United Kingdom'}]);
