@@ -5,6 +5,7 @@ class FixtureReporter {
   onStdErr(chunk) { process.stderr.write(chunk); }
   onError(error) { process.stderr.write(String(error.stack || error.message) + '\n'); }
   onTestEnd(_test, result) {
+    if (result.errors.length) process.stderr.write('FAILED TEST: ' + _test.title + '\n');
     for (const error of result.errors)
       process.stderr.write(String(error.stack || error.message) + '\n');
   }
