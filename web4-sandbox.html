@@ -2333,7 +2333,7 @@ for (const [control, ask] of [['fo-query-copy', false], ['fo-ask-copy', true]]) 
       if (!current()) return;
       button.disabled = true;
       try {
-        await window.cqlPlayground.ready();
+        await window.cqlPlayground.syncAuth();
         if (!current()) return;
         const providers = window.cqlPlayground.availableRoutedLookupProviders(copy.stores);
         if (providers.length !== copy.stores.length || providers.length > 8 ||

@@ -455,7 +455,7 @@
 
     async function syncAuth(force = false) {
       const token = getToken(); const identity = getIdentity(); const base = getBase();
-      if (!force && identity === sessionIdentity && base === sessionBase && (sources !== null || discovery)) return;
+      if (!force && identity === sessionIdentity && base === sessionBase && (sources !== null || discovery)) return discovery?.settled;
       generation++;
       controller?.abort();
       controller = null;
@@ -481,6 +481,7 @@
       if (!token) { note('Start a demo session or sign in above to load live providers.'); return; }
       const current = generation;
       const pending = new AbortController(); discovery = pending;
+      pending.settled = new Promise(resolve => { pending.settle = resolve; });
       const timeout = setTimeout(() => pending.abort(new DOMException('Provider discovery timed out.', 'TimeoutError')), 120000);
       const done = wait?.start('Checking which WEB4 providers are available…', () => syncAuth(true));
       note('Loading hosted provider availability…'); controls();
@@ -516,6 +517,7 @@
         }
       } finally {
         done?.();
+        pending.settle();
         clearTimeout(timeout);
         if (current === generation) {
           discovery = null;
