@@ -16,6 +16,68 @@ const { setTimeout: delay } = require('node:timers/promises');
 const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
 const forwardedHeaders = ['accept', 'authorization', 'content-type', 'cookie', 'idempotency-key', 'origin'];
 
+async function serveSandbox({ tls, api, siteRoot, html, onApiRequest }) {
+  let origin;
+  const server = https.createServer(tls, async (request, response) => {
+    try {
+      const url = new URL(request.url, origin);
+      assert.equal(url.origin, origin);
+      if (url.pathname.startsWith('/api/')) {
+        const clientDisconnect = new AbortController();
+        response.once('close', () => {
+          if (!response.writableFinished) clientDisconnect.abort();
+        });
+        const headers = new Headers();
+        for (const name of forwardedHeaders) {
+          if (typeof request.headers[name] === 'string') headers.set(name, request.headers[name]);
+        }
+        headers.set('x-forwarded-proto', 'https');
+        const method = request.method;
+        onApiRequest?.(method, url.pathname);
+        // A focused real-model draft has a longer browser deadline than an ordinary WEB4 request.
+        const ceiling = url.pathname === '/api/data/query-cql/ask' ? 185000 : 125000;
+        const signal = AbortSignal.any([AbortSignal.timeout(ceiling), clientDisconnect.signal]);
+        const options = { method, headers, redirect: 'manual', signal };
+        if (method !== 'GET' && method !== 'HEAD') {
+          options.body = Readable.toWeb(request);
+          options.duplex = 'half';
+        }
+        const upstream = await fetch(new URL(url.pathname + url.search, api), options);
+        assert.ok(upstream.status < 300 || upstream.status >= 400, 'Owned API must not redirect');
+        response.statusCode = upstream.status;
+        for (const name of ['content-type', 'x-oasis-operation-id', 'x-oasis-cql-path']) {
+          if (upstream.headers.has(name)) response.setHeader(name, upstream.headers.get(name));
+        }
+        const cookies = upstream.headers.getSetCookie();
+        if (cookies.length) response.setHeader('set-cookie', cookies);
+        if (upstream.body) await pipeline(Readable.fromWeb(upstream.body), response);
+        else response.end();
+        return;
+      }
+      if (url.pathname === '/web4-sandbox.html') {
+        response.setHeader('content-type', 'text/html; charset=utf-8');
+        response.end(html.replaceAll(developmentOrigin, origin));
+        return;
+      }
+      if (/^\/[a-zA-Z0-9_-]+\.js$/.test(url.pathname)) {
+        const file = await fs.realpath(path.join(siteRoot, url.pathname.slice(1)));
+        assert.equal(path.dirname(file), siteRoot);
+        response.setHeader('content-type', 'application/javascript; charset=utf-8');
+        response.end(await fs.readFile(file));
+        return;
+      }
+      response.writeHead(404).end();
+    } catch {
+      if (!response.headersSent) response.writeHead(502);
+      response.end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  origin = 'https://127.0.0.1:' + server.address().port;
+  return { server, origin };
+}
+
 async function run(tls) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   const api = new URL(process.env.OASIS_STARTUP_API_URL);
@@ -84,67 +146,14 @@ async function run(tls) {
     '/api/avatar/revoke-token': 2 + Number(matrix)
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
-  const server = https.createServer(tls, async (request, response) => {
-    try {
-      const url = new URL(request.url, origin);
-      assert.equal(url.origin, origin);
-      if (url.pathname.startsWith('/api/')) {
-        const clientDisconnect = new AbortController();
-        response.once('close', () => {
-          if (!response.writableFinished) clientDisconnect.abort();
-        });
-        const headers = new Headers();
-        for (const name of forwardedHeaders) {
-          if (typeof request.headers[name] === 'string') headers.set(name, request.headers[name]);
-        }
-        headers.set('x-forwarded-proto', 'https');
-        const method = request.method;
-        if (method === 'POST' && Object.hasOwn(expectedPosts, url.pathname)) {
-          observedPosts[url.pathname]++;
-          assert.ok(observedPosts[url.pathname] <= expectedPosts[url.pathname], 'Unexpected repeat of an owned sandbox write');
-        }
-        // A focused real-model draft has a longer browser deadline than an ordinary WEB4 request.
-        const ceiling = url.pathname === '/api/data/query-cql/ask' ? 185000 : 125000;
-        const signal = AbortSignal.any([AbortSignal.timeout(ceiling), clientDisconnect.signal]);
-        const options = { method, headers, redirect: 'manual', signal };
-        if (method !== 'GET' && method !== 'HEAD') {
-          options.body = Readable.toWeb(request);
-          options.duplex = 'half';
-        }
-        const upstream = await fetch(new URL(url.pathname + url.search, api), options);
-        assert.ok(upstream.status < 300 || upstream.status >= 400, 'Owned API must not redirect');
-        response.statusCode = upstream.status;
-        for (const name of ['content-type', 'x-oasis-operation-id', 'x-oasis-cql-path']) {
-          if (upstream.headers.has(name)) response.setHeader(name, upstream.headers.get(name));
-        }
-        const cookies = upstream.headers.getSetCookie();
-        if (cookies.length) response.setHeader('set-cookie', cookies);
-        if (upstream.body) await pipeline(Readable.fromWeb(upstream.body), response);
-        else response.end();
-        return;
+  const { server, origin: servedOrigin } = await serveSandbox({ tls, api, siteRoot, html,
+    onApiRequest(method, route) {
+      if (method === 'POST' && Object.hasOwn(expectedPosts, route)) {
+        observedPosts[route]++;
+        assert.ok(observedPosts[route] <= expectedPosts[route], 'Unexpected repeat of an owned sandbox write');
       }
-      if (url.pathname === '/web4-sandbox.html') {
-        response.setHeader('content-type', 'text/html; charset=utf-8');
-        response.end(html.replaceAll(developmentOrigin, origin));
-        return;
-      }
-      if (/^\/[a-zA-Z0-9_-]+\.js$/.test(url.pathname)) {
-        const file = await fs.realpath(path.join(siteRoot, url.pathname.slice(1)));
-        assert.equal(path.dirname(file), siteRoot);
-        response.setHeader('content-type', 'application/javascript; charset=utf-8');
-        response.end(await fs.readFile(file));
-        return;
-      }
-      response.writeHead(404).end();
-    } catch {
-      if (!response.headersSent) response.writeHead(502);
-      response.end();
-    }
-  });
-
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  origin = 'https://127.0.0.1:' + server.address().port;
+    } });
+  origin = servedOrigin;
   const title = 'Owned CQL ' + randomUUID();
   let browser;
   try {
@@ -2304,7 +2313,7 @@ async function run(tls) {
   }
 }
 
-async function qualify() {
+async function withCertificate(work) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   const temp = await fs.realpath(process.env.RUNNER_TEMP);
   const directory = await fs.mkdtemp(path.join(temp, 'oasis-sandbox-tls-'));
@@ -2314,10 +2323,770 @@ async function qualify() {
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
       '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
       '-keyout', key, '-out', cert], { stdio: 'ignore' });
-    await run({ key: await fs.readFile(key), cert: await fs.readFile(cert) });
+    await work({ key: await fs.readFile(key), cert: await fs.readFile(cert) });
   } finally {
     await fs.rm(directory, { recursive: true });
   }
 }
 
-require('@playwright/test').test('real WEB4 sandbox', qualify);
+require('@playwright/test').test('real WEB4 sandbox', () => withCertificate(run));
+
+// ---------------------------------------------------------------------------------------------
+// Every user action on every screen. One independent test per screen, each with its own demo
+// session against the same real WEB4 API. Failures inside a screen are collected, so one fault
+// does not hide the rest. A failure is forced only by aborting the one request under test.
+// Nothing here may write to stdout: the CI runner parses it as the journey test's JSON proof.
+
+const busyBar = '#sandbox-wait progress';
+const idle = page => page.locator(busyBar).waitFor({ state: 'hidden', timeout: 130000 });
+const shows = (page, selector, text, timeout = 60000) =>
+  page.locator(selector).filter({ hasText: text }).first().waitFor({ timeout });
+const enabled = (page, id, timeout = 60000) =>
+  page.waitForFunction(key => !document.getElementById(key).disabled, id, { timeout });
+
+async function disabled(page, ids) {
+  const usable = [];
+  for (const id of ids) if (!await page.locator('#' + id).isDisabled()) usable.push(id);
+  assert.deepEqual(usable, [], 'These controls must be disabled');
+}
+
+// Holds the real request, checks the waiting state, aborts it, then checks the failure state.
+async function fails(page, { path: route, control, act, stage, error, text, reenabled = true }) {
+  const button = control ? page.locator(control) : null;
+  await idle(page);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const matches = url => route instanceof RegExp ? route.test(url.pathname) : url.pathname === route;
+  const block = async held => { await gate; await held.abort('failed').catch(() => {}); };
+  const problems = [];
+  await page.route(matches, block);
+  try {
+    try {
+      const sent = page.waitForRequest(request => matches(new URL(request.url())));
+      sent.catch(() => {});
+      if (act) await act(); else await button.click();
+      await sent;
+      if (!await page.locator(busyBar).isVisible()) problems.push('no busy indicator');
+      const message = await page.locator('#sandbox-wait-message').textContent();
+      if (!stage.test(message)) problems.push('stage message was "' + message + '"');
+      if (button && !await button.isDisabled()) problems.push(control + ' stayed enabled while waiting');
+    } finally { release(); }
+    await shows(page, error, text);
+    await idle(page);
+    if (reenabled && button && !await button.isEnabled()) problems.push(control + ' was not re-enabled');
+  } finally { await page.unroute(matches, block); }
+  // Collected, not thrown, so the success path after a failed request is still exercised.
+  if (problems.length) (page.waitingProblems ??= []).push('waiting and failure state: ' + problems.join('; '));
+}
+
+async function openDemo(page) {
+  await page.locator('#demo-btn').click();
+  await page.locator('#signout-btn').waitFor({ state: 'visible', timeout: 130000 });
+  await idle(page);
+}
+
+const tab = (page, name) => page.locator('#tab-' + name).click();
+
+function screen(name, body) {
+  require('@playwright/test').test('sandbox screen: ' + name, () => withCertificate(async tls => {
+    const api = new URL(process.env.OASIS_STARTUP_API_URL);
+    assert.equal(api.hostname, '127.0.0.1');
+    const siteRoot = await fs.realpath(process.env.OASIS_SANDBOX_SITE_ROOT);
+    const runtime = await fs.realpath(process.env.OASIS_PROFILE_BROWSER_RUNTIME);
+    const playwright = require(path.join(runtime, 'node_modules/playwright-core'));
+    const engine = process.env.OASIS_SANDBOX_UI_ENGINE || 'chromium';
+    const size = process.env.OASIS_SANDBOX_UI_SIZE || 'desktop';
+    const profile = size === 'desktop' ? { viewport: { width: 1440, height: 900 } }
+      : playwright.devices[size === 'ipad' ? 'iPad (gen 7)' : 'Pixel 7'];
+    const { viewport, deviceScaleFactor, hasTouch, isMobile } = profile;
+    const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
+    const { server, origin } = await serveSandbox({ tls, api, siteRoot, html });
+    let browser;
+    try {
+      browser = await playwright[engine].launch(process.env.OASIS_SANDBOX_UI_MATRIX === 'true'
+        ? { headless: true } : { channel: 'chrome', headless: true });
+      const context = await browser.newContext({ serviceWorkers: 'block', ignoreHTTPSErrors: true, viewport,
+        deviceScaleFactor, hasTouch, isMobile: engine !== 'firefox' && isMobile });
+      await context.route('**/*', route => new URL(route.request().url()).origin === origin
+        ? route.continue() : route.abort());
+      const page = await context.newPage();
+      page.setDefaultTimeout(30000);
+      const pageErrors = [];
+      page.on('pageerror', error => pageErrors.push(error.message.slice(0, 160)));
+      await page.goto(origin + '/web4-sandbox.html');
+      const failures = [];
+      async function step(label, work) {
+        try { await work(); } catch (error) {
+          failures.push(label + ': ' + String(error.message || error).replace(/\s+/g, ' ').slice(0, 220));
+        } finally {
+          for (const problem of page.waitingProblems?.splice(0) ?? []) failures.push(label + ': ' + problem.slice(0, 220));
+          await page.unrouteAll({ behavior: 'ignoreErrors' });
+        }
+      }
+      try {
+        await body({ page, step, origin });
+      } finally {
+        await step('sign out after the screen', async () => {
+          if (!await page.locator('#signout-btn').isVisible()) return;
+          await page.locator('#signout-btn').click();
+          await page.locator('#signout-btn').waitFor({ state: 'hidden' });
+        });
+      }
+      if (pageErrors.length) failures.push('uncaught page errors: ' + pageErrors.join(' | '));
+      assert.ok(!failures.length, name + ' screen\n' + failures.join('\n'));
+    } finally {
+      try { if (browser) await browser.close(); } finally {
+        server.closeAllConnections();
+        server.close();
+        await once(server, 'close');
+      }
+    }
+  }));
+}
+
+screen('header, tabs and account', async ({ page, step, origin }) => {
+  await step('navigation and footer links', async () => {
+    for (const [selector, href] of [['a.nav-brand', 'index.html'], ['.nav-links a:has-text("WEB4 HOME")', 'index.html'],
+      ['.nav-links a:has-text("HYPERDRIVE")', 'index.html#hyperdrive'],
+      ['.nav-links a:has-text("GITHUB")', 'https://github.com/NextGenSoftwareUK/OASIS'],
+      ['#auth-note a', 'https://oportal.oasisomniverse.one'], ['footer a:has-text("WEB4 home")', 'index.html'],
+      ['footer a:has-text("One World of Data")', 'https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/WEB4_One_World_Of_Data.md']])
+      assert.equal(await page.locator(selector).first().getAttribute('href'), href, selector);
+  });
+  const names = ['hyperdrive', 'cql', 'failover', 'import', 'cosmic', 'ask'];
+  const selected = async name => {
+    await page.locator('#panel-' + name).waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#tab-' + name).getAttribute('aria-selected'), 'true', name);
+    assert.equal(await page.locator('.panel:visible').count(), 1);
+  };
+  await step('tab clicks', async () => {
+    for (const name of [...names].reverse()) { await tab(page, name); await selected(name); }
+  });
+  await step('tab keyboard', async () => {
+    await tab(page, 'hyperdrive');
+    for (const [key, name] of [['ArrowLeft', 'ask'], ['ArrowRight', 'hyperdrive'], ['End', 'ask'], ['Home', 'hyperdrive']]) {
+      await page.keyboard.press(key);
+      await selected(name);
+    }
+  });
+  await step('hash opens its tab', async () => {
+    for (const name of names) {
+      await page.evaluate(id => { location.hash = id; }, 'panel-' + name);
+      await selected(name);
+    }
+    await tab(page, 'hyperdrive');
+  });
+  await step('sign in with empty fields', async () => {
+    for (const [user, field] of [['', 'auth-user'], ['someone', 'auth-pass']]) {
+      await page.locator('#auth-user').fill(user);
+      await page.locator('#auth-btn').click();
+      await shows(page, '#auth-note.err', 'Enter your username and password.');
+      assert.equal(await page.evaluate(() => document.activeElement.id), field);
+    }
+  });
+  const credentials = async () => {
+    await page.locator('#auth-user').fill('unregistered-' + randomUUID());
+    await page.locator('#auth-pass').fill(randomUUID());
+  };
+  await step('sign in transport failure', async () => {
+    await credentials();
+    await fails(page, { path: '/api/avatar/authenticate', control: '#auth-btn', stage: /Signing in/,
+      error: '#auth-note.err', text: 'Sign-in failed' });
+  });
+  await step('Retry after a failed sign in sends the sign in again', async () => {
+    await credentials();
+    await fails(page, { path: '/api/avatar/authenticate', control: '#auth-btn', stage: /Signing in/,
+      error: '#auth-note.err', text: 'Sign-in failed' });
+    const again = page.waitForRequest(request => request.url() === origin + '/api/avatar/authenticate', { timeout: 10000 });
+    again.catch(() => {});
+    await page.locator('#sandbox-retry').click();
+    await again;
+    await idle(page);
+  });
+  await step('demo session failure and Retry', async () => {
+    await fails(page, { path: '/api/sandbox/session', control: '#demo-btn', stage: /Creating a demo avatar/,
+      error: '#auth-note.err', text: 'Could not start a demo session' });
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#sandbox-retry').click();
+    await page.locator('#signout-btn').waitFor({ state: 'visible', timeout: 130000 });
+    await shows(page, '#auth-note.ok', /Signed in as .+ \(demo avatar\)\./);
+  });
+  await step('sign out failure is reported', async () => {
+    if (!await page.locator('#signout-btn').isVisible()) await openDemo(page);
+    await fails(page, { path: '/api/avatar/revoke-token', control: '#signout-btn', stage: /Signing out/,
+      error: '#auth-note.err', text: 'WEB4 could not confirm revocation', reenabled: false });
+    assert.ok(!await page.locator('#signout-btn').isVisible(), 'The page is signed out locally');
+    await disabled(page, ['refresh-btn', 'cql-run', 'fo-save', 'orm-run-0', 'im-seed']);
+  });
+  await step('changing environment signs out and says why', async () => {
+    await openDemo(page);
+    await page.locator('#env').selectOption({ label: 'Production API (view only)' });
+    await page.locator('#signout-btn').waitFor({ state: 'hidden' });
+    await idle(page);
+    assert.equal(await page.locator('#auth-note').textContent(), 'Environment changed: sign in again.');
+  });
+  await step('a demo session returns to the sandbox environment', async () => {
+    await page.locator('#env').selectOption({ label: 'Production API (view only)' });
+    await openDemo(page);
+    assert.equal(await page.locator('#env').inputValue(), origin);
+  });
+});
+
+screen('HyperDrive Live', async ({ page, step }) => {
+  await step('signed out', async () => {
+    await disabled(page, ['refresh-btn']);
+    await shows(page, '#hd-note', 'Sign in to load live HyperDrive state.');
+  });
+  await openDemo(page);
+  await step('refresh failure', async () => {
+    await enabled(page, 'refresh-btn');
+    await fails(page, { path: /^\/api\/hyperdrive\//, control: '#refresh-btn', stage: /Loading HyperDrive status/,
+      error: '#hd-note.err', text: 'Could not load status' });
+    await shows(page, '#hd-metrics p.err', 'Could not load metrics');
+    await shows(page, '#best-note', 'Best provider unavailable');
+  });
+  await step('Retry and refresh load the real state', async () => {
+    await page.locator('#sandbox-retry').click();
+    await shows(page, '#hd-note.ok', 'Live · updated');
+    await idle(page);
+    await page.locator('#refresh-btn').click();
+    await shows(page, '#hd-note.ok', 'Live · updated');
+    assert.equal(await page.locator('#hd-stats .stat').count(), 8);
+    assert.equal(await page.locator('#hd-lists .list-title').count(), 4);
+  });
+  await step('decision details open', async () => {
+    assert.equal(await page.locator('#hd-diag > details, #hd-diag > p').count(), 3);
+    for (const summary of await page.locator('#hd-diag summary').all()) {
+      await summary.click();
+      assert.ok(await summary.evaluate(node => node.parentElement.open));
+    }
+  });
+  await step('auto refresh on and off', async () => {
+    const status = request => new URL(request.url()).pathname === '/api/hyperdrive/status';
+    const next = page.waitForRequest(status, { timeout: 15000 });
+    next.catch(() => {});
+    await page.locator('#auto').check();
+    await next;
+    await idle(page);
+    await page.locator('#auto').uncheck();
+    let requested = false;
+    const count = request => { requested ||= status(request); };
+    page.on('request', count);
+    await delay(11000);
+    page.off('request', count);
+    assert.equal(requested, false, 'Unchecked auto refresh must stop requesting');
+  });
+});
+
+screen('CQL Playground', async ({ page, step }) => {
+  await tab(page, 'cql');
+  const gated = ['cql-run', 'cql-compile', 'cql-run-text', 'cql-load-text-example', 'cql-refresh', 'cql-preset',
+    'cql-provider', 'cql-reset', 'cql-cancel'];
+  const openEditors = () => page.evaluate(() => {
+    for (const node of document.querySelectorAll('#panel-cql details')) node.open = true;
+  });
+  await openEditors();
+  await step('signed out controls', async () => {
+    await disabled(page, gated);
+    await shows(page, '#cql-note', 'Start a demo session or sign in above');
+  });
+  await step('signed out virtual query says to sign in', async () => {
+    await page.locator('#cql-virtual-example').click();
+    await shows(page, '#cql-note.err', /sign in/i, 10000);
+  });
+  await step('signed out saved mappings says to sign in', async () => {
+    await idle(page);
+    await page.locator('#cql-list-mappings').click();
+    await shows(page, '#cql-mapping-note', 'Sign in to list your mappings.');
+  });
+  await step('every in-page link has a target', async () => {
+    const broken = await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')]
+      .map(link => link.getAttribute('href')).filter(href => !document.getElementById(href.slice(1))));
+    assert.deepEqual(broken, []);
+  });
+  await step('walkthrough jump links and catalogue links', async () => {
+    for (const id of ['cql-eosio-catalogue', 'cql-solid-catalogue', 'cql-ton-catalogue', 'cql-hedera-catalogue']) {
+      await page.locator('#panel-cql p.note a[href="#' + id + '"]').first().click();
+      await page.locator('#' + id).waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#tab-cql').getAttribute('aria-selected'), 'true');
+    }
+    await page.locator('#panel-cql a[href="#panel-cql"]:visible').first().click();
+    assert.equal(await page.locator('#tab-cql').getAttribute('aria-selected'), 'true');
+    const invalid = await page.evaluate(() => [...document.querySelectorAll('#panel-cql a[target="_blank"]')]
+      .map(link => link.getAttribute('href')).filter(href => !/^(https:\/\/|http:\/\/127\.0\.0\.1:)/.test(href || '')));
+    assert.deepEqual(invalid, []);
+  });
+  await step('local Oracle preset picker', async () => {
+    await openEditors();
+    for (const value of await page.locator('#cql-oracle-preset option').evaluateAll(all => all.map(o => o.value))) {
+      await page.locator('#cql-oracle-preset').selectOption(value);
+      assert.equal(await page.locator('#cql-oracle-open').getAttribute('href'), 'http://127.0.0.1:5090/?preset=' + value);
+      await shows(page, '#cql-oracle-note', 'expected physical copies');
+    }
+  });
+  await openDemo(page);
+  const choose = async (provider = 'MongoDBOASIS', preset = 'browse') => {
+    await enabled(page, 'cql-run', 130000);
+    await page.locator('#cql-provider').selectOption(provider);
+    await page.locator('#cql-preset').selectOption(preset);
+  };
+  await step('refresh providers failure and Retry', async () => {
+    await enabled(page, 'cql-refresh', 130000);
+    await fails(page, { path: '/api/data/query-cql/providers', control: '#cql-refresh',
+      stage: /Checking which WEB4 providers/, error: '#cql-note.err', text: /./ });
+    await page.locator('#sandbox-retry').click();
+    await enabled(page, 'cql-run', 130000);
+    await shows(page, '#cql-sources', 'available hosted sources');
+  });
+  await step('provider, example and reset', async () => {
+    await choose();
+    for (const provider of ['SQLLiteDBOASIS', 'Neo4jOASIS', 'MongoDBOASIS']) {
+      await page.locator('#cql-provider').selectOption(provider);
+      assert.ok((await page.locator('#cql-request').inputValue()).includes(provider));
+    }
+    for (const preset of ['name', 'description', 'metadata', 'either', 'count', 'federation', 'browse']) {
+      await page.locator('#cql-preset').selectOption(preset);
+      assert.match(await page.locator('#cql-endpoint').textContent(), /^POST \/api\/data\/query-cql/);
+      JSON.parse(await page.locator('#cql-request').inputValue());
+    }
+    const original = await page.locator('#cql-request').inputValue();
+    await page.locator('#cql-request').fill('{}');
+    await page.locator('#cql-reset').click();
+    assert.equal(await page.locator('#cql-request').inputValue(), original);
+  });
+  await step('run failure, then Retry returns rows', async () => {
+    await choose();
+    await fails(page, { path: '/api/data/query-cql', control: '#cql-run', stage: /Executing the CQL query/,
+      error: '#cql-note.err', text: /./ });
+    await page.locator('#sandbox-retry').click();
+    await shows(page, '#cql-note', 'returned rows');
+    assert.equal(await page.locator('#cql-results table').count(), 1);
+    await shows(page, '#cql-operation', 'Idempotency-Key:');
+  });
+  await step('cancel a running query', async () => {
+    await choose();
+    await idle(page);
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const matches = url => url.pathname === '/api/data/query-cql';
+    await page.route(matches, async held => { await gate; await held.abort('failed').catch(() => {}); });
+    try {
+      await page.locator('#cql-run').click();
+      await page.locator(busyBar).waitFor({ state: 'visible' });
+      await disabled(page, ['cql-run']);
+      await page.locator('#cql-cancel').click();
+      await shows(page, '#cql-note.err', 'Request cancelled. Server work may already have executed.');
+      await idle(page);
+      await enabled(page, 'cql-run');
+      await disabled(page, ['cql-cancel']);
+    } finally { release(); }
+  });
+  await step('invalid request JSON', async () => {
+    await choose();
+    await page.locator('#cql-request').fill('{');
+    await page.locator('#cql-run').click();
+    await shows(page, '#cql-note.err', /JSON|property/i);
+    await page.locator('#cql-reset').click();
+  });
+  const sql = 'SELECT Id, Name FROM MongoDBOASIS ORDER BY Name LIMIT 5';
+  const write = async (text = sql, parameters = '{}') => {
+    await choose();
+    await openEditors();
+    await page.locator('#cql-text').fill(text);
+    await page.locator('#cql-text-parameters').fill(parameters);
+  };
+  for (const [id, success] of [['cql-compile', 'Review the compiled request'], ['cql-run-text', 'returned rows']]) {
+    await step(id + ' failure and success', async () => {
+      await write();
+      await fails(page, { path: '/api/data/query-cql/sql', control: '#' + id, stage: /Compiling the SQL query/,
+        error: '#cql-note.err', text: /./ });
+      await page.locator('#' + id).click();
+      await shows(page, '#cql-note', success);
+    });
+  }
+  await step('parameters must be an object', async () => {
+    await write(sql, '[]');
+    await page.locator('#cql-compile').click();
+    await shows(page, '#cql-note.err', 'Query parameters must be a JSON object.');
+  });
+  await step('every Load example button fills the editor', async () => {
+    await openEditors();
+    for (const button of await page.locator('[id^="cql-load-"][id$="-example"]').all()) {
+      const id = await button.getAttribute('id');
+      if (id === 'cql-load-text-example') continue;
+      await page.locator('#cql-text').fill('');
+      await button.click();
+      assert.notEqual(await page.locator('#cql-text').inputValue(), '', id);
+    }
+  });
+  await step('load the public SQL example', async () => {
+    await choose();
+    await page.locator('#cql-text').fill('');
+    await page.locator('#cql-load-text-example').click();
+    await shows(page, '#cql-note', /Review the SQL-like example|has no SQL-like public example on this host/);
+  });
+  for (const id of ['cql-virtual-example', 'cql-sqlite-virtual-example', 'cql-neo-virtual-example']) {
+    await step(id + ' failure and success', async () => {
+      await choose();
+      await openEditors();
+      await fails(page, { path: '/api/data/query-cql/sql', control: '#' + id, stage: /Compiling the virtual query/,
+        error: '#cql-note.err', text: /./ });
+      await page.locator('#cql-text').fill('');
+      await page.locator('#' + id).click();
+      await page.waitForFunction(() => document.querySelector('#cql-text').value.startsWith('SELECT Id'));
+    });
+  }
+  await step('saved mappings failure and success', async () => {
+    await idle(page);
+    await openEditors();
+    await fails(page, { path: '/api/data/query-cql/projection', control: '#cql-list-mappings', stage: /Loading mappings/,
+      error: '#cql-mapping-note.err', text: /./ });
+    await page.locator('#cql-list-mappings').click();
+    await shows(page, '#cql-mapping-note.ok', /No mappings found|Choose a mapping|first 100/);
+  });
+  await step('prepare my sample records', async () => {
+    await choose();
+    await fails(page, { path: '/api/data/query-cql/demo-identities', control: '#cql-prepare', stage: /Sav|Prepar/,
+      error: '#cql-note.err', text: /./ });
+    await page.locator('#cql-prepare').click();
+    await shows(page, '#cql-note', /saved · \d+ already prepared/, 130000);
+  });
+});
+
+screen('Failover & Replication', async ({ page, step }) => {
+  await tab(page, 'failover');
+  await step('signed out', () => disabled(page, ['fo-save', 'fo-private-load', 'fo-offline', 'fo-online', 'fo-load',
+    'fo-balance', 'fo-query-copy', 'fo-ask-copy']));
+  await openDemo(page);
+  await shows(page, '#fo-faults', 'All providers online').catch(() => {});
+  await step('provider status read failure', async () => {
+    await tab(page, 'hyperdrive');
+    await fails(page, { path: '/api/sandbox/faults', act: () => tab(page, 'failover'), stage: /Loading provider status/,
+      error: '#fo-fault-note.err', text: 'Could not read provider faults' });
+    await tab(page, 'hyperdrive');
+    await tab(page, 'failover');
+    await shows(page, '#fo-faults', 'All providers online');
+  });
+  const present = async () => {
+    await shows(page, '#fo-save-note.ok', 'is present on every demo store.', 130000);
+    await idle(page);
+  };
+  let saved;
+  await step('save and replicate: failure then success', async () => {
+    await page.locator('#fo-name').fill('Screen check holon');
+    await fails(page, { path: '/api/data/save-holon', control: '#fo-save', stage: /Saving the holon/,
+      error: '#fo-save-note.err', text: /./ });
+    await page.locator('#fo-save').click();
+    await present();
+    saved = (await page.locator('#fo-save-note').textContent()).match(/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i)[0];
+    assert.equal(await page.locator('#fo-copies').getByText('STORED', { exact: true }).count(),
+      await page.locator('#fo-provider option').count());
+  });
+  await step('check my private copies: bad ID, failure, success', async () => {
+    await page.locator('#panel-failover details summary').first().click();
+    await page.locator('#fo-private-id').fill('not-an-id');
+    await page.locator('#fo-private-load').click();
+    await shows(page, '#fo-save-note.err', 'Enter the ID of a private holon you own.');
+    assert.ok(saved, 'Needs the holon saved above');
+    await page.locator('#fo-private-id').fill(saved);
+    await fails(page, { path: '/api/data/load-holon', control: '#fo-private-load', stage: /Checking the private holon/,
+      error: '#fo-save-note.err', text: 'is missing from one or more demo stores.' });
+    await page.locator('#fo-private-load').click();
+    await present();
+  });
+  const provider = await page.locator('#fo-provider').inputValue();
+  await step('take offline: failure then success', async () => {
+    await page.locator('#fo-provider').selectOption(provider);
+    await fails(page, { path: /^\/api\/sandbox\/providers\//, control: '#fo-offline', stage: /Taking .+ offline/,
+      error: '#fo-fault-note.err', text: /./ });
+    await page.locator('#fo-offline').click();
+    await shows(page, '#fo-faults', provider + ' OFFLINE until');
+    await idle(page);
+  });
+  await step('load: failure then failover', async () => {
+    await enabled(page, 'fo-load');
+    await fails(page, { path: '/api/data/load-holon', control: '#fo-load', stage: /Loading the holon/,
+      error: '#fo-load-note.err', text: /./ });
+    await page.locator('#fo-load').click();
+    await shows(page, '#fo-trace', 'Failover happened: ' + provider);
+    await shows(page, '#fo-load-note.ok', 'Loaded "Screen check holon"');
+    await idle(page);
+  });
+  await step('bring back: failure then success', async () => {
+    await fails(page, { path: /^\/api\/sandbox\/providers\//, control: '#fo-online', stage: /Bringing .+ online/,
+      error: '#fo-fault-note.err', text: /./ });
+    await page.locator('#fo-online').click();
+    await shows(page, '#fo-faults', 'All providers online');
+    await idle(page);
+  });
+  await step('balanced reads: failure then success', async () => {
+    await enabled(page, 'fo-balance');
+    await fails(page, { path: '/api/data/load-holon', control: '#fo-balance', stage: /round-robin/,
+      error: '#fo-balance-note.err', text: 'Could not verify balanced reads' });
+    await page.locator('#fo-balance').click();
+    await shows(page, '#fo-balance-note.ok', /(\d+) of \1 sandbox providers served these reads\./);
+    await idle(page);
+  });
+  await step('open SQL and typed CQL', async () => {
+    await enabled(page, 'fo-query-copy');
+    await fails(page, { path: '/api/data/query-cql/sql', control: '#fo-query-copy', stage: /exact routed-copy lookup/,
+      error: '#sandbox-wait-message', text: /fetch|network|load failed|NetworkError/i });
+    await page.locator('#fo-query-copy').click();
+    await page.locator('#panel-cql').waitFor({ state: 'visible' });
+    assert.ok((await page.locator('#cql-text').inputValue()).includes(saved));
+  });
+  await step('ask for this copy', async () => {
+    await tab(page, 'failover');
+    await page.locator('#fo-ask-copy').click();
+    await page.locator('#panel-ask').waitFor({ state: 'visible' });
+    assert.ok((await page.locator('#ask-question').inputValue()).includes(saved));
+    await shows(page, '#ask-status', 'Review the exact lookup');
+  });
+});
+
+screen('Import Your Data', async ({ page, step }) => {
+  await tab(page, 'import');
+  await step('signed out', () => disabled(page, ['im-seed', 'im-source', 'im-sources', 'im-preview', 'im-save-mapping',
+    'im-import', 'im-verify', 'im-save-virtual', 'im-save-conn', 'im-delete-conn']));
+  await openDemo(page);
+  const mongo = '/api/native-data/MongoDBOASIS';
+  const source = async name => {
+    await page.locator('#im-source option[value="' + name + '"]').waitFor({ state: 'attached' });
+    await page.locator('#im-source').selectOption(name);
+  };
+  await step('create demo shop: failure then success', async () => {
+    await enabled(page, 'im-seed');
+    await fails(page, { path: '/api/sandbox/native-demo', control: '#im-seed', stage: /Writing the demo shop/,
+      error: '#im-seed-note.err', text: /./ });
+    await page.locator('#im-seed').click();
+    await shows(page, '#im-preview-note.ok', 'sources found in your demo shop.', 130000);
+    await idle(page);
+  });
+  await step('list sources: failure then success', async () => {
+    await enabled(page, 'im-sources');
+    await fails(page, { path: mongo + '/sources', control: '#im-sources', stage: /Listing sources/,
+      error: '#im-preview-note.err', text: /./ });
+    await page.locator('#im-sources').click();
+    await shows(page, '#im-preview-note.ok', 'sources found in your demo shop.');
+    await idle(page);
+  });
+  await step('choosing a database lists its sources', async () => {
+    for (const provider of ['SQLLiteDBOASIS', 'Neo4jOASIS', 'MongoDBOASIS']) {
+      const listed = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/native-data/' + provider + '/sources');
+      await page.locator('#im-provider').selectOption(provider);
+      assert.ok((await listed).ok(), provider);
+      await shows(page, '#im-preview-note.ok', 'sources found');
+      await idle(page);
+    }
+  });
+  await step('preview: failure then success, with mapping overrides', async () => {
+    await source('products');
+    await fails(page, { path: mongo + '/sources/products/preview', control: '#im-preview', stage: /Reading native records/,
+      error: '#im-preview-note.err', text: /./ });
+    await page.locator('#im-namefield').fill('title');
+    await page.locator('#im-exclude').fill('tags');
+    const sent = page.waitForRequest(request => new URL(request.url()).pathname === mongo + '/sources/products/preview');
+    await page.locator('#im-preview').click();
+    assert.deepEqual((await sent).postDataJSON().mapping, { sourceName: 'products', nameField: 'title', excludedFields: ['tags'] });
+    await shows(page, '#im-previews', 'OASIS HOLON');
+    await idle(page);
+    await source('customers');
+    assert.equal(await page.locator('#im-previews pre').count(), 0, 'Changing source clears the preview');
+  });
+  await step('save mapping: failure then success', async () => {
+    await source('products');
+    await fails(page, { path: mongo + '/sources/products/mapping', control: '#im-save-mapping', stage: /Saving mapping/,
+      error: '#im-preview-note.err', text: /./ });
+    await page.locator('#im-save-mapping').click();
+    await shows(page, '#im-preview-note.ok', 'Mapping saved for products.');
+    await idle(page);
+  });
+  await step('full import: failure then success', async () => {
+    await source('products');
+    await fails(page, { path: mongo + '/sources/products/import', control: '#im-import', stage: /Importing and replicating/,
+      error: '#im-import-note.err', text: /./ });
+    await page.locator('#im-import').click();
+    await page.locator('#im-report tbody tr').waitFor({ timeout: 130000 });
+    await idle(page);
+  });
+  await step('check the holon on every provider: failure then success', async () => {
+    await enabled(page, 'im-verify');
+    await fails(page, { path: '/api/data/load-holon', control: '#im-verify', stage: /Reading the holon from each provider/,
+      error: '#im-import-note.err', text: /./ });
+    await page.locator('#im-verify').click();
+    await shows(page, '#im-import-note.ok', 'read from each provider separately', 130000);
+    assert.equal(await page.locator('#im-copies').getByText('MISSING', { exact: true }).count(), 0);
+    await idle(page);
+  });
+  await step('virtual mapping: bad bindings, failure, success', async () => {
+    await source('customers');
+    await page.locator('#im-virtual-panel summary').click();
+    await page.locator('#im-virtual-fields').fill('broken');
+    await page.locator('#im-save-virtual').click();
+    await shows(page, '#im-virtual-note.err', 'Enter unique bindings');
+    await idle(page);
+    await page.locator('#im-virtual-fields').fill('name=name,tier=tier');
+    await fails(page, { path: mongo + '/virtual-mappings/prepare', control: '#im-save-virtual', stage: /Creating mapping/,
+      error: '#im-virtual-note.err', text: /./ });
+    await page.locator('#im-save-virtual').click();
+    await shows(page, '#im-virtual-note.ok', /Mapping .+ saved\./);
+    await idle(page);
+  });
+  const connections = mongo + '/connections';
+  await step('own database: saved connection list failure and success', async () => {
+    await fails(page, { path: connections, act: () => page.getByLabel('Import my own database').check(),
+      stage: /Loading your saved connections/, error: '#im-saved-note.err', text: /./ });
+    await page.getByLabel('Try the demo shop').check();
+    await page.getByLabel('Import my own database').check();
+    await shows(page, '#im-saved-note.ok', 'Saved connections loaded.');
+    await idle(page);
+  });
+  await step('own database: required fields and name', async () => {
+    await page.locator('#im-sources').click();
+    await shows(page, '#im-preview-note.err', 'Enter connection uri.');
+    await idle(page);
+    await page.locator('#im-c-uri').fill('mongodb://track9-fixture.invalid:27017');
+    await page.locator('#im-c-database').fill(process.env.OASIS_SANDBOX_LOGIN_DB || 'screen_check');
+    await page.locator('#im-save-conn').click();
+    await shows(page, '#im-saved-note.err', 'Name the connection first.');
+    await idle(page);
+  });
+  await step('own database: unreachable server is reported', async () => {
+    await page.locator('#im-sources').click();
+    await page.locator('#im-preview-note.err').waitFor({ timeout: 130000 });
+    await idle(page);
+    await enabled(page, 'im-sources');
+  });
+  const name = 'matrix-owned-connection';
+  await step('save connection: failure then success', async () => {
+    await page.locator('#im-save-name').fill(name);
+    await fails(page, { path: connections + '/' + name, control: '#im-save-conn', stage: /Saving/,
+      error: '#im-saved-note.err', text: /./ });
+    await page.locator('#im-save-conn').click();
+    await shows(page, '#im-saved-note.ok', "Saved '" + name + "', encrypted.");
+    assert.equal(await page.locator('#im-saved').inputValue(), name);
+    await idle(page);
+  });
+  await step('pick and delete a saved connection: failure then success', async () => {
+    await page.locator('#im-saved').selectOption('');
+    await disabled(page, ['im-delete-conn']);
+    assert.ok(await page.locator('#im-c-uri').isVisible());
+    await page.locator('#im-saved').selectOption(name);
+    assert.ok(!await page.locator('#im-c-uri').isVisible(), 'A saved connection hides the typed fields');
+    await fails(page, { path: connections + '/' + name, control: '#im-delete-conn', stage: /Deleting/,
+      error: '#im-saved-note.err', text: /./ });
+    await page.locator('#im-delete-conn').click();
+    await shows(page, '#im-saved-note.ok', "Deleted '" + name + "'.");
+    await idle(page);
+  });
+  await step('every database type shows how to connect', async () => {
+    // Only the form is under test: stop each choice from also listing saved connections (rate limit).
+    await page.route(url => url.pathname.endsWith('/connections'), held => held.abort('failed'));
+    const types = await page.locator('#im-provider option').evaluateAll(all => all.map(option => option.value));
+    for (const type of types) {
+      await page.locator('#im-provider').selectOption(type);
+      await idle(page);
+      assert.notEqual(await page.locator('#im-own-help').textContent(), '', type);
+      assert.ok(await page.locator('#im-c-file').isVisible() || await page.locator('#im-own-fields input').count() > 0, type);
+    }
+  });
+  await step('database file larger than 8 MB is refused', async () => {
+    await page.locator('#im-provider').selectOption('SQLLiteDBOASIS');
+    await idle(page);
+    await page.locator('#im-c-file').setInputFiles({ name: 'large.db', mimeType: 'application/octet-stream',
+      buffer: Buffer.alloc(8 * 1024 * 1024 + 1) });
+    await shows(page, '#im-own-note.err', 'That file is over the 8 MB limit.');
+    await disabled(page, ['im-sources']);
+  });
+});
+
+screen('COSMIC ORM', async ({ page, step }) => {
+  await tab(page, 'cosmic');
+  await step('signed out', async () => {
+    await disabled(page, ['orm-run-0', 'orm-run-1', 'orm-run-2', 'orm-run-3']);
+    await shows(page, '#orm-steps p.note', 'Start a demo session to run these.');
+  });
+  await openDemo(page);
+  await step('later steps wait for a saved parent', () => disabled(page, ['orm-run-1', 'orm-run-2', 'orm-run-3']));
+  const routes = ['save-holon', 'load-holon', 'load-holons-for-parent', 'load-holon-by-metadata'];
+  const stages = [/Saving the bookshelf/, /Loading the bookshelf/, /Loading books by parent ID/, /by metadata/];
+  for (const [index, route] of routes.entries()) {
+    await step('step ' + (index + 1) + ' failure and success', async () => {
+      const control = '#orm-run-' + index;
+      await enabled(page, 'orm-run-' + index);
+      await fails(page, { path: '/api/data/' + route, control, stage: stages[index],
+        error: '#orm-out-' + index + ' p.err', text: /./ });
+      await page.locator(control).click();
+      await page.locator('#orm-out-' + index + ' p.ok').waitFor({ timeout: 130000 });
+      await idle(page);
+    });
+  }
+});
+
+screen('Ask Your Data', async ({ page, step }) => {
+  await tab(page, 'ask');
+  await step('signed out: preview disabled and empty question', async () => {
+    await disabled(page, ['ask-preview']);
+    await page.locator('#ask-generate').click();
+    await shows(page, '#ask-status', 'enter a question of up to 1,000 characters');
+  });
+  await step('signed out draft says to sign in', async () => {
+    await idle(page);
+    await page.locator('#ask-question').fill('Show five records');
+    await page.locator('#ask-generate').click();
+    await shows(page, '#ask-status', /sign in/i);
+  });
+  await step('signed out public example says to sign in', async () => {
+    await idle(page);
+    await page.locator('#ask-use-example').click();
+    await shows(page, '#ask-status', /sign in/i, 10000);
+  });
+  await openDemo(page);
+  await step('public example', async () => {
+    await page.locator('#ask-use-example').click();
+    await shows(page, '#ask-status', /Review the question|No public query example is ready/);
+  });
+  await step('record lookup needs two providers', async () => {
+    await page.locator('#panel-ask details summary').click();
+    await page.waitForFunction(() => document.querySelector('#ask-point-lookup-providers').options.length >= 2);
+    await page.locator('#ask-point-lookup-providers').selectOption('MongoDBOASIS');
+    await page.locator('#ask-question').fill('Find the record with ID ' + randomUUID());
+    await page.locator('#ask-generate').click();
+    await shows(page, '#ask-status', 'Select two to eight providers');
+    await idle(page);
+    await page.locator('#ask-point-lookup-providers').selectOption([]);
+  });
+  const question = 'Show five records from MongoDBOASIS ordered by name';
+  await step('draft failure', async () => {
+    await page.locator('#ask-question').fill(question);
+    await fails(page, { path: '/api/data/query-cql/ask', control: '#ask-generate', stage: /Drafting a CQL query/,
+      error: '#ask-status', text: 'Could not reach WEB4 to draft your query. Try again.' });
+    await disabled(page, ['ask-preview']);
+  });
+  // A real draft needs the owned WEB6 model. Without it the real server must answer with a clear refusal.
+  if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
+    await step('draft, then open in the Playground with its failure state', async () => {
+      await page.locator('#ask-question').fill(question);
+      await page.locator('#ask-generate').click();
+      await shows(page, '#ask-status', 'Review the draft', 190000);
+      await enabled(page, 'ask-preview');
+      await fails(page, { path: '/api/data/query-cql/sql', control: '#ask-preview', stage: /Compiling the draft/,
+        error: '#ask-status', text: /./ });
+      await page.locator('#ask-preview').click();
+      await page.locator('#panel-cql').waitFor({ state: 'visible' });
+      assert.notEqual(await page.locator('#cql-text').inputValue(), '');
+    });
+  } else {
+    await step('draft on a host without a model is refused clearly', async () => {
+      await page.locator('#ask-question').fill(question);
+      const replied = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/query-cql/ask',
+        { timeout: 130000 });
+      await page.locator('#ask-generate').click();
+      const reply = await replied;
+      await idle(page);
+      const status = await page.locator('#ask-status').textContent();
+      assert.ok(status && !status.startsWith('Drafting'), 'A clear outcome is shown, HTTP ' + reply.status());
+      await enabled(page, 'ask-generate');
+    });
+  }
+});
