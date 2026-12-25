@@ -2418,6 +2418,10 @@ function screen(name, body) {
       async function step(label, work) {
         try { await work(); } catch (error) {
           failures.push(label + ': ' + String(error.message || error).replace(/\s+/g, ' ').slice(0, 220));
+          const shown = await page.evaluate(() => [...document.querySelectorAll('.err, #sandbox-wait-message, [id$="-note"], #ask-status')]
+            .filter(node => node.offsetParent && node.textContent.trim())
+            .map(node => (node.id || node.className) + '=' + node.textContent.replace(/\s+/g, ' ').trim().slice(0, 160))).catch(() => []);
+          if (shown.length) failures.push(label + ': page showed ' + shown.slice(0, 8).join(' | '));
         } finally {
           for (const problem of page.waitingProblems?.splice(0) ?? []) failures.push(label + ': ' + problem.slice(0, 220));
           await page.unrouteAll({ behavior: 'ignoreErrors' });

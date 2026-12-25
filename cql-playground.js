@@ -627,7 +627,9 @@
 
     $('cql-load-parameter-example').addEventListener('click', () => {
       clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note'));
-      $('cql-text').value = 'SELECT Id, Name FROM MongoDBOASIS WHERE Name = @name AND Version >= @minimum ORDER BY Name LIMIT 10';
+      const chosen = $('cql-provider').value;
+      const from = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'].includes(chosen) ? chosen : 'MongoDBOASIS';
+      $('cql-text').value = 'SELECT Id, Name FROM ' + from + ' WHERE Name = @name AND Version >= @minimum ORDER BY Name LIMIT 10';
       $('cql-text-parameters').value = JSON.stringify({ name: 'Coffee', minimum: 2 }, null, 2);
       $('cql-text-parameters').focus();
       note('Review the query and its parameters, then preview the request.');
