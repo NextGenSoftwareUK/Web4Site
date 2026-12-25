@@ -194,7 +194,7 @@ async function run(tls) {
         assert.ok(reply.status() < 500, 'WEB4 must reject invalid credentials without an internal error');
         const invalid = await reply.json();
         assert.ok(!reply.ok() || invalid?.result?.isError === true || invalid?.isError === true,
-          'The unregistered test username must be rejected by WEB4');
+          'The unregistered test username must be rejected by WEB4: ' + reply.status() + ' ' + JSON.stringify(invalid).slice(0, 900));
         await page.locator('#auth-note.err').filter({ hasText: 'Sign-in failed' }).waitFor();
         await page.locator('#sandbox-retry').waitFor({ state: 'visible' });
         assert.equal(await password.inputValue(), '');
