@@ -2493,14 +2493,13 @@ screen('header, tabs and account', async ({ page, step, origin }) => {
     await fails(page, { path: '/api/avatar/authenticate', control: '#auth-btn', stage: /Signing in/,
       error: '#auth-note.err', text: 'Sign-in failed' });
   });
-  await step('Retry after a failed sign in sends the sign in again', async () => {
+  await step('Retry after a failed sign in asks for the password again', async () => {
     await credentials();
     await fails(page, { path: '/api/avatar/authenticate', control: '#auth-btn', stage: /Signing in/,
       error: '#auth-note.err', text: 'Sign-in failed' });
-    const again = page.waitForRequest(request => request.url() === origin + '/api/avatar/authenticate', { timeout: 10000 });
-    again.catch(() => {});
+    // The password is never kept, so Retry cannot resend it.
     await page.locator('#sandbox-retry').click();
-    await again;
+    await shows(page, '#auth-note.err', 'Enter your username and password.');
     await idle(page);
   });
   await step('demo session failure and Retry', async () => {

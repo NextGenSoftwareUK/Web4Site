@@ -89,6 +89,7 @@
     });
     $('ask-use-example').addEventListener('click', () => {
       try {
+        if (isSandbox() && !getIdentity()) throw new Error('Sign in first to use a public example.');
         const example = isSandbox() && playground.publicQuestionExample(exampleProvider.value);
         if (!example) throw new Error('No public query example is ready on this WEB4 host.');
         const { provider, request } = example;

@@ -532,7 +532,10 @@
       preparing = true; controls();
       $('cql-operation').textContent = '';
       const samples = preparation.kind === 'samples';
-      note(samples ? 'Saving your private sample records (Espresso and Green Tea)…' : 'Preparing private Mongo snapshots from the configured example…');
+      const stage = samples ? 'Saving your private sample records (Espresso and Green Tea)…' : 'Preparing private Mongo snapshots from the configured example…';
+      note(stage);
+      const done = wait?.start(stage);
+      let failure;
       try {
         await ensureAccessToken();
         if (!isCurrent()) return;
@@ -549,8 +552,8 @@
             (samples ? 'Run the query to see your sample records.' : 'Run the federation query to inspect both providers.'));
           $('cql-operation').textContent = result.keys.length ? 'Acknowledged save request keys: ' + result.keys.join(', ') : 'Existing records were left unchanged.';
         }
-      } catch (error) { if (isCurrent()) note(error.message, true); }
-      finally { preparing = false; controls(); }
+      } catch (error) { failure = error; if (isCurrent()) note(error.message, true); }
+      finally { done?.(failure); preparing = false; controls(); }
     }
 
     $('cql-prepare').addEventListener('click', prepareRecords);
@@ -673,7 +676,8 @@
     }
 
     async function loadText(text, parameters = {}, isCurrent = () => true) {
-      if (compiling || controller || preparing || discovery || !getToken())
+      if (!getToken()) throw new Error('Sign in first to compile and run a query.');
+      if (compiling || controller || preparing || discovery)
         throw new Error('Wait for the current WEB4 query action to finish before compiling.');
       const editor = $('cql-text'), parameterInput = $('cql-text-parameters'), mapping = $('cql-virtual-mapping');
       const initial = [editor.value, parameterInput.value, mapping.value];

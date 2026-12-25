@@ -39,7 +39,7 @@ input,select{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--
 input:focus,select:focus{outline:none;border-color:var(--cyan)}
 button{font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:.1em;color:#fff;background:linear-gradient(135deg,rgba(0,229,255,.25),rgba(0,229,255,.1));border:1px solid rgba(0,229,255,.5);border-radius:999px;padding:var(--space-8) var(--space-16);cursor:pointer}
 button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 18px rgba(0,229,255,.25)}
-button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled,button[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 button.ghost{background:transparent;border-color:rgba(255,255,255,.15);color:#a8bfd8}
 .note{font-size:14px;color:var(--text-dim);margin-top:var(--space-8)}
 .note.err{color:var(--rose)}
@@ -211,6 +211,8 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
       if (button) {
         busyButtons.add(button);
         button.setAttribute('aria-busy', 'true');
+        // Marked unavailable without touching `disabled`, which each action manages for itself.
+        button.setAttribute('aria-disabled', 'true');
       }
       const done = start(label, again);
       try {
@@ -222,6 +224,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
         if (button) {
           busyButtons.delete(button);
           button.removeAttribute('aria-busy');
+          button.removeAttribute('aria-disabled');
         }
       }
     }
@@ -3349,7 +3352,8 @@ $('signout-btn').addEventListener('click', signOut);
 $('auth-pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('auth-btn').click(); });
 $('env').addEventListener('change', () => {
   window.cqlAsk?.resetSession();
-  if (jwt) { signOut(); setNote($('auth-note'), 'Environment changed: sign in again.'); }
+  // After signOut has finished, so its "Signed out." does not replace the reason.
+  if (jwt) void signOut().then(() => setNote($('auth-note'), 'Environment changed: sign in again.'));
 });
 
 async function api(path, signal){
