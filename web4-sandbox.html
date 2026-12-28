@@ -1871,7 +1871,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
           <button id="fo-private-load" class="ghost" disabled>CHECK MY PRIVATE COPIES</button>
         </div>
       </details>
-      <p class="note">If a store is off when you save, this button queues that store&#39;s copy and sends it when the store returns. Imports on the Import Your Data tab are ordinary saves: they do not queue, and today they are not copied to Neo4j at all.</p>
+      <p class="note">If a store is off when you save, this button queues that store&#39;s copy and sends it when the store returns. Imports on the Import Your Data tab are ordinary saves: they do not queue, and today they go to MongoDB and SQLite only.</p>
       <p class="note" id="fo-save-note"></p>
       <div class="table-wrap" id="fo-copies"></div>
     </div>
@@ -1963,7 +1963,7 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
     </div>
     <div class="card">
       <h2>3 · Full import or virtual mapping</h2>
-      <p class="note" style="margin:0 0 var(--space-12)">Each holon's id comes from where the record lives, so a second import updates the same holons instead of creating duplicates. Full import saves the selected rows as Holons. Imports are ordinary saves, and today those are not copied to Neo4j: expect the copy check to show it missing there.</p>
+      <p class="note" style="margin:0 0 var(--space-12)">Each holon's id comes from where the record lives, so a second import updates the same holons instead of creating duplicates. Full import saves the selected rows as Holons. Imports are ordinary saves: today those go to MongoDB and SQLite, so expect the copy check to show Neo4j as missing.</p>
       <div class="row"><button id="im-import" disabled>FULL IMPORT</button><button id="im-verify" class="ghost" disabled>CHECK FIRST HOLON ON EVERY PROVIDER</button></div>
         <details id="im-virtual-panel" hidden>
           <summary>Virtual mapping</summary>
