@@ -2943,6 +2943,13 @@ screen('Failover & Replication', async ({ page, step }) => {
     await page.locator('#fo-load').click();
     await shows(page, '#fo-trace', 'Failover happened: ' + provider);
     await shows(page, '#fo-load-note.ok', 'Loaded "Screen check holon"');
+    for (const name of ['This request’s failover', 'This request’s provider route']) {
+      const summary = page.locator('#fo-trace summary', { hasText: name });
+      const open = () => summary.evaluate(node => node.parentElement.open);
+      const before = await open();
+      await summary.click();
+      assert.equal(await open(), !before, name + ' must open and close');
+    }
     await idle(page);
   });
   await step('bring back: failure then success', async () => {
