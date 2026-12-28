@@ -2391,7 +2391,23 @@ async function openDemo(page) {
 
 const tab = (page, name) => page.locator('#tab-' + name).click();
 
-function screen(name, body) {
+// Every button, link and input a screen offers, read from the page, against the ones a test actually pressed or filled.
+function pageControls({ panel, record }) {
+  const selector = 'button, input:not([type=hidden]), textarea, select, summary, a[href]';
+  const key = el => el.id ? '#' + el.id : el.tagName.toLowerCase() + ' ' +
+    (el.getAttribute('href') || el.textContent.trim() || el.name || el.value || el.getAttribute('aria-label') || '').slice(0, 80);
+  const inside = el => panel ? !!el.closest('#' + panel) : !el.closest('.panel');
+  if (record) {
+    for (const type of ['click', 'input', 'change']) document.addEventListener(type, event => {
+      const control = event.target.closest?.(selector);
+      if (control && event.isTrusted && inside(control)) window.oasisPressed(key(control));
+    }, true);
+    return;
+  }
+  return [...document.querySelectorAll(selector)].filter(inside).map(el => [key(el), el.target === '_blank']);
+}
+
+function screen(name, body, panel) {
   require('@playwright/test').test('sandbox screen: ' + name, () => withCertificate(async tls => {
     const api = new URL(process.env.OASIS_STARTUP_API_URL);
     assert.equal(api.hostname, '127.0.0.1');
@@ -2415,6 +2431,14 @@ function screen(name, body) {
         ? route.continue() : route.abort());
       const page = await context.newPage();
       page.setDefaultTimeout(30000);
+      const offered = new Map();
+      const pressed = new Set();
+      const listControls = async () => {
+        for (const [key, external] of await page.evaluate(pageControls, { panel })) offered.set(key, external);
+      };
+      await page.exposeFunction('oasisPressed', key => { pressed.add(key); });
+      await page.addInitScript(pageControls, { panel, record: true });
+      await page.reload().catch(() => {});
       const pageErrors = [];
       page.on('pageerror', error => pageErrors.push(error.message.slice(0, 160)));
       await page.goto(origin + '/web4-sandbox.html');
@@ -2437,6 +2461,7 @@ function screen(name, body) {
             .map(node => (node.id || node.className) + '=' + node.textContent.replace(/\s+/g, ' ').trim().slice(0, 160))).catch(() => []);
           if (shown.length) failures.push(label + ': page showed ' + shown.slice(0, 16).join(' | '));
         } finally {
+          await listControls().catch(() => {});
           for (const problem of page.waitingProblems?.splice(0) ?? []) failures.push(label + ': ' + problem.slice(0, 220));
           await page.unrouteAll({ behavior: 'ignoreErrors' });
         }
@@ -2450,6 +2475,11 @@ function screen(name, body) {
           await page.locator('#signout-btn').waitFor({ state: 'hidden' });
         });
       }
+      const tested = [...offered.keys()].filter(key => pressed.has(key));
+      const untested = [...offered].filter(([key]) => !pressed.has(key));
+      process.stdout.write('CONTROLS ' + name + ': ' + tested.length + '/' + offered.size + ' pressed or filled; ' +
+        untested.filter(([, external]) => external).length + ' of the rest open another site; untested: ' +
+        untested.filter(([, external]) => !external).map(([key]) => key).join(' | ').slice(0, 4000) + '\n');
       if (pageErrors.length) failures.push('uncaught page errors: ' + pageErrors.join(' | '));
       assert.ok(!failures.length, name + ' screen\n' + failures.join('\n'));
     } finally {
@@ -2593,7 +2623,7 @@ screen('HyperDrive Live', async ({ page, step }) => {
     page.off('request', count);
     assert.equal(requested, false, 'Unchecked auto refresh must stop requesting');
   });
-});
+}, 'panel-hyperdrive');
 
 screen('CQL Playground', async ({ page, step }) => {
   await tab(page, 'cql');
@@ -2620,6 +2650,18 @@ screen('CQL Playground', async ({ page, step }) => {
     const broken = await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')]
       .map(link => link.getAttribute('href')).filter(href => !document.getElementById(href.slice(1))));
     assert.deepEqual(broken, []);
+  });
+  await step('search the walkthroughs', async () => {
+    await page.locator('#cql-walkthroughs').evaluate(node => { node.open = true; });
+    const cards = page.locator('#cql-walkthroughs .walkthroughs > .card:visible');
+    const all = await cards.count();
+    await page.locator('#cql-walkthrough-search').fill('solana');
+    assert.ok(await cards.count() > 0 && await cards.count() < all);
+    await page.locator('#cql-walkthrough-search').fill('no such provider');
+    await shows(page, '#cql-walkthrough-count', '0 of ');
+    await page.locator('#panel-cql p.note a[href="#cql-solid-catalogue"]').first().click();
+    await page.locator('#cql-solid-catalogue').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#cql-walkthrough-search').inputValue(), '');
   });
   await step('walkthrough jump links and catalogue links', async () => {
     for (const id of ['cql-eosio-catalogue', 'cql-solid-catalogue', 'cql-ton-catalogue', 'cql-hedera-catalogue']) {
@@ -2770,7 +2812,7 @@ screen('CQL Playground', async ({ page, step }) => {
     await page.locator('#cql-prepare').click();
     await shows(page, '#cql-note', /saved · \d+ already prepared/, 130000);
   });
-});
+}, 'panel-cql');
 
 screen('Failover & Replication', async ({ page, step }) => {
   await tab(page, 'failover');
@@ -2860,6 +2902,43 @@ screen('Failover & Replication', async ({ page, step }) => {
     await page.locator('#panel-ask').waitFor({ state: 'visible' });
     assert.ok((await page.locator('#ask-question').inputValue()).includes(saved));
     await shows(page, '#ask-status', 'Review the exact lookup');
+  });
+}, 'panel-failover');
+
+// The screens above save through the Data API, whose copies are queued and retried. This one saves the way most of
+// OASIS does (HolonManager.SaveHolonAsync, through the import) while a store refuses this avatar's requests.
+// The refusal is the sandbox's fault gate: the database itself keeps running.
+screen('Ordinary save while a store is offline', async ({ page, step }) => {
+  await openDemo(page);
+  await tab(page, 'failover');
+  await page.locator('#fo-provider').selectOption('Neo4jOASIS');
+  await page.locator('#fo-offline').click();
+  await shows(page, '#fo-faults', 'Neo4jOASIS OFFLINE until');
+  await tab(page, 'import');
+  await step('import with Neo4j offline', async () => {
+    await enabled(page, 'im-seed');
+    await page.locator('#im-seed').click();
+    await shows(page, '#im-preview-note.ok', 'sources found in your demo shop.', 130000);
+    await idle(page);
+    await page.locator('#im-source option[value="products"]').waitFor({ state: 'attached' });
+    await page.locator('#im-source').selectOption('products');
+    await page.locator('#im-import').click();
+    await page.locator('#im-report tbody tr').waitFor({ timeout: 130000 });
+    await idle(page);
+  });
+  await tab(page, 'failover');
+  await page.locator('#fo-online').click();
+  await shows(page, '#fo-faults', 'All providers online');
+  await tab(page, 'import');
+  await step('KNOWN FAILURE until the shared copy release: an ordinary save is not copied to a store that was offline', async () => {
+    const until = Date.now() + 180000;
+    for (;;) {
+      await page.locator('#im-verify').click();
+      await idle(page);
+      if (!await page.locator('#im-copies').getByText('MISSING', { exact: true }).count()) break;
+      assert.ok(Date.now() < until, 'Neo4j still has no copy 3 minutes after it came back');
+      await page.waitForTimeout(15000);
+    }
   });
 });
 
@@ -3039,7 +3118,7 @@ screen('Import Your Data', async ({ page, step }) => {
     await shows(page, '#im-own-note.err', 'That file is over the 8 MB limit.');
     await disabled(page, ['im-sources']);
   });
-});
+}, 'panel-import');
 
 screen('COSMIC ORM', async ({ page, step }) => {
   await tab(page, 'cosmic');
@@ -3062,7 +3141,7 @@ screen('COSMIC ORM', async ({ page, step }) => {
       await idle(page);
     });
   }
-});
+}, 'panel-cosmic');
 
 screen('Ask Your Data', async ({ page, step }) => {
   await tab(page, 'ask');
@@ -3130,4 +3209,4 @@ screen('Ask Your Data', async ({ page, step }) => {
       await enabled(page, 'ask-generate');
     });
   }
-});
+}, 'panel-ask');

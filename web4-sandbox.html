@@ -613,6 +613,9 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
     </div>
     <details id="cql-walkthroughs" class="card">
       <summary>Provider walkthroughs and local demos</summary>
+      <label for="cql-walkthrough-search">Find a provider or demo</label>
+      <input type="search" id="cql-walkthrough-search" autocomplete="off" style="display:block;width:100%">
+      <p class="note" id="cql-walkthrough-count" role="status" aria-live="polite"></p>
       <div class="walkthroughs" role="region" aria-label="Provider walkthroughs" tabindex="0">
     <div class="card">
       <h2>4 · Oracle + Mongo local demo</h2>
@@ -2085,9 +2088,28 @@ $('auth-btn').addEventListener('click', () => sandboxWait.run('Signing in to WEB
 
 // The sandbox controls run on the shared dev WEB4 node; every control is scoped to your own demo avatar.
 const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
+// The walkthrough list is long, so it can be narrowed by any word a card contains.
+function filterWalkthroughs(){
+  const words = $('cql-walkthrough-search').value.trim().toLowerCase();
+  const cards = [...document.querySelectorAll('#cql-walkthroughs .walkthroughs > .card')];
+  let shown = 0;
+  for (const card of cards) {
+    card.hidden = !!words && !card.textContent.toLowerCase().includes(words);
+    if (!card.hidden) shown++;
+  }
+  $('cql-walkthrough-count').textContent = words ? shown + ' of ' + cards.length + ' walkthroughs match.' : '';
+}
+document.getElementById('cql-walkthrough-search').addEventListener('input', filterWalkthroughs);
+// A direct address or link to a card must show it even when a search has hidden it.
+function showWalkthrough(id){
+  const card = document.getElementById(id)?.closest('#cql-walkthroughs .walkthroughs > .card');
+  if (card?.hidden) { document.getElementById('cql-walkthrough-search').value = ''; filterWalkthroughs(); }
+}
+window.addEventListener('hashchange', () => showWalkthrough(location.hash.slice(1)));
 // An in-page link opens whatever is folded around its target, also when the address already names it.
 document.addEventListener('click', event => {
   const link = event.target.closest?.('a[href^="#"]');
+  if (link) showWalkthrough(link.getAttribute('href').slice(1));
   if (link) Web4Tabs.reveal(document.getElementById(link.getAttribute('href').slice(1)));
 });
 const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
