@@ -2917,7 +2917,16 @@ screen('Import Your Data', async ({ page, step }) => {
     await fails(page, { path: '/api/data/load-holon', control: '#im-verify', stage: /Reading the holon from each provider/,
       error: '#im-import-note.err', text: /./ });
     await page.locator('#im-verify').click();
-    await shows(page, '#im-import-note.ok', 'read from each provider separately', 130000);
+    try {
+      await shows(page, '#im-import-note.ok', 'read from each provider separately', 130000);
+    } catch (error) {
+      // Diagnostic: tells a late replica apart from one that never arrives. The step still fails.
+      await page.waitForTimeout(90000);
+      await page.locator('#im-verify').click();
+      await idle(page);
+      error.message = 'after a 90 s wait and a second check: ' + (await page.locator('#im-copies tbody').textContent()).slice(0, 150) + ' ' + error.message;
+      throw error;
+    }
     assert.equal(await page.locator('#im-copies').getByText('MISSING', { exact: true }).count(), 0);
     await idle(page);
   });
