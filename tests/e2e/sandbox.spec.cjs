@@ -69,6 +69,11 @@ async function serveSandbox({ tls, api, siteRoot, html, onApiRequest }) {
         response.end(await fs.readFile(file));
         return;
       }
+      if (url.pathname === '/index.html') {
+        response.setHeader('content-type', 'text/html; charset=utf-8');
+        response.end(await fs.readFile(path.join(siteRoot, 'index.html')));
+        return;
+      }
       response.writeHead(404).end();
     } catch {
       if (!response.headersSent) response.writeHead(502);
@@ -2521,6 +2526,18 @@ screen('header, tabs and account', async ({ page, step, origin }) => {
       ['#auth-note a', 'https://oportal.oasisomniverse.one'], ['footer a:has-text("WEB4 home")', 'index.html'],
       ['footer a:has-text("One World of Data")', 'https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/WEB4_One_World_Of_Data.md']])
       assert.equal(await page.locator(selector).first().getAttribute('href'), href, selector);
+  });
+  await step('the links to the home page open it', async () => {
+    for (const selector of ['a.nav-brand', '.nav-links a:has-text("WEB4 HOME")', '.nav-links a:has-text("HYPERDRIVE")',
+      'footer a:has-text("WEB4 home")']) {
+      const link = page.locator(selector).first();
+      const target = new URL(await link.getAttribute('href'), page.url()).href;
+      const answered = page.waitForResponse(reply => reply.url() === target.split('#')[0]);
+      await link.click();
+      assert.ok((await answered).ok(), selector);
+      assert.equal(page.url(), target);
+      await page.goto(origin + '/web4-sandbox.html');
+    }
   });
   const names = ['hyperdrive', 'cql', 'failover', 'import', 'cosmic', 'ask'];
   const selected = async name => {
