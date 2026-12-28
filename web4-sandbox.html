@@ -2314,7 +2314,7 @@ $('fo-save').addEventListener('click', () => {
         if (!savedId) throw new Error('The API did not return a saved holon ID.');
       }
       if (await selectRoutingHolon(savedId, null, session.avatarId()?.toLowerCase()) === false)
-        throw new Error('Some replicas are still missing. Retry to check the saved holon again.');
+        throw new Error('Holon ' + savedId + ' is saved, but one or more stores do not have their copy yet. Retry to check it again.');
     } catch (error) {
       if (session.identity() === demoIdentity) {
         setNote($('fo-save-note'), error.message, 'err');
