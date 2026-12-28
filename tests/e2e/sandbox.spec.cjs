@@ -1,5 +1,7 @@
 'use strict';
 
+// Diagnostic: every holon id a native preview proposed, so a missing replica can be compared with the others.
+const previewIds = new Set();
 const { captureAndAudit, auditResult } = require('./sandbox-visual-review.cjs');
 
 const assert = require('node:assert/strict');
@@ -2415,7 +2417,6 @@ function screen(name, body) {
       page.on('pageerror', error => pageErrors.push(error.message.slice(0, 160)));
       await page.goto(origin + '/web4-sandbox.html');
       // Diagnostic: every holon id a native preview proposed, so a missing replica can be compared with the others.
-      const previewIds = new Set();
       page.on('response', async reply => {
         if (!new URL(reply.url()).pathname.endsWith('/preview')) return;
         const body = await reply.json().catch(() => null);
