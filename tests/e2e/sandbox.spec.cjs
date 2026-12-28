@@ -2477,7 +2477,7 @@ function screen(name, body, panel) {
       }
       const tested = [...offered.keys()].filter(key => pressed.has(key));
       const untested = [...offered].filter(([key]) => !pressed.has(key));
-      process.stdout.write('CONTROLS ' + name + ': ' + tested.length + '/' + offered.size + ' pressed or filled; ' +
+      process.stderr.write('CONTROLS ' + name + ': ' + tested.length + '/' + offered.size + ' pressed or filled; ' +
         untested.filter(([, external]) => external).length + ' of the rest open another site; untested: ' +
         untested.filter(([, external]) => !external).map(([key]) => key).join(' | ').slice(0, 4000) + '\n');
       if (pageErrors.length) failures.push('uncaught page errors: ' + pageErrors.join(' | '));
