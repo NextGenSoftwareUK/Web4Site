@@ -2414,6 +2414,13 @@ function screen(name, body) {
       const pageErrors = [];
       page.on('pageerror', error => pageErrors.push(error.message.slice(0, 160)));
       await page.goto(origin + '/web4-sandbox.html');
+      // Diagnostic: every holon id a native preview proposed, so a missing replica can be compared with the others.
+      const previewIds = new Set();
+      page.on('response', async reply => {
+        if (!new URL(reply.url()).pathname.endsWith('/preview')) return;
+        const body = await reply.json().catch(() => null);
+        for (const row of body?.result || []) if (row.holonId) previewIds.add(row.holonId);
+      });
       const failures = [];
       async function step(label, work) {
         try { await work(); } catch (error) {
@@ -2924,7 +2931,19 @@ screen('Import Your Data', async ({ page, step }) => {
       await page.waitForTimeout(90000);
       await page.locator('#im-verify').click();
       await idle(page);
-      error.message = 'after a 90 s wait and a second check: ' + (await page.locator('#im-copies tbody').textContent()).slice(0, 150) + ' ' + error.message;
+      const held = await page.evaluate(async ids => {
+        const out = [];
+        for (const id of ids) {
+          let row = id.slice(0, 4) + ':';
+          for (const providerType of ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']) {
+            const reply = await call('POST', 'data/load-holon', { id, providerType, autoFailOverMode: 'OFF', autoLoadBalanceMode: 'OFF', loadChildren: false }).catch(() => null);
+            row += reply?.result?.id === id ? 'Y' : 'n';
+          }
+          out.push(row);
+        }
+        return out.join(' ');
+      }, [...previewIds]).catch(problem => String(problem.message).slice(0, 80));
+      error.message = 'Mongo/SQLite/Neo4j per previewed id: ' + held.slice(0, 170) + ' ' + error.message;
       throw error;
     }
     assert.equal(await page.locator('#im-copies').getByText('MISSING', { exact: true }).count(), 0);
