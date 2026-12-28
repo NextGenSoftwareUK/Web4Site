@@ -2408,6 +2408,25 @@ function pageControls({ panel, record }) {
   return [...document.querySelectorAll(selector)].filter(inside).map(el => [key(el), el.target === '_blank']);
 }
 
+async function pressSummaries(page, panel) {
+  const summaries = page.locator('#' + panel + ' summary');
+  for (let index = 0; index < await summaries.count(); index++) {
+    const summary = summaries.nth(index);
+    // Open whatever is folded around this one; its own state is what the press changes.
+    await summary.evaluate(node => {
+      for (let outer = node.parentElement.parentElement; outer; outer = outer.parentElement)
+        if (outer.tagName === 'DETAILS') outer.open = true;
+    });
+    if (!await summary.isVisible()) continue;
+    const open = () => summary.evaluate(node => node.parentElement.open);
+    const before = await open();
+    await summary.click();
+    assert.equal(await open(), !before, 'section ' + index + ' did not toggle');
+    await summary.click();
+    assert.equal(await open(), before, 'section ' + index + ' did not toggle back');
+  }
+}
+
 function screen(name, body, panel) {
   require('@playwright/test').test('sandbox screen: ' + name, () => withCertificate(async tls => {
     const api = new URL(process.env.OASIS_STARTUP_API_URL);
@@ -2469,6 +2488,7 @@ function screen(name, body, panel) {
       }
       try {
         await body({ page, step, origin });
+        if (panel) await step('every folded section opens and closes', () => pressSummaries(page, panel));
       } finally {
         await step('sign out after the screen', async () => {
           if (!await page.locator('#signout-btn').isVisible()) return;
@@ -2881,6 +2901,30 @@ screen('Failover & Replication', async ({ page, step }) => {
     await shows(page, '#fo-faults', 'All providers online');
     await idle(page);
   });
+  await step('save while a store is offline: the queued copy arrives when it returns', async () => {
+    await page.locator('#fo-provider').selectOption('Neo4jOASIS');
+    await page.locator('#fo-offline').click();
+    await shows(page, '#fo-faults', 'Neo4jOASIS OFFLINE until');
+    await idle(page);
+    await page.locator('#fo-name').fill('Saved while offline');
+    await page.locator('#fo-save').click();
+    await idle(page);
+    await page.locator('#fo-online').click();
+    await shows(page, '#fo-faults', 'All providers online');
+    await idle(page);
+    const id = (await page.locator('#fo-save-note').textContent()).match(/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i)?.[0];
+    assert.ok(id, 'The save must report the ID it saved');
+    await page.locator('#fo-private-id').evaluate(node => { node.closest('details').open = true; });
+    await page.locator('#fo-private-id').fill(id);
+    const until = Date.now() + 180000;
+    for (;;) {
+      await page.locator('#fo-private-load').click();
+      await idle(page);
+      if (/is present on every demo store\./.test(await page.locator('#fo-save-note').textContent())) break;
+      assert.ok(Date.now() < until, 'The queued copy had not arrived 3 minutes after the store came back');
+      await page.waitForTimeout(15000);
+    }
+  });
   await step('balanced reads: failure then success', async () => {
     await enabled(page, 'fo-balance');
     await fails(page, { path: '/api/data/load-holon', control: '#fo-balance', stage: /round-robin/,
@@ -3211,3 +3255,29 @@ screen('Ask Your Data', async ({ page, step }) => {
     });
   }
 }, 'panel-ask');
+
+// Links that leave the page are never pressed: each address must be well formed and answer.
+if ((process.env.OASIS_SANDBOX_UI_ENGINE || 'chromium') === 'chromium' && (process.env.OASIS_SANDBOX_UI_SIZE || 'desktop') === 'desktop')
+  require('@playwright/test').test('sandbox links answer', async () => {
+    const siteRoot = await fs.realpath(process.env.OASIS_SANDBOX_SITE_ROOT);
+    const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
+    const links = [...new Set([...html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)].map(match => match[1].replace(/&amp;/g, '&')))]
+      .filter(href => !href.startsWith('#') && !href.startsWith('http://127.0.0.1:'));
+    const broken = [];
+    let next = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (next < links.length) {
+        const href = links[next++];
+        try {
+          if (!/^https?:/.test(href)) { await fs.access(path.join(siteRoot, href.split(/[#?]/)[0])); continue; }
+          assert.ok(href.startsWith('https://'), 'not an https address');
+          const reply = await fetch(href, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
+          await reply.body?.cancel();
+          // 403 and 429 are a site refusing an automated reader, which still shows the address answers.
+          assert.ok(reply.ok || reply.status === 403 || reply.status === 429, 'status ' + reply.status);
+        } catch (error) { broken.push(href + ' : ' + String(error.cause?.code || error.message).slice(0, 80)); }
+      }
+    }));
+    process.stderr.write('LINKS: ' + (links.length - broken.length) + '/' + links.length + ' answer\n');
+    assert.deepEqual(broken, []);
+  });
