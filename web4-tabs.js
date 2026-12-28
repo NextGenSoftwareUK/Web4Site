@@ -28,6 +28,7 @@
       catch { return; }
       const target = document.getElementById(id);
       const panel = target?.closest('.panel');
+      reveal(target);
       if (activate(panel)) target.scrollIntoView({ block: 'start' });
     }
     tabs.forEach((tab, index) => {
@@ -50,7 +51,12 @@
     followHash();
   }
 
-  const api = { mount };
+  function reveal(target) {
+    for (let node = target; node; node = node.parentElement)
+      if (node.tagName === 'DETAILS') node.open = true;
+  }
+
+  const api = { mount, reveal };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Web4Tabs = api;
 })(globalThis);

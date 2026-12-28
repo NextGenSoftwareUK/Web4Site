@@ -49,6 +49,8 @@ function audit(page) {
     const root = document.documentElement;
     if (Math.max(root.scrollWidth, document.body.scrollWidth) > root.clientWidth + 1)
       issues.push('Horizontal page overflow');
+    if (root.scrollHeight * (window.devicePixelRatio || 1) > 32000)
+      issues.push('Page taller than 32000 device pixels: page, collapse or scroll the long content');
 
     const label = el => el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '');
     const visible = el => {

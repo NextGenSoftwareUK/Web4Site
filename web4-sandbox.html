@@ -132,6 +132,8 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
   input[type=checkbox]:checked::before, input[type=radio]:checked::before { background: Highlight; forced-color-adjust: none; }
 }
 .tab, button, input, select, textarea, .card { box-sizing: border-box; }
+.walkthroughs { max-height: 75vh; overflow: auto; overscroll-behavior: contain; }
+.row + details { margin-block-start: var(--space-8); }
 .tab-bar, .tabs, .demo-tabs, .row { gap: var(--space-8); }
 @media (max-width: 600px) {
   nav { position: static; }
@@ -609,6 +611,9 @@ ORDER BY Units DESC, Original ASC LIMIT 10</code></pre>
       </details>
       <p class="note">Federation preserves provider copies. Seeing the same ID on several providers does not prove a globally atomic snapshot or causal agreement.</p>
     </div>
+    <details id="cql-walkthroughs" class="card">
+      <summary>Provider walkthroughs and local demos</summary>
+      <div class="walkthroughs" role="region" aria-label="Provider walkthroughs" tabindex="0">
     <div class="card">
       <h2>4 · Oracle + Mongo local demo</h2>
       <p>Run the same content filter on both native databases and inspect each provider's copies.</p>
@@ -1843,6 +1848,8 @@ dotnet ./Examples/CosmicCqlDemo/bin/Debug/net10.0/CosmicCqlDemo.dll &#96;
       <p>Inspect the requested model version, complete advertised version list and native input/output tensor details. The same tiny add-one model is served at all three versions. CQL reads metadata; running inference and using trained models are separate operations.</p>
       <p><a href="https://github.com/NextGenSoftwareUK/OASIS/blob/afc28859741df37772fb1a83083f76479eb9e91f/Docs/WIP/COSMIC%20ORM/OPENVINO_CQL_MVP.md" target="_blank" rel="noopener noreferrer">Query scope and setup</a> &middot; <a href="https://github.com/NextGenSoftwareUK/OASIS/blob/9c20d06ad6326d31e564c3c150b72a68e25da070/Providers/Other/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS/OpenVinoVersionQuerySource.cs" target="_blank" rel="noopener noreferrer">C# query source</a></p>
     </div>
+    </div>
+    </details>
   </section>
   <section class="panel" id="panel-failover" role="tabpanel" aria-labelledby="tab-failover" hidden>
     <div class="card">
@@ -2078,8 +2085,10 @@ $('auth-btn').addEventListener('click', () => sandboxWait.run('Signing in to WEB
 
 // The sandbox controls run on the shared dev WEB4 node; every control is scoped to your own demo avatar.
 const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
-document.querySelector('a[href="#cql-solid-catalogue"]').addEventListener('click', () => {
-  document.getElementById('cql-solid-catalogue').parentElement.open = true;
+// An in-page link opens whatever is folded around its target, also when the address already names it.
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('a[href^="#"]');
+  if (link) Web4Tabs.reveal(document.getElementById(link.getAttribute('href').slice(1)));
 });
 const PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'];
 function isSandbox(){ return base() === SANDBOX; }

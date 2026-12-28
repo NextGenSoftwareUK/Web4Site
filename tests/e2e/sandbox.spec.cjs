@@ -1134,6 +1134,7 @@ async function run(tls) {
       await page.locator('#cql-reset').click();
       assert.equal(await typedEditor.inputValue(), sample, 'Reset restores the selected typed example');
 
+      await page.locator('#cql-walkthroughs > summary').click();
       const launcher = page.locator('#cql-oracle-open');
       const preset = page.locator('#cql-oracle-preset');
       for (const [key, copies] of Object.entries({ name: 2, description: 4, metadata: 4, combined: 2 })) {
@@ -2634,6 +2635,8 @@ screen('CQL Playground', async ({ page, step }) => {
   });
   await step('local Oracle preset picker', async () => {
     await openEditors();
+    await page.locator('#cql-walkthroughs').evaluate(node => { node.open = false; });
+    await page.locator('#cql-walkthroughs > summary').click();
     for (const value of await page.locator('#cql-oracle-preset option').evaluateAll(all => all.map(o => o.value))) {
       await page.locator('#cql-oracle-preset').selectOption(value);
       assert.equal(await page.locator('#cql-oracle-open').getAttribute('href'), 'http://127.0.0.1:5090/?preset=' + value);
