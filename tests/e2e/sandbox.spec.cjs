@@ -2,6 +2,7 @@
 
 // Diagnostic: every holon id a native preview proposed, so a missing replica can be compared with the others.
 const previewIds = new Set();
+const importWarnings = [];
 const { captureAndAudit, auditResult } = require('./sandbox-visual-review.cjs');
 
 const assert = require('node:assert/strict');
@@ -2418,6 +2419,10 @@ function screen(name, body) {
       await page.goto(origin + '/web4-sandbox.html');
       // Diagnostic: every holon id a native preview proposed, so a missing replica can be compared with the others.
       page.on('response', async reply => {
+        if (new URL(reply.url()).pathname.endsWith('/import')) {
+          const warnings = (await reply.json().catch(() => null))?.result?.warnings;
+          if (warnings?.length) importWarnings.push(warnings[0]);
+        }
         if (!new URL(reply.url()).pathname.endsWith('/preview')) return;
         const body = await reply.json().catch(() => null);
         for (const row of body?.result || []) if (row.holonId) previewIds.add(row.holonId);
@@ -2945,6 +2950,7 @@ screen('Import Your Data', async ({ page, step }) => {
         return out.join(' ');
       }, [...previewIds]).catch(problem => String(problem.message).slice(0, 80));
       error.message = 'Mongo/SQLite/Neo4j per previewed id: ' + held.slice(0, 170) + ' ' + error.message;
+      process.stderr.write('IMPORT WARNINGS: ' + JSON.stringify(importWarnings).slice(0, 3000) + '\n');
       throw error;
     }
     assert.equal(await page.locator('#im-copies').getByText('MISSING', { exact: true }).count(), 0);
