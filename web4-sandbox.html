@@ -132,6 +132,8 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
   input[type=checkbox]:checked::before, input[type=radio]:checked::before { background: Highlight; forced-color-adjust: none; }
 }
 .tab, button, input, select, textarea, .card { box-sizing: border-box; }
+/* Long results scroll inside their own box instead of spilling over, or stretching, the page. */
+pre, .table-wrap { max-height: 70vh; overflow: auto; }
 .walkthroughs { max-height: 75vh; overflow: auto; overscroll-behavior: contain; }
 .row + details { margin-block-start: var(--space-8); }
 .tab-bar, .tabs, .demo-tabs, .row { gap: var(--space-8); }
@@ -2089,6 +2091,10 @@ $('auth-btn').addEventListener('click', () => sandboxWait.run('Signing in to WEB
 
 // The sandbox controls run on the shared dev WEB4 node; every control is scoped to your own demo avatar.
 const SANDBOX = 'https://dev.api.web4.oasisomniverse.one';
+// A box that can scroll must also be reachable from the keyboard.
+const focusScrollable = () => { for (const node of document.querySelectorAll('pre:not([tabindex]), .table-wrap:not([tabindex])')) node.tabIndex = 0; };
+new MutationObserver(focusScrollable).observe(document.body, { childList: true, subtree: true });
+focusScrollable();
 // The walkthrough list is long, so it can be narrowed by any word a card contains.
 function filterWalkthroughs(){
   const words = $('cql-walkthrough-search').value.trim().toLowerCase();

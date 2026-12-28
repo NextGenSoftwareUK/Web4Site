@@ -2400,7 +2400,8 @@ function pageControls({ panel, record }) {
   if (record) {
     for (const type of ['click', 'input', 'change']) document.addEventListener(type, event => {
       const control = event.target.closest?.(selector);
-      if (control && event.isTrusted && inside(control)) window.oasisPressed(key(control));
+      // selectOption and setInputFiles raise untrusted input and change events; only a script click is not a press.
+      if (control && (event.isTrusted || type !== 'click') && inside(control)) window.oasisPressed(key(control));
     }, true);
     return;
   }
