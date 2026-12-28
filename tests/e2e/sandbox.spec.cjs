@@ -2852,6 +2852,11 @@ screen('CQL Playground', async ({ page, step }) => {
   });
   await step('try HyperDrive on my prepared copy', async () => {
     await idle(page);
+    // Only a federation example makes a single Mongo copy to route; sample records do not.
+    await choose('SQLLiteDBOASIS', 'federation');
+    await enabled(page, 'cql-prepare');
+    await page.locator('#cql-prepare').click();
+    await shows(page, '#cql-note', /saved · \d+ already prepared/, 130000);
     await page.locator('#cql-route-copy').click();
     await page.locator('#panel-failover').waitFor({ state: 'visible' });
     await shows(page, '#fo-save-note.ok', 'is present on every demo store.', 130000);
@@ -2960,6 +2965,7 @@ screen('Failover & Replication', async ({ page, step }) => {
     await idle(page);
     const id = (await page.locator('#fo-save-note').textContent()).match(/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i)?.[0];
     assert.ok(id, 'The save must report the ID it saved');
+    saved = id; // The later copy links use the holon checked last.
     await page.locator('#fo-private-id').evaluate(node => { node.closest('details').open = true; });
     await page.locator('#fo-private-id').fill(id);
     const until = Date.now() + 180000;
