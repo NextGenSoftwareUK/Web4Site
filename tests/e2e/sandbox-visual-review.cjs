@@ -51,6 +51,24 @@ function audit(page) {
       const box = el.getBoundingClientRect();
       return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility === 'visible';
     };
+    // A sticky or fixed header passes over whatever has scrolled beneath it: that is not a layout fault.
+    const pinned = el => {
+      for (let node = el; node && node !== document.body; node = node.parentElement)
+        if (['sticky', 'fixed'].includes(getComputedStyle(node).position)) return node;
+      return null;
+    };
+    // The part of a box a reader can see: what a scrolling panel has scrolled away takes no space on screen.
+    const shown = (el, rect) => {
+      let { left, top, right, bottom } = rect;
+      for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+        const box = node.getBoundingClientRect();
+        left = Math.max(left, box.left); right = Math.min(right, box.right);
+        top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom);
+      }
+      return right > left && bottom > top ? { left, top, right, bottom } : null;
+    };
     const controls = [...document.querySelectorAll('button, input:not([type=hidden]), textarea, select, a[href], summary, [role=button], [role=tab]')].filter(visible);
     const boxes = controls.map(el => ({ el, box: el.getBoundingClientRect() }));
     for (const { el, box } of boxes) {
@@ -60,10 +78,12 @@ function audit(page) {
     for (let i = 0; i < boxes.length; i++) {
       const { el, box } = boxes[i];
       for (const next of boxes.slice(i + 1)) {
-        if (el.contains(next.el) || next.el.contains(el)) continue;
-        const b = next.box;
-        const x = Math.max(0, box.left - b.right, b.left - box.right);
-        const y = Math.max(0, box.top - b.bottom, b.top - box.bottom);
+        if (el.contains(next.el) || next.el.contains(el) || pinned(el) !== pinned(next.el)) continue;
+        const a = shown(el, box);
+        const b = shown(next.el, next.box);
+        if (!a || !b) continue;
+        const x = Math.max(0, a.left - b.right, b.left - a.right);
+        const y = Math.max(0, a.top - b.bottom, b.top - a.bottom);
         if (Math.hypot(x, y) < 7.99) issues.push(label(el) + ' and ' + label(next.el) + ': control spacing below 8 px');
       }
     }
@@ -98,7 +118,8 @@ function audit(page) {
             break;
           }
         }
-        textBoxes.push({ el, rect });
+        const seen = shown(el, rect);
+        if (seen) textBoxes.push({ el, rect: seen });
       }
     }
     textBoxes.sort((a, b) => a.rect.top - b.rect.top);
@@ -106,7 +127,7 @@ function audit(page) {
       const { el, rect } = textBoxes[i];
       for (let j = i + 1; j < textBoxes.length && textBoxes[j].rect.top < rect.bottom - 1; j++) {
         const other = textBoxes[j];
-        if (el === other.el || el.contains(other.el) || other.el.contains(el)) continue;
+        if (el === other.el || el.contains(other.el) || other.el.contains(el) || pinned(el) !== pinned(other.el)) continue;
         const b = other.rect;
         if (Math.min(rect.right, b.right) - Math.max(rect.left, b.left) > 1 &&
             Math.min(rect.bottom, b.bottom) - Math.max(rect.top, b.top) > 1)
