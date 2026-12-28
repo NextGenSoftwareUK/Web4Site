@@ -3,11 +3,19 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
+// Firefox cannot capture an image taller than 32767 pixels, so a longer page is captured down to that height.
+async function withinCaptureLimit(page) {
+  const size = await page.evaluate(() => ({ width: document.documentElement.clientWidth,
+    height: document.documentElement.scrollHeight, ratio: window.devicePixelRatio || 1 }));
+  const limit = Math.floor(32000 / size.ratio);
+  return size.height > limit ? { clip: { x: 0, y: 0, width: size.width, height: limit } } : {};
+}
+
 async function captureAndAudit(page, screen, directory, failures) {
   const { expect } = require("@playwright/test");
   const options = { fullPage: true, animations: 'disabled', caret: 'hide',
     mask: [page.locator('#sandbox-demo-avatar-label'), page.locator('#hyperdrive-refresh-time')],
-    maskColor: '#6f84a8' };
+    maskColor: '#6f84a8', ...await withinCaptureLimit(page) };
   await page.screenshot({ ...options, path: path.join(directory, screen + '.png') });
   try {
     await expect(page).toHaveScreenshot(screen + '.png', options);
@@ -146,7 +154,7 @@ async function auditResult(page, state, directory, failures) {
   if (!findings.length) return;
   failures.push(...findings);
   await fs.appendFile(path.join(directory, 'visual-findings.txt'), findings.join('\n') + '\n');
-  await page.screenshot({ fullPage: true, animations: 'disabled',
+  await page.screenshot({ fullPage: true, animations: 'disabled', ...await withinCaptureLimit(page),
     mask: [page.locator('#sandbox-demo-avatar-label'), page.locator('#hyperdrive-refresh-time')],
     maskColor: '#6f84a8', path: path.join(directory, state + '-failure.png') });
 }
