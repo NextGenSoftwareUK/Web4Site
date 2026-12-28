@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { compile, discoverKeyProfiles } = require('./cql-text.js');
+const { compile, discoverKeyProfiles } = require('./cql-engine-for-tests.cjs');
 
 test('COUNT of a column retains duplicate values and stays distinct from COUNT(*)', () => {
   const compiled = compile('SELECT COUNT(Description) AS VisibleDescriptions FROM Neo4jOASIS WHERE Version = 1');
@@ -509,7 +509,7 @@ test('compiles Cosmos validators and Polkadot and TON block lookups', () => {
 });
 
 test('renders a reviewed native public preset as editable SQL-like CQL', () => {
-  const { publicExample } = require('./cql-text.js');
+  const { publicExample } = require('./cql-engine-for-tests.cjs');
   const provider = 'SolanaOASIS';
   const filter = { metadataPath: ['SolanaAccountAddress'], scalar: 'String', operator: 'In',
     value: ['11111111111111111111111111111111'] };
@@ -522,7 +522,7 @@ test('renders a reviewed native public preset as editable SQL-like CQL', () => {
 });
 
 test('preserves a public example deadline and supports explicit bounded query timeouts', () => {
-  const { publicExample } = require('./cql-text.js');
+  const { publicExample } = require('./cql-engine-for-tests.cjs');
   const request = { provider: 'HoloOASIS', orderBy: 'None', includeMetadata: true, take: 3, maximumDurationMilliseconds: 30000,
     filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: ['b5d3f5a8-2539-4f94-9b12-aed841902ccb'] }] };
   assert.equal(compile(publicExample(request.provider, request)).body.maximumDurationMilliseconds, 30000);
@@ -549,7 +549,7 @@ test('compiles native numeric aggregates over Version', () => {
 });
 
 test('round-trips reviewed Hedera presets and enforces canonical account IDs', () => {
-  const { publicExample } = require('./cql-text.js');
+  const { publicExample } = require('./cql-engine-for-tests.cjs');
   const provider = 'HashgraphOASIS';
   const filter = { metadataPath: ['HederaAccountId'], scalar: 'String', operator: 'In',
     value: ['0.0.2', '0.0.18446744073709551615'] };
@@ -758,9 +758,11 @@ test('compiles bounded SQL LIKE patterns and rejects unsupported wildcards', () 
   }
   assert.deepEqual(query("Name LIKE '%'"), { field: 'Name', operator: 'IsNotNull' });
   assert.deepEqual(query("Description LIKE '%%'"), { field: 'Description', operator: 'IsNotNull' });
-  for (const predicate of ["Name LIKE 'A%%B'", "metadata.category LIKE '%'", "Name LIKE 'A_'", "Version LIKE '3'"]) {
-    assert.throws(() => query(predicate), /LIKE/);
-  }
+  for (const [predicate, pattern] of [["Name LIKE 'A%%B'", "A%%B"], ["Name LIKE 'A_'", "A_"]])
+    assert.deepEqual(query(predicate), { field: 'Name', scalar: 'String', operator: 'Like', value: { pattern } });
+  assert.deepEqual(query("metadata.category LIKE '%'"),
+    { metadataPath: ['category'], scalar: 'String', operator: 'Like', value: { pattern: '%' } });
+  assert.throws(() => query("Version LIKE '3'"), /LIKE/);
 });
 
 test('lowers bounded NOT IN with SQL null exclusion and typed literals', () => {
@@ -817,7 +819,7 @@ test('escapes literal LIKE wildcard characters before native compilation', () =>
 });
 
 test('preserves a public exact-key preset as equality', () => {
-  const { publicExample } = require('./cql-text.js');
+  const { publicExample } = require('./cql-engine-for-tests.cjs');
   const provider = 'HoloOASIS';
   const filter = { field: 'Id', scalar: 'Guid', operator: 'Equal', value: 'b5d3f5a8-2539-4f94-9b12-aed841902ccb' };
   const request = { provider, orderBy: 'None', includeMetadata: true, take: 1, filters: [filter] };
@@ -1486,7 +1488,7 @@ test('null-safe text join comparisons bind canonical and typed text keys without
 
 
 test('SQL-like CQL names a saved virtual mapping and compiles its measured route', () => {
-  const {compile} = require('./cql-text.js');
+  const {compile} = require('./cql-engine-for-tests.cjs');
   const {withVirtualMapping} = require('./cql-playground.js');
   const id = '2fef1cbc-feb8-4ed3-b7de-5f406f769149';
   const select = "SELECT Id, CAST(metadata.name AS STRING) AS Label FROM MongoDBOASIS WITH VIRTUAL MAPPING '" + id + "'";
@@ -2039,6 +2041,6 @@ test('UTC date-part selected aliases retain integer semantics through WITH', () 
 test('UTC parts reject wrong sources and unenrolled aggregate or mapped functions', () => {
   assert.throws(()=>compile('SELECT YEAR(Version) AS Y FROM SQLLiteDBOASIS'),/UTC date parts|Unknown provider/);
   assert.throws(()=>compile('SELECT YEAR(CAST(metadata.observed AS INT32)) AS Y FROM Neo4jOASIS'),/UTC date parts/);
-  assert.throws(()=>compile('SELECT SUM(YEAR(CAST(metadata.observed AS DATETIME))) FROM Neo4jOASIS'),/Computed scalar/);
+  assert.throws(()=>compile('SELECT SUM(YEAR(CAST(metadata.observed AS DATETIME))) FROM Neo4jOASIS'),/computed scalar/i);
   assert.throws(()=>compile("SELECT YEAR(CAST(metadata.observed AS DATETIME)) AS Y FROM Neo4jOASIS WITH VIRTUAL MAPPING '11000000-0000-0000-0000-000000000001'"),/Mapped|mixed|virtual|native|computed/i);
 });

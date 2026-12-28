@@ -18,8 +18,9 @@
   function create({ getBase, fetch: send = root.fetch.bind(root), now = () => Date.now(), onToken = () => {},
     renewalWindowMs = 60000, timeoutMs = 15000, onRenewalFailure = () => {} }) {
     let current = null, generation = 0, pending = null, renewalFailure = null;
-    const same = snapshot => current && snapshot.generation === current.generation &&
-      snapshot.base === getBase() && snapshot.avatarId === current.avatarId;
+    const sameSession = snapshot => current && snapshot.generation === current.generation &&
+      snapshot.base === current.base && snapshot.avatarId === current.avatarId;
+    const same = snapshot => sameSession(snapshot) && snapshot.base === getBase();
     function clear() { generation++; current = null; renewalFailure = null; onToken(null); }
     function install(avatar, base, expectedGeneration, requestedAt, sandboxProviders) {
       if (base !== getBase() || expectedGeneration !== generation) throw Error('Session changed during authentication.');
@@ -56,20 +57,20 @@
         return { avatar: result.result, requestedAt, sandboxProviders };
       } finally { clearTimeout(timeout); }
     }
-    async function renew(snapshot) {
-      if (!same(snapshot)) throw Error('Session changed before renewal.');
+    async function renew(snapshot, matches = same) {
+      if (!matches(snapshot)) throw Error('Session changed before renewal.');
       if (renewalFailure) throw renewalFailure;
       try {
         const { avatar, requestedAt } = await authRequest(snapshot.base, 'avatar/refresh-token', {});
         const details = tokenDetails(avatar, requestedAt);
         if (details.expiresAt <= now()) throw Error('Renewal response arrived after token expiry.');
-        if (!same(snapshot) || details.avatarId !== snapshot.avatarId) throw Error('Session identity changed during renewal.');
+        if (!matches(snapshot) || details.avatarId !== snapshot.avatarId) throw Error('Session identity changed during renewal.');
         current = { ...current, ...details };
         onToken(current.token);
         return current.token;
       } catch (error) {
         const failure = Error('Session renewal could not be verified. Sign in again; the original request was not sent.', { cause: error });
-        if (same(snapshot)) {
+        if (matches(snapshot)) {
           renewalFailure = failure;
           onRenewalFailure(failure);
         }
@@ -115,11 +116,10 @@
       try { return await serialize(async () => {
         const snapshot = current;
         if (!snapshot) return;
-        if (snapshot.base !== getBase()) { clear(); return; }
         try {
-          if (current.expiresAt - now() <= renewalWindowMs) await renew(snapshot);
+          if (current.expiresAt - now() <= renewalWindowMs) await renew(snapshot, sameSession);
           await authRequest(snapshot.base, 'avatar/revoke-token', {}, current.token);
-        } finally { if (same(snapshot)) clear(); }
+        } finally { if (sameSession(snapshot)) clear(); }
       }); } finally {
         if (current && current.generation === signingOutGeneration) clear();
       }

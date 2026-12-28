@@ -211,6 +211,7 @@
     let discovery = null;
     let preparation = null;
     let preparing = false;
+    let compiling = null;
 
     function note(message, error = false) {
       $('cql-note').textContent = message;
@@ -218,7 +219,8 @@
     }
 
     function controls() {
-      const busy = controller !== null || preparing;
+      const busy = controller !== null || preparing || compiling !== null;
+      for (const id of ['cql-compile', 'cql-run-text']) $(id).disabled = busy || discovery !== null || !getToken();
       const ready = sources !== null && endpoint !== '';
       $('cql-load-text-example').disabled = busy || discovery !== null || !getToken() || !ready;
       $('cql-run').disabled = busy || discovery !== null || !getToken() || !ready;
@@ -335,22 +337,30 @@
         'Copies and selection details are available in the full response below.');
     }
 
-    async function run() {
-      if (controller || preparing || discovery || !getToken() || !endpoint) return;
+    async function run(retry) {
+      if (controller || preparing || compiling || discovery || !getToken() || !endpoint) return;
+      const identity = getIdentity();
+      const base = getBase();
+      const requestText = $('cql-request').value;
+      const mapping = $('cql-virtual-mapping')?.value;
+      if (retry && (retry.identity !== identity || retry.base !== base || retry.endpoint !== endpoint ||
+          retry.requestText !== requestText || retry.mapping !== mapping)) {
+        note('The query or session changed. Select Run to start a new request.', true);
+        return;
+      }
       let body;
       let requestPath;
       let timeoutMilliseconds;
       try {
-        ({path: requestPath, body} = withVirtualMapping(parse($('cql-request').value), endpoint, $('cql-virtual-mapping')?.value));
+        ({path: requestPath, body} = withVirtualMapping(parse(requestText), endpoint, mapping));
         timeoutMilliseconds = requestTimeout(body);
       }
       catch (error) { note(error.message, true); return; }
 
       const scalarAlias = namedScalar?.request === $('cql-request').value ? namedScalar.alias : undefined;
-      const identity = getIdentity();
-      const base = getBase();
       const current = ++generation;
-      const requestKey = crypto.randomUUID();
+      const requestKey = retry?.requestKey ?? crypto.randomUUID();
+      const retryRequest = { identity, base, endpoint, requestText, mapping, requestKey };
       $('cql-operation').textContent = `Idempotency-Key: ${requestKey}\nOperation ID: awaiting API response`;
       const pending = new AbortController();
       controller = pending;
@@ -359,7 +369,7 @@
       controls();
       $('cql-results').replaceChildren();
       $('cql-response').textContent = '';
-      const done = wait?.start('Executing the CQL query on WEB4…', run);
+      const done = wait?.start('Executing the CQL query on WEB4…', () => run(retryRequest));
       note('Executing on WEB4…');
       try {
         const token = await ensureAccessToken();
@@ -388,27 +398,46 @@
         }
         const canSnapshot = requestPath === 'data/query-cql/projection/mixed' && canPrepare() &&
           typeof request === 'function' && result.result?.canPrepareSnapshot === true;
-        render(result, scalarAlias, canSnapshot ? async (source, id, button) => {
+        render(result, scalarAlias, canSnapshot ? (source, id, button) => {
           const stillCurrent = () => current === generation && identity === getIdentity() && base === getBase();
           if (button.disabled || controller || !stillCurrent()) return;
+          const operationId = crypto.randomUUID();
+          const prepareRequestKey = crypto.randomUUID();
+          let prepared;
+          let inFlight = false;
           button.disabled = true;
-          try {
-            const prepared = await request('POST',
-              `native-data/${encodeURIComponent(source.provider)}/virtual-mappings/${encodeURIComponent(source.mappingId)}/snapshot/prepare`,
-              {rowId: id, query: virtualSnapshotQuery(body)}, {preserveMetadata: true});
-            if (!stillCurrent()) return;
-            const holon = prepared.result;
-            if (holon?.id !== id || holon.isPublic !== false)
-              throw new Error('WEB4 did not prepare the expected private snapshot.');
-            await request('POST', 'data/save-holon', {holon, providerType: result.result.provider,
-              operationId: crypto.randomUUID(), expectedRevisions: {[id]: null}, saveChildren: false, recursive: false});
-            if (stillCurrent()) {
+          const save = async () => {
+            if (inFlight || controller || !stillCurrent()) return;
+            inFlight = true;
+            button.setAttribute('aria-busy', 'true');
+            const done = wait?.start(prepared ? 'Saving the private snapshot…' : 'Preparing the selected row…', () => void save());
+            try {
+              if (!prepared) {
+                const reply = await request('POST', 'native-data/virtual-mappings/snapshot/prepare',
+                  { provider: source.provider, mappingId: source.mappingId, rowId: id, query: virtualSnapshotQuery(body) },
+                  { preserveMetadata: true, requestKey: prepareRequestKey });
+                if (!stillCurrent()) return;
+                if (reply.result?.id !== id || reply.result.isPublic !== false)
+                  throw new Error('WEB4 did not prepare the expected private snapshot.');
+                prepared = reply.result;
+              }
+              done?.stage?.('Saving the private snapshot…');
+              const saved = await request('POST', 'data/save-holon', { holon: prepared, providerType: result.result.provider,
+                operationId, expectedRevisions: { [id]: null }, saveChildren: false, recursive: false });
+              if (!stillCurrent()) return;
+              if (saved?.isSaved !== true || saved.result?.id !== id || saved.result.isPublic !== false)
+                throw new Error('WEB4 did not acknowledge the private snapshot.');
               button.textContent = 'Snapshot saved';
               note('Private snapshot saved. Run the query again to see that a stored copy exists.');
+            } catch (error) {
+              if (stillCurrent()) { note(error.message, true); done?.(error); }
+            } finally {
+              done?.();
+              inFlight = false;
+              button.removeAttribute('aria-busy');
             }
-          } catch (error) {
-            if (stillCurrent()) note(error.message, true);
-          }
+          };
+          void save();
         } : null);
       } catch (error) {
         if (current === generation) {
@@ -426,10 +455,12 @@
 
     async function syncAuth(force = false) {
       const token = getToken(); const identity = getIdentity(); const base = getBase();
-      if (!force && identity === sessionIdentity && base === sessionBase && (sources !== null || discovery)) return;
+      if (!force && identity === sessionIdentity && base === sessionBase && (sources !== null || discovery)) return discovery?.settled;
       generation++;
       controller?.abort();
       controller = null;
+      compiling?.abort();
+      compiling = null;
       discovery?.abort(); discovery = null;
       if (force || sessionIdentity !== identity || sessionBase !== base) {
         clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note'));
@@ -450,6 +481,7 @@
       if (!token) { note('Start a demo session or sign in above to load live providers.'); return; }
       const current = generation;
       const pending = new AbortController(); discovery = pending;
+      pending.settled = new Promise(resolve => { pending.settle = resolve; });
       const timeout = setTimeout(() => pending.abort(new DOMException('Provider discovery timed out.', 'TimeoutError')), 120000);
       const done = wait?.start('Checking which WEB4 providers are available…', () => syncAuth(true));
       note('Loading hosted provider availability…'); controls();
@@ -485,6 +517,7 @@
         }
       } finally {
         done?.();
+        pending.settle();
         clearTimeout(timeout);
         if (current === generation) {
           discovery = null;
@@ -495,13 +528,16 @@
     }
 
     async function prepareRecords() {
-      if (preparing || controller || discovery || !preparation || !request || !getToken() || !canPrepare()) return;
+      if (preparing || compiling || controller || discovery || !preparation || !request || !getToken() || !canPrepare()) return;
       const identity = getIdentity(); const base = getBase(); const current = ++generation;
       const isCurrent = () => current === generation && identity === getIdentity() && base === getBase();
       preparing = true; controls();
       $('cql-operation').textContent = '';
       const samples = preparation.kind === 'samples';
-      note(samples ? 'Saving your private sample records (Espresso and Green Tea)…' : 'Preparing private Mongo snapshots from the configured example…');
+      const stage = samples ? 'Saving your private sample records (Espresso and Green Tea)…' : 'Preparing private Mongo snapshots from the configured example…';
+      note(stage);
+      const done = wait?.start(stage);
+      let failure;
       try {
         await ensureAccessToken();
         if (!isCurrent()) return;
@@ -518,15 +554,15 @@
             (samples ? 'Run the query to see your sample records.' : 'Run the federation query to inspect both providers.'));
           $('cql-operation').textContent = result.keys.length ? 'Acknowledged save request keys: ' + result.keys.join(', ') : 'Existing records were left unchanged.';
         }
-      } catch (error) { if (isCurrent()) note(error.message, true); }
-      finally { preparing = false; controls(); }
+      } catch (error) { failure = error; if (isCurrent()) note(error.message, true); }
+      finally { done?.(failure); preparing = false; controls(); }
     }
 
     $('cql-prepare').addEventListener('click', prepareRecords);
     $('cql-provider').addEventListener('change', chooseProvider);
     $('cql-preset').addEventListener('change', loadPreset);
     $('cql-reset').addEventListener('click', loadPreset);
-    $('cql-run').addEventListener('click', run);
+    $('cql-run').addEventListener('click', () => run());
     $('cql-cancel').addEventListener('click', () => controller?.abort());
     $('cql-refresh').addEventListener('click', () => syncAuth(true));
     for (const [key, example] of Object.entries(localOraclePresets))
@@ -563,6 +599,11 @@
         publicExampleFor(source)?.request?.filters?.[0]?.scalar === 'Guid')).map(source => source.provider);
     }
 
+    function availableRoutedLookupProviders(stores) {
+      return stores.filter(provider => sources?.some(source => source.provider === provider &&
+        source.available && source.federationAvailable && !source.queryOnly));
+    }
+
     function publicQuestionExample(provider) {
       if (provider) return publicExampleFor(sources?.find(source => source.provider === provider));
       const selected = selectedPublicExample();
@@ -580,27 +621,40 @@
           clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note'));
         const editor = $('cql-text');
         editor.value = $('cql-' + example + '-example').textContent.trim();
+        $('cql-text-parameters').value = '{}';
         editor.focus();
         note('Review the example, then preview its request.');
       });
     }
+
+    $('cql-load-parameter-example').addEventListener('click', () => {
+      clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note'));
+      const chosen = $('cql-provider').value;
+      const from = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'].includes(chosen) ? chosen : 'MongoDBOASIS';
+      $('cql-text').value = 'SELECT Id, Name FROM ' + from + ' WHERE Name = @name AND Version >= @minimum ORDER BY Name LIMIT 10';
+      $('cql-text-parameters').value = JSON.stringify({ name: 'Coffee', minimum: 2 }, null, 2);
+      $('cql-text-parameters').focus();
+      note('Review the query and its parameters, then preview the request.');
+    });
 
     $('cql-load-text-example').addEventListener('click', () => {
       try {
         const example = selectedPublicExample();
         if (!example) throw new Error('This provider has no SQL-like public example on this host.');
         $('cql-text').value = example.text;
+        $('cql-text-parameters').value = '{}';
+        clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note'));
         note('Review the SQL-like example, then preview its request.');
       } catch (error) { note(error.message, true); }
     });
 
     // The server owns the SQL-like language: it compiles the text and the page only shows and runs the result.
-    async function compileText(text, parameters = {}) {
-      if (controller || preparing || discovery || !getToken()) throw new Error('Wait for provider discovery before loading a query.');
+    async function compileText(text, parameters, signal) {
       const identity = getIdentity(); const base = getBase();
       const access = await ensureAccessToken();
+      signal.throwIfAborted();
       const response = await fetch(`${base}/api/data/query-cql/sql`, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
+        method: 'POST', redirect: 'error', signal,
         headers: { Accept: 'application/json', 'Content-Type': 'application/json',
           Authorization: 'Bearer ' + access, 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({ query: text, parameters, execute: false })
@@ -625,12 +679,57 @@
       controls();
     }
 
-    async function loadText(text, parameters = {}) {
-      showCompiled(await compileText(text, parameters));
+    async function loadText(text, parameters = {}, isCurrent = () => true) {
+      if (!getToken()) throw new Error('Sign in first to compile and run a query.');
+      if (compiling || controller || preparing || discovery)
+        throw new Error('Wait for the current WEB4 query action to finish before compiling.');
+      const editor = $('cql-text'), parameterInput = $('cql-text-parameters'), mapping = $('cql-virtual-mapping');
+      const initial = [editor.value, parameterInput.value, mapping.value];
+      const pending = new AbortController();
+      compiling = pending;
+      controls();
+      try {
+        const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(120000)]);
+        const compiled = await compileText(text, parameters, signal);
+        if (pending.signal.aborted || !isCurrent()) return false;
+        if ([editor.value, parameterInput.value, mapping.value].some((value, index) => value !== initial[index]))
+          throw new Error('The query, parameters or mapping changed. Preview the current query again.');
+        showCompiled(compiled);
+        return true;
+      } catch (error) {
+        if (pending.signal.aborted || !isCurrent()) return false;
+        throw error;
+      } finally {
+        if (compiling === pending) {
+          compiling = null;
+          controls();
+        }
+      }
+    }
+    for (const [id, execute] of [['cql-compile', false], ['cql-run-text', true]]) {
+      const button = $(id);
+      const activate = async () => {
+        if (button.disabled) return;
+        const done = wait?.start('Compiling the SQL query on WEB4…', activate);
+        try {
+          const parameterText = $('cql-text-parameters').value.trim();
+          if (parameterText.length > 16384) throw new Error('Parameter JSON may contain up to 16,384 characters.');
+          const parameters = JSON.parse(parameterText || '{}');
+          if (!parameters || Array.isArray(parameters) || typeof parameters !== 'object')
+            throw new Error('Query parameters must be a JSON object.');
+          const compiled = await loadText($('cql-text').value, parameters);
+          done?.();
+          if (compiled && execute) await run();
+        } catch (error) {
+          note(error.message, true);
+          done?.(error);
+        }
+      };
+      button.addEventListener('click', activate);
     }
     return { syncAuth, ready, loadText, selectedPublicExample, publicQuestionExample,
       clearVirtualMapping: () => clearVirtualMapping($('cql-virtual-mapping'), $('cql-saved-mapping'), $('cql-mapping-note')),
-      availableQuestionProviders, availablePointLookupProviders };
+      availableQuestionProviders, availablePointLookupProviders, availableRoutedLookupProviders };
   }
 
   const api = { providers, presets, preset, parse, withVirtualMapping, clearVirtualMapping, virtualSnapshotQuery, requestTimeout, unwrap, catalogue, profileChoices, profilePreset,

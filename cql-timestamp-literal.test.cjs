@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { compile } = require('./cql-text.js');
+const { compile } = require('./cql-engine-for-tests.cjs');
 const query = (provider, value) => 'SELECT * FROM ' + provider + ' WHERE metadata.observedAt AS DATETIME >= ' + value;
 
 test('timestamp offsets retain exact UTC payloads on all three stores', () => {

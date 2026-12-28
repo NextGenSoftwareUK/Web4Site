@@ -67,3 +67,12 @@ test('an encoded fragment resolves its observed card identity', () => {
   const f = fixture('#cql%2Dwaku%2Dstore%2Dcatalogue'); mount(f.document, f.window);
   assert.equal(f.panels[1].active, true); assert.deepEqual(f.scrolled, [f.card.id]);
 });
+
+test('a direct link opens every folded section around its card', () => {
+  const f = fixture('#cql-waku-store-catalogue');
+  const outer = { tagName: 'DETAILS', open: false };
+  f.card.parentElement = { tagName: 'DIV', parentElement: { tagName: 'DETAILS', open: false, parentElement: outer } };
+  mount(f.document, f.window);
+  assert.equal(f.card.parentElement.parentElement.open, true);
+  assert.equal(outer.open, true);
+});

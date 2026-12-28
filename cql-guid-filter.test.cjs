@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { compile } = require('./cql-text.js');
+const { compile } = require('./cql-engine-for-tests.cjs');
 const mapping = '764b78ae-df26-4637-9bbd-1d0530954fea';
 const identity = 'AB8079E8-5E72-4FF9-81B7-8FECE973C50A';
 const prefix = provider => 'SELECT Id, CAST(metadata.identity AS GUID) AS Identity FROM ' + provider +

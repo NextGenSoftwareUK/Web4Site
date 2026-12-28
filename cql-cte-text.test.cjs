@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {compile} = require('./cql-text.js');
+const {compile} = require('./cql-engine-for-tests.cjs');
 
 test('bounded selected CTE preserves source page, Boolean stages and final aliases on three providers', () => {
   for (const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']) {

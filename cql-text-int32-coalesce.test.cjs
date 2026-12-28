@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {compile}=require('./cql-text.js');
+const {compile}=require('./cql-engine-for-tests.cjs');
 test('COALESCE captures nullable Int32 metadata and a safely bound zero',()=>{
  for(const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']){
   const q=compile('SELECT COALESCE(CAST(metadata.stock AS INT32), @zero) AS Stock FROM '+provider+' ORDER BY Stock LIMIT 3',{}, {zero:0});
@@ -21,7 +21,7 @@ test('Integer replacement bounds and formula identity are explicit',()=>{
 test('Integer coalescing refuses unadmitted source and aggregate or mapped contracts',()=>{
  for(const expression of ['COALESCE(Version, 0)','COALESCE(CAST(metadata.stock AS INT64), 0)','COALESCE(CAST(metadata.flag AS BOOLEAN), 0)'])
   assert.throws(()=>compile('SELECT '+expression+' AS Value FROM MongoDBOASIS'));
- assert.throws(()=>compile('SELECT SUM(COALESCE(CAST(metadata.stock AS INT32), 0)) FROM MongoDBOASIS'),/row columns/);
+ assert.throws(()=>compile('SELECT SUM(COALESCE(CAST(metadata.stock AS INT32), 0)) FROM MongoDBOASIS'),/requires a selected Virtual Holon mapping/);
  assert.throws(()=>compile('SELECT DISTINCT COALESCE(CAST(metadata.stock AS INT32), 0) AS Stock FROM MongoDBOASIS'),/Computed/);
  assert.throws(()=>compile("SELECT COALESCE(CAST(metadata.stock AS INT32), 0) AS Stock FROM MongoDBOASIS WITH VIRTUAL MAPPING '20000000-0000-0000-0000-000000000000'"));
 });
