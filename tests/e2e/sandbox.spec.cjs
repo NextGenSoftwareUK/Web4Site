@@ -2850,6 +2850,35 @@ screen('CQL Playground', async ({ page, step }) => {
     await page.locator('#cql-prepare').click();
     await shows(page, '#cql-note', /saved · \d+ already prepared/, 130000);
   });
+  await step('try HyperDrive on my prepared copy', async () => {
+    await idle(page);
+    await page.locator('#cql-route-copy').click();
+    await page.locator('#panel-failover').waitFor({ state: 'visible' });
+    await shows(page, '#fo-save-note.ok', 'is present on every demo store.', 130000);
+    await tab(page, 'cql');
+  });
+  await step('pick a saved virtual mapping', async () => {
+    await tab(page, 'import');
+    await page.locator('#im-seed').click();
+    await shows(page, '#im-preview-note.ok', 'sources found in your demo shop.', 130000);
+    await idle(page);
+    await page.locator('#im-source option[value="customers"]').waitFor({ state: 'attached' });
+    await page.locator('#im-source').selectOption('customers');
+    await page.locator('#im-virtual-panel summary').click();
+    await page.locator('#im-virtual-fields').fill('name=name,tier=tier');
+    await page.locator('#im-save-virtual').click();
+    await shows(page, '#im-virtual-note.ok', /Mapping .+ saved\./);
+    await idle(page);
+    await tab(page, 'cql');
+    await openEditors();
+    await page.locator('#cql-virtual-mapping').fill('');
+    await page.locator('#cql-list-mappings').click();
+    await shows(page, '#cql-mapping-note.ok', /Choose a mapping|first 100/);
+    const id = await page.locator('#cql-saved-mapping option').evaluateAll(all => all.map(o => o.value).find(Boolean));
+    assert.ok(id, 'The mapping saved above must be listed');
+    await page.locator('#cql-saved-mapping').selectOption(id);
+    assert.equal(await page.locator('#cql-virtual-mapping').inputValue(), id);
+  });
 }, 'panel-cql');
 
 screen('Failover & Replication', async ({ page, step }) => {
@@ -3170,6 +3199,15 @@ screen('Import Your Data', async ({ page, step }) => {
       await idle(page);
       assert.notEqual(await page.locator('#im-own-help').textContent(), '', type);
       assert.ok(await page.locator('#im-c-file').isVisible() || await page.locator('#im-own-fields input').count() > 0, type);
+      // Every field this database type shows takes what is typed into it.
+      const fields = page.locator('#im-own-fields input');
+      for (let index = 0; index < await fields.count(); index++) {
+        const field = fields.nth(index);
+        const value = await field.getAttribute('type') === 'number' ? '1' : 'screen-check';
+        await field.fill(value);
+        assert.equal(await field.inputValue(), value, type);
+        await field.fill('');
+      }
     }
   });
   await step('database file larger than 8 MB is refused', async () => {
@@ -3244,6 +3282,13 @@ screen('Ask Your Data', async ({ page, step }) => {
     await fails(page, { path: '/api/data/query-cql/ask', control: '#ask-generate', stage: /Drafting a CQL query/,
       error: '#ask-status', text: 'Could not reach WEB4 to draft your query. Try again.' });
     await disabled(page, ['ask-preview']);
+  });
+  await step('every example and lookup provider can be chosen', async () => {
+    const example = page.locator('#ask-example-provider');
+    for (const value of await example.locator('option').evaluateAll(all => all.map(o => o.value))) {
+      await example.selectOption(value);
+      assert.equal(await example.inputValue(), value);
+    }
   });
   // A real draft needs the owned WEB6 model. Without it the real server must answer with a clear refusal.
   if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
